@@ -13,6 +13,7 @@ import { MemorySource } from "../src/memory.ts";
 import type { ConversationView, PageEvent } from "../src/page.ts";
 import { checkSettings } from "../src/settings.ts";
 import { Store } from "../src/store.ts";
+import { Trackers } from "../src/trackers.ts";
 
 const declaration: ToolDeclaration = {
   name: "test.write",
@@ -68,8 +69,10 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
       return { ok: true, text: "written" };
     },
   };
+  const trackers = new Trackers({ store, declarations: [], ask: async () => state.answer, post: (event) => events.push(event) });
   const herder: Herder = new Herder({
     store,
+    trackers,
     tools: { catalog: new ToolCatalog([source, memory], "android", (tool) => tool !== state.off), validate: () => undefined },
     streamFn: ((_model, context, options) => {
       seen.push(context.messages.map((m) => m.role));
@@ -180,6 +183,16 @@ test("a memory is in the next prompt until the owner agrees to forget it", async
   const after = setup(store, [say("ok")]);
   await send(after.herder, "hi");
   assert.doesNotMatch(after.prompts[0] ?? "", /likes tea/);
+});
+
+test("the prompt describes trackers but holds none of their entries", async (t) => {
+  const store = phone(t)();
+  const id = store.addTracker({ name: "体重", fields: [{ name: "体重", type: "number", unit: "kg" }], view: "line" });
+  store.addEntry(id, 1, { 体重: 72.5 });
+  const { herder, prompts } = setup(store, [say("ok")]);
+  await send(herder, "hi");
+  assert(prompts[0]?.includes(`[${id}] 体重: 体重 (number, kg)`));
+  assert.doesNotMatch(prompts[0] ?? "", /72\.5/);
 });
 
 test("a tool that is off is not offered and does not run", async (t) => {

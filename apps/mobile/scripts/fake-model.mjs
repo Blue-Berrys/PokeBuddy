@@ -12,6 +12,9 @@ const CALLS = {
   remember: ["memory_write", { text: "The owner likes tea" }],
   recall: ["memory_search", { query: "tea" }],
   forget: ["memory_remove", {}],
+  trnew: ["tracker_create", { name: "体重", fields: [{ name: "体重", type: "number", unit: "kg" }, { name: "备注", type: "text" }], view: "line" }],
+  tradd: ["tracker_add", { values: { 体重: 73.5 }, at: "2026-12-01T08:00" }],
+  trread: ["tracker_read", {}],
 };
 const broken = new Set();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -41,6 +44,7 @@ createServer(async (request, response) => {
     const [name, input] = CALLS[word];
     // The prompt lists memories as "- [id] text".
     if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(JSON.stringify(messages))?.[1] ?? "none";
+    if (word === "tradd" || word === "trread") input.tracker = /- \[([^\]]+)\] 体重:/.exec(JSON.stringify(messages))?.[1] ?? "none";
     log(`calls ${name}`);
     const call = { index: 0, id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } };
     send({ role: "assistant", tool_calls: [call] });

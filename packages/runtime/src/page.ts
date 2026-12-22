@@ -2,7 +2,18 @@ import type { ToolMode } from "@pokebuddy/tools";
 
 // What the page and the runtime say to each other. Types only: the page must not bundle the runtime.
 
+/** Handled by Trackers. */
+export type TrackerCommand =
+  | { name: "trackers" }
+  | { name: "tracker.open"; id: string }
+  | { name: "tracker.readable"; id: string; on: boolean }
+  | { name: "tracker.delete"; id: string }
+  /** A null id adds an entry. */
+  | { name: "entry.save"; trackerId: string; id: string | null; at: number; values: EntryValues }
+  | { name: "entry.delete"; id: string };
+
 export type PageCommand =
+  | TrackerCommand
   | { name: "load" }
   | { name: "new" }
   | { name: "open"; id: string }
@@ -69,6 +80,35 @@ export interface MemoryView {
   updatedAt: number;
 }
 
+export interface TrackerField {
+  name: string;
+  type: "number" | "text" | "check" | "date";
+  /** Only for numbers. */
+  unit?: string;
+}
+
+export interface TrackerShape {
+  name: string;
+  fields: TrackerField[];
+  view: "line" | "list";
+}
+
+/** Field names with their values. A date is YYYY-MM-DD. */
+export type EntryValues = Record<string, number | string | boolean>;
+
+export interface EntryView {
+  id: string;
+  at: number;
+  values: EntryValues;
+}
+
+export interface TrackerView extends TrackerShape {
+  id: string;
+  /** Whether the Herder may read the entries. */
+  readable: boolean;
+  latest: EntryView | null;
+}
+
 export interface UpdateView {
   /** The version of this app. */
   version: string;
@@ -88,5 +128,8 @@ export type PageEvent =
   | { type: "history"; text: string; items: HistoryItem[] }
   | { type: "tools"; tools: ToolView[] }
   | { type: "memories"; items: MemoryView[] }
+  | { type: "trackers"; items: TrackerView[] }
+  /** Newest first; `more` when older ones are not sent. */
+  | { type: "entries"; trackerId: string; entries: EntryView[]; more: boolean }
   | { type: "update"; update: UpdateView }
   | { type: "problem"; problem: Problem; detail: string };

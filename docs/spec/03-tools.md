@@ -75,3 +75,18 @@ The newest memories, up to 4000 characters, are in every prompt as data. The res
 
 **Acceptance:** a new phone tool needs one declaration and one Kotlin module, with no change to the
 Herder, the pipeline or the chat UI.
+
+## Trackers
+
+Applied ADR: [0007](../adr/0007-trackers-are-data-not-code.md).
+
+| Tool | Default |
+| --- | --- |
+| `tracker.create` | Asks, and the card lists the fields |
+| `tracker.add` | Runs without asking |
+| `tracker.read` | Runs without asking; refused while the owner has reading off for that tracker |
+
+- A field is a number (with a unit), a text, a check or a date. Values that do not fit are refused.
+- Names and fields of trackers are in every prompt. Entries are not; only `tracker.read` gives them to the
+  model.
+- The owner's own entries and changes do not go through the Herder.

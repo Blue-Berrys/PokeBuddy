@@ -7,6 +7,9 @@ import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
 import { Memories } from "./memories.tsx";
 import { Settings } from "./settings.tsx";
 import { Tools } from "./tools.tsx";
+import { Tracker, Trackers } from "./trackers.tsx";
+
+const TRACKER = "#tracker/";
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -36,6 +39,10 @@ function App() {
         <Tools tools={state.tools} />
       ) : page === "#memories" ? (
         <Memories items={state.memories} />
+      ) : page === "#trackers" ? (
+        <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
+      ) : page.startsWith(TRACKER) ? (
+        <Tracker id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} />
       ) : (
         <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} />
       )}

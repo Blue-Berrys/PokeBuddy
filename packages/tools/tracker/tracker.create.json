@@ -1,0 +1,73 @@
+{
+  "name": "tracker.create",
+  "version": 1,
+  "title": "新建组件",
+  "description": "Make a tracker: a small form in the app where the owner records something over time, such as weight, water or spending. Keep it to the fields the owner needs. The time of each entry is recorded anyway.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "description": "In the owner's language"
+      },
+      "fields": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "In the owner's language"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "number",
+                "text",
+                "check",
+                "date"
+              ]
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 12,
+              "description": "Only for numbers"
+            }
+          },
+          "required": [
+            "name",
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "line",
+          "list"
+        ],
+        "description": "line draws a chart of the numbers, list shows only the entries"
+      }
+    },
+    "required": [
+      "name",
+      "fields",
+      "view"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "ask",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

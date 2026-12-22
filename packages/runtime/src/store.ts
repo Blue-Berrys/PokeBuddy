@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
-import type { HistoryItem, MemoryView, TurnState } from "./page.ts";
+import type { EntryValues, EntryView, HistoryItem, MemoryView, TrackerShape, TurnState } from "./page.ts";
 
 export type ChatMessage = UserMessage | AssistantMessage | ToolResultMessage;
 
@@ -16,6 +16,11 @@ export interface Conversation {
   title: string;
   turn: TurnState;
   error: string;
+}
+
+export interface StoredTracker extends TrackerShape {
+  id: string;
+  readable: boolean;
 }
 
 export interface ActionRow {
@@ -61,6 +66,16 @@ export class Store {
         id TEXT PRIMARY KEY, device_id TEXT NOT NULL, text TEXT NOT NULL,
         created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS trackers (
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL, shape TEXT NOT NULL,
+        readable INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS entries (
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL,
+        tracker_id TEXT NOT NULL REFERENCES trackers(id) ON DELETE CASCADE,
+        at INTEGER NOT NULL, json TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS entries_by_tracker ON entries (tracker_id, at);
       CREATE INDEX IF NOT EXISTS actions_by_conversation ON actions (conversation_id, started_at);
     `);
     this.db.prepare("INSERT OR IGNORE INTO meta VALUES ('deviceId', ?)").run(randomUUID());
@@ -160,6 +175,54 @@ export class Store {
 
   deleteMemory(id: string): void {
     this.db.prepare("DELETE FROM memories WHERE id = ?").run(id);
+  }
+
+  /** Oldest first, so that they keep their place on the page. */
+  trackers(): StoredTracker[] {
+    return this.db
+      .prepare("SELECT id, shape, readable FROM trackers ORDER BY created_at, rowid")
+      .all()
+      .map((row) => ({ ...(JSON.parse(row.shape as string) as TrackerShape), id: row.id as string, readable: row.readable === 1 }));
+  }
+
+  addTracker(shape: TrackerShape): string {
+    const id = randomUUID();
+    const now = Date.now();
+    this.db
+      .prepare("INSERT INTO trackers (id, device_id, shape, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+      .run(id, this.deviceId, JSON.stringify(shape), now, now);
+    return id;
+  }
+
+  setReadable(id: string, on: boolean): void {
+    this.db.prepare("UPDATE trackers SET readable = ?, updated_at = ? WHERE id = ?").run(on ? 1 : 0, Date.now(), id);
+  }
+
+  deleteTracker(id: string): void {
+    this.db.prepare("DELETE FROM trackers WHERE id = ?").run(id);
+  }
+
+  /** Newest first, with both ends of the time included. */
+  entries(trackerId: string, { from = -8.64e15, to = 8.64e15, limit }: { from?: number; to?: number; limit: number }): EntryView[] {
+    return this.db
+      .prepare("SELECT id, at, json FROM entries WHERE tracker_id = ? AND at BETWEEN ? AND ? ORDER BY at DESC, rowid DESC LIMIT ?")
+      .all(trackerId, from, to, limit)
+      .map((row) => ({ id: row.id as string, at: row.at as number, values: JSON.parse(row.json as string) as EntryValues }));
+  }
+
+  addEntry(trackerId: string, at: number, values: EntryValues): void {
+    const now = Date.now();
+    this.db
+      .prepare("INSERT INTO entries (id, device_id, tracker_id, at, json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(randomUUID(), this.deviceId, trackerId, at, JSON.stringify(values), now, now);
+  }
+
+  updateEntry(id: string, at: number, values: EntryValues): void {
+    this.db.prepare("UPDATE entries SET at = ?, json = ?, updated_at = ? WHERE id = ?").run(at, JSON.stringify(values), Date.now(), id);
+  }
+
+  deleteEntry(id: string): void {
+    this.db.prepare("DELETE FROM entries WHERE id = ?").run(id);
   }
 
   startAction(call: ToolCall, conversationId: string, toolCallId: string): void {

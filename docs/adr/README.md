@@ -10,3 +10,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0004](0004-node-in-the-app-with-capacitor.md) | Node inside the app, with a Capacitor UI | Accepted |
 | [0005](0005-features-are-tools-behind-one-pipeline.md) | Features are tools behind one pipeline | Accepted |
 | [0006](0006-android-first-as-an-apk.md) | Android first, as an APK | Accepted |
+| [0007](0007-trackers-are-data-not-code.md) | Trackers are data, not code | Accepted |
