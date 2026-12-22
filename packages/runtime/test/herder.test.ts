@@ -8,7 +8,7 @@ import { type AssistantMessage, createFauxCore, fauxAssistantMessage, fauxText, 
 import { type Prepared, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
 import memoryRemove from "../../tools/memory/memory.remove.json" with { type: "json" };
 import memoryWrite from "../../tools/memory/memory.write.json" with { type: "json" };
-import { Herder } from "../src/herder.ts";
+import { Herder, recentMessages } from "../src/herder.ts";
 import { MemorySource } from "../src/memory.ts";
 import type { ConversationView, PageEvent } from "../src/page.ts";
 import { checkSettings } from "../src/settings.ts";
@@ -107,24 +107,36 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
   };
   return { herder, events, seen, prompts, state, view, left: () => core.getPendingResponseCount() };
 }
-const send = (herder: Herder, text: string) => herder.command({ name: "send", conversationId: null, text });
+const send = (herder: Herder, text: string) => herder.command({ name: "send", text });
 
-test("a conversation is kept, found by its words and deleted", async (t) => {
+test("one conversation goes on after a restart until the owner clears it", async (t) => {
   const open = phone(t);
   const store = open();
-  const first = setup(store, [say("三只羊")]);
-  await send(first.herder, "有几只 100% 的羊");
-  assert.deepEqual(first.view().messages.map((m) => [m.kind, m.text]), [["owner", "有几只 100% 的羊"], ["herder", "三只羊"]]);
+  const first = setup(store, [say("three")]);
+  await send(first.herder, "how many sheep");
   assert.deepEqual(first.state.working, [true, false]);
 
   const again = open();
   assert.equal(again.deviceId, store.deviceId);
-  assert.equal(again.history("三只").length, 1);
-  assert.equal(again.history("0%").length, 1);
-  assert.equal(again.history("0_").length, 0);
-  const { id } = first.view();
-  await setup(again, []).herder.command({ name: "delete", id });
-  assert.deepEqual([again.history("").length, again.messages(id).length], [0, 0]);
+  const second = setup(again, [say("four")]);
+  await send(second.herder, "and now");
+  assert.deepEqual(second.view().messages.map((m) => m.text), ["how many sheep", "three", "and now", "four"]);
+  assert.deepEqual(second.seen[0]?.filter((role) => role !== "system"), ["user", "assistant", "user"]);
+  const { id } = second.view();
+  await second.herder.command({ name: "clear" });
+  assert.deepEqual([again.newestConversation(), again.messages(id).length], [null, 0]);
+  const last = second.events.at(-1);
+  assert(last?.type === "conversation" && last.conversation === null);
+});
+
+test("the model gets the newest turns that fit, and always the whole last one", () => {
+  const user = (size: number) => ({ role: "user" as const, content: "x".repeat(size), timestamp: 1 });
+  const all = [user(60_000), say("a"), user(60_000), say("b"), user(10)];
+  const old = user(60_000);
+  assert.deepEqual(recentMessages(all), all.slice(2));
+  const huge = [old, user(200_000), say("c")];
+  assert.deepEqual(recentMessages(huge), huge.slice(1));
+  assert.deepEqual(recentMessages([]), []);
 });
 
 test("a passing failure shows its reason, drops the half answer and asks again", async (t) => {
@@ -144,7 +156,7 @@ test("after three retries the turn fails, and the owner can continue it", async 
   const { herder, view } = setup(store, [...broken, say("whole")]);
   await send(herder, "hi");
   assert.deepEqual([view().turn, view().error], ["failed", "terminated"]);
-  await herder.command({ name: "continue", id: view().id });
+  await herder.command({ name: "continue" });
   assert.deepEqual([view().turn, view().error, view().messages.at(-1)?.text], ["idle", "", "whole"]);
 });
 
@@ -169,7 +181,7 @@ test("stop keeps what was said, and the model does not see it again", async (t) 
   await send(herder, "count");
   assert.equal(view().turn, "idle");
   assert.equal(view().messages.length, 2);
-  await herder.command({ name: "send", conversationId: view().id, text: "again" });
+  await herder.command({ name: "send", text: "again" });
   assert.deepEqual(seen[1]?.filter((role) => role !== "system"), ["user", "user"]);
 });
 
@@ -219,7 +231,7 @@ for (const [name, started, ended, expected] of [
   test(`killed ${name}: the turn continues, the tool does not run again`, async (t) => {
     const open = phone(t);
     const before = open();
-    const id = before.createConversation("write");
+    const id = before.createConversation();
     before.addMessage(id, { role: "user", content: "write", timestamp: 1 });
     before.addMessage(id, callTool());
     if (started) before.startAction({ id: "a", tool: "test.write", input: {} }, id, "call");
@@ -233,7 +245,7 @@ for (const [name, started, ended, expected] of [
     const step = view().messages[1];
     assert(step?.kind === "tool");
     assert.equal(step.state, expected);
-    await herder.command({ name: "continue", id });
+    await herder.command({ name: "continue" });
     assert.deepEqual([view().turn, view().messages.at(-1)?.text, state.runs], ["idle", "I see", 0]);
   });
 }

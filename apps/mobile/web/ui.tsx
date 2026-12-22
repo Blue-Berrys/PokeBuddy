@@ -2,14 +2,11 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 
 /** Line drawings on a 24 by 24 grid. */
 const ICONS = {
-  menu: "M4 8h16M4 16h10",
   back: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
   down: "M12 5v14M6 13l6 6 6-6",
   up: "M12 19V5M6 11l6-6 6 6",
-  plus: "M12 5v14M5 12h14",
-  more: "M5 12h.01M12 12h.01M19 12h.01",
-  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l4 4",
+  trash: "M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13",
   check: "M5 12.5l4.5 4.5L19 7.5",
   cross: "M6 6l12 12M18 6L6 18",
   help: "M12 7v6M12 17h.01",
@@ -36,40 +33,34 @@ export function toolIcon(tool: string): IconName {
   return area in ICONS ? (area as IconName) : "tool";
 }
 
-const WOOL = [[41, 47, 9], [54, 40, 11], [67, 47, 9], [39, 60, 9], [69, 60, 9], [47, 69, 9], [61, 69, 9], [54, 56, 15]] as const;
-
-/** The sheep of the app icon, in the icon's own coordinates. */
-const SheepShape = () => (
-  <g className="sheep">
-    <g fill="#fff">
-      {WOOL.map(([x, y, r]) => (
-        <circle key={`${x}-${y}`} cx={x} cy={y} r={r} />
-      ))}
-    </g>
-    <path fill="#14213d" d="M42 53Q34 51 33 56Q36 61 43 58ZM66 53Q74 51 75 56Q72 61 65 58ZM43 54C43 47 48 46 54 46S65 47 65 54C65 64 61 71 54 71S43 64 43 54Z" />
-    <g className="eyes" fill="#fff">
-      <circle cx="49" cy="56" r="2.5" />
-      <circle cx="59" cy="56" r="2.5" />
-    </g>
-    <path d="M51 64Q54 66 57 64" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+/** The lead pet of the AgentHerd mark (MIT, see NOTICE.md), one unit for each pixel. */
+const Pet = () => (
+  <g className="pet" shapeRendering="crispEdges">
+    <path fill="#f7f7f2" d="M15 27H16V25H17V23H18V22H19V18H20V17H23V18H24V19H30V18H31V17H34V18H35V22H36V23H37V25H38V27H39V33H38V35H37V36H36V37H34V39H31V38H23V39H20V37H18V36H17V35H16V33H15Z" />
+    <path fill="#c9d0cd" d="M20 38H23V39H20ZM31 38H34V39H31ZM23 37H31V38H23Z" />
+    <path className="eyes" fill="#1f1b2b" d="M22 23H24V27H22ZM30 23H32V27H30Z" />
+    <path fill="#ffb9ae" d="M19 27H22V28H19ZM32 27H35V28H32Z" />
   </g>
 );
 
-export const Sheep = ({ thinking = false }: { thinking?: boolean }) => (
-  <svg className={thinking ? "face thinking" : "face"} viewBox="24 24 60 60" aria-hidden="true">
-    <circle className="meadow" cx="54" cy="54" r="30" />
-    <SheepShape />
+export const Figure = ({ thinking = false }: { thinking?: boolean }) => (
+  <svg className={thinking ? "face thinking" : "face"} viewBox="11 12 32 32" aria-hidden="true">
+    <Pet />
   </svg>
 );
 
-/** The sheep looks over a hill. Only on an empty conversation. */
-export const Meadow = () => (
-  <svg className="scene" viewBox="0 0 390 210" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <path className="far" d="M0 132Q90 84 196 122T390 96V210H0Z" />
-    <g transform="translate(142 18) scale(2.1)">
-      <SheepShape />
+const TUFTS = [[18, 30, 2], [62, 96, 1], [44, 150, 1], [96, 22, 1], [110, 170, 2], [262, 24, 1], [292, 78, 2], [316, 92, 1], [276, 160, 1], [352, 40, 2], [336, 146, 1], [370, 120, 1]] as const;
+
+/** The Herder on its field. Only on an empty conversation. */
+export const Field = () => (
+  <svg className="scene" viewBox="0 0 390 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {TUFTS.map(([x, y, width]) => (
+      <rect key={`${x}-${y}`} className="tuft" x={x} y={y} width={12 * width} height="12" />
+    ))}
+    <ellipse className="shadow" cx="195" cy="176" rx="58" ry="9" />
+    <g transform="translate(33 -58) scale(6)">
+      <Pet />
     </g>
-    <path className="near" d="M0 176Q120 138 250 166T390 158V210H0Z" />
   </svg>
 );
 

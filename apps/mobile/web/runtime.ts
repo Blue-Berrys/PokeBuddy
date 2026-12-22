@@ -2,7 +2,6 @@ import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
 import type {
   ConversationView,
   EntryView,
-  HistoryItem,
   MemoryView,
   PageCommand,
   PageEvent,
@@ -30,7 +29,6 @@ export interface State {
   /** Missing until the runtime has answered. */
   settings?: SettingsView;
   conversation: ConversationView | null;
-  history: HistoryItem[];
   tools: ToolView[];
   memories: MemoryView[];
   trackers: TrackerView[];
@@ -40,7 +38,7 @@ export interface State {
   problem: string;
 }
 
-let state: State = { conversation: null, history: [], tools: [], memories: [], trackers: [], problem: "" };
+let state: State = { conversation: null, tools: [], memories: [], trackers: [], problem: "" };
 const listeners = new Set<() => void>();
 
 export const getState = (): State => state;
@@ -77,8 +75,6 @@ function receive(event: PageEvent): void {
       if (conversation?.id !== event.conversationId) return;
       return update({ conversation: { ...conversation, partial: conversation.partial + event.text } });
     }
-    case "history":
-      return update({ history: event.items });
     case "tools":
       return update({ tools: event.tools });
     case "memories":

@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
-import type { EntryValues, EntryView, HistoryItem, MemoryView, TrackerShape, TurnState } from "./page.ts";
+import type { EntryValues, EntryView, MemoryView, TrackerShape, TurnState } from "./page.ts";
+
+/** More would make the page and every turn slow. */
+const MAX_MESSAGES = 500;
 
 export type ChatMessage = UserMessage | AssistantMessage | ToolResultMessage;
 
@@ -13,7 +16,6 @@ export interface StoredMessage {
 
 export interface Conversation {
   id: string;
-  title: string;
   turn: TurnState;
   error: string;
 }
@@ -96,17 +98,17 @@ export class Store {
     this.db.prepare("INSERT INTO meta VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(key, value);
   }
 
-  createConversation(title: string): string {
+  createConversation(): string {
     const id = randomUUID();
     const now = Date.now();
     this.db
-      .prepare("INSERT INTO conversations (id, device_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
-      .run(id, this.deviceId, title, now, now);
+      .prepare("INSERT INTO conversations (id, device_id, title, created_at, updated_at) VALUES (?, ?, '', ?, ?)")
+      .run(id, this.deviceId, now, now);
     return id;
   }
 
   conversation(id: string): Conversation | undefined {
-    return this.db.prepare("SELECT id, title, turn, error FROM conversations WHERE id = ?").get(id) as Conversation | undefined;
+    return this.db.prepare("SELECT id, turn, error FROM conversations WHERE id = ?").get(id) as Conversation | undefined;
   }
 
   interrupted(): string[] {
@@ -117,21 +119,14 @@ export class Store {
     this.db.prepare("UPDATE conversations SET turn = ?, error = ? WHERE id = ?").run(turn, error, id);
   }
 
-  deleteConversation(id: string): void {
-    this.db.prepare("DELETE FROM conversations WHERE id = ?").run(id);
+  /** The one the owner talks in. Early test builds could make more. */
+  newestConversation(): string | null {
+    const row = this.db.prepare("SELECT id FROM conversations ORDER BY updated_at DESC, rowid DESC LIMIT 1").get();
+    return (row?.id as string | undefined) ?? null;
   }
 
-  /** Newest first. An empty text finds every conversation. */
-  history(text: string): HistoryItem[] {
-    const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
-    return this.db
-      .prepare(
-        `SELECT id, title, updated_at AS updatedAt, turn FROM conversations c
-         WHERE title LIKE ? ESCAPE '\\' OR EXISTS (
-           SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.text LIKE ? ESCAPE '\\'
-         ) ORDER BY updated_at DESC LIMIT 200`,
-      )
-      .all(pattern, pattern) as unknown as HistoryItem[];
+  deleteConversations(): void {
+    this.db.exec("DELETE FROM conversations");
   }
 
   addMessage(conversationId: string, message: ChatMessage): void {
@@ -144,9 +139,12 @@ export class Store {
     this.db.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").run(now, conversationId);
   }
 
+  /** The newest ones, oldest first. */
   messages(conversationId: string): StoredMessage[] {
     return this.db
-      .prepare("SELECT id, json FROM messages WHERE conversation_id = ? ORDER BY seq")
+      .prepare(`SELECT id, json FROM (
+           SELECT seq, id, json FROM messages WHERE conversation_id = ? ORDER BY seq DESC LIMIT ${MAX_MESSAGES}
+         ) ORDER BY seq`)
       .all(conversationId)
       .map((row) => ({ id: row.id as string, message: JSON.parse(row.json as string) as ChatMessage }));
   }

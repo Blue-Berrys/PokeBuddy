@@ -52,7 +52,7 @@ export function Trackers({ items, hasModel }: { items: TrackerView[]; hasModel: 
             className="primary"
             disabled={wish.trim() === "" || !hasModel}
             onClick={() => {
-              send({ name: "send", conversationId: null, text: `帮我新建一个组件，用来记录：${wish.trim()}` });
+              send({ name: "send", text: `帮我新建一个组件，用来记录：${wish.trim()}` });
               location.hash = "";
             }}
           >

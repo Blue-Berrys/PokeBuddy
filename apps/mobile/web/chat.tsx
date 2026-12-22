@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { send } from "./runtime.ts";
-import { Icon, type IconName, Meadow, Sheep, toolIcon } from "./ui.tsx";
+import { Icon, type IconName, Figure, Field, toolIcon } from "./ui.tsx";
 
 // A picture address can carry the owner's words to a stranger, so pictures are not loaded.
 const Answer = memo(({ text }: { text: string }) => (
@@ -51,13 +51,13 @@ function Message({ message, tools }: { message: MessageView; tools: ToolView[] }
 
 const Thinking = ({ text }: { text: string }) => (
   <p className="status">
-    <Sheep thinking />
+    <Figure thinking />
     {text}
   </p>
 );
 
 function Status({ conversation }: { conversation: ConversationView }) {
-  const { id, turn, error, retries, partial } = conversation;
+  const { turn, error, retries, partial } = conversation;
   if (turn === "running") {
     if (retries > 0 && partial === "") return <Thinking text={`暂时失败，正在重试（${retries}/3）：${error}`} />;
     return partial === "" ? <Thinking text="正在思考…" /> : null;
@@ -66,7 +66,7 @@ function Status({ conversation }: { conversation: ConversationView }) {
   return (
     <div className="stopped">
       <p>{turn === "failed" ? `没有完成：${error}` : "上次回答被中断了。"}</p>
-      <button type="button" className="quiet" onClick={() => send({ name: "continue", id })}>
+      <button type="button" className="quiet" onClick={() => send({ name: "continue" })}>
         继续
       </button>
     </div>
@@ -86,12 +86,7 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
   const atEnd = useRef(true);
   const [away, setAway] = useState(false);
   const running = conversation?.turn === "running";
-  const id = conversation?.id ?? null;
 
-  // biome-ignore lint: opening another conversation starts at its end
-  useLayoutEffect(() => {
-    atEnd.current = true;
-  }, [id]);
   useLayoutEffect(() => {
     const element = list.current;
     if (element !== null && atEnd.current) element.scrollTop = element.scrollHeight;
@@ -100,20 +95,21 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
   const submit = () => {
     if (draft.trim() === "" || running) return;
     atEnd.current = true;
-    send({ name: "send", conversationId: id, text: draft });
+    send({ name: "send", text: draft });
     setDraft("");
   };
 
   return (
     <>
-      <header>
-        <a className="round" href="#history" aria-label="菜单">
-          <Icon name="menu" />
+      <header className="home">
+        {conversation !== null && <Figure />}
+        <h1>主管</h1>
+        <a className="round" href="#trackers" aria-label="组件">
+          <Icon name="tracker" />
         </a>
-        <h1>{conversation?.title ?? ""}</h1>
-        <button type="button" className="round" aria-label="新对话" disabled={conversation === null} onClick={() => send({ name: "new" })}>
-          <Icon name="plus" />
-        </button>
+        <a className="round" href="#settings" aria-label="设置">
+          <Icon name="settings" />
+        </a>
       </header>
       <main
         ref={list}
@@ -126,7 +122,7 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
       >
         {conversation === null && (
           <div className="welcome">
-            <Meadow />
+            <Field />
             {settings.model === "" ? (
               <>
                 <h2>先接上你的模型</h2>
