@@ -41,5 +41,4 @@ publishes nothing. The version is the one in `apps/mobile/package.json`, and the
 Before the first public release:
 
 - a pass on a real ARM phone (ADR 0004);
-- the real signing key, made and backed up by the maintainer;
-- an own icon: the current one is Capacitor's.
+- the real signing key, made and backed up by the maintainer.

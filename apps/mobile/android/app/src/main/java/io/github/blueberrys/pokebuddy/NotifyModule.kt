@@ -24,7 +24,7 @@ class NotifyModule : CapabilityModule {
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         val text = input.optString("text")
         val notification = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(input.getString("title"))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText(text))
