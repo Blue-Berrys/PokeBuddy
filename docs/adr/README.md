@@ -7,6 +7,6 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
 | [0002](0002-a-separate-repository.md) | PokeBuddy has its own repository | Accepted |
 | [0003](0003-each-device-has-its-own-herder.md) | Each device has its own Herder | Accepted |
-| [0004](0004-node-in-the-app-with-capacitor.md) | Node inside the app, with a Capacitor UI | Proposed |
+| [0004](0004-node-in-the-app-with-capacitor.md) | Node inside the app, with a Capacitor UI | Accepted |
 | [0005](0005-features-are-tools-behind-one-pipeline.md) | Features are tools behind one pipeline | Accepted |
 | [0006](0006-android-first-as-an-apk.md) | Android first, as an APK | Accepted |

@@ -1,6 +1,6 @@
 # ADR 0004: Node inside the app, with a Capacitor UI
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-22
 - Related: [02-architecture](../spec/02-architecture.md), [plan 001](../../plans/001-a-test-apk-proves-the-runtime.md)
 
@@ -11,7 +11,8 @@ The Herder and Pi are TypeScript for Node. The phone needs a runtime, a UI and n
 ## Decision
 
 Embed Node 24 as a library in the app process. Build the UI with React in Capacitor. Write system
-access in Kotlin. Accept this ADR only after plan 001 passes.
+access in Kotlin. Plan 001 passed on an x86_64 emulator. The first public release also needs a pass on a
+real ARM phone.
 
 ## Alternatives
 
