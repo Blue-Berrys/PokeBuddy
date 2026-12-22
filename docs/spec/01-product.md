@@ -23,7 +23,8 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 | Chat | Messages, tool steps and their results |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
-| Settings | Model service, tools, memories, clear the conversation, background running, about |
+| Model service | Choose a provider or a custom address with the OpenAI or the Anthropic API; its API key; its model, typed or from the list of the service |
+| Settings | Links to the model service, tools and memories; clear the conversation, background running, about |
 
 Confirmation cards are native and appear above any page. V2 adds Devices and Tasks.
 

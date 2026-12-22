@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { StreamFn } from "@agentherd/herder-loop";
 import { validateToolArguments } from "@earendil-works/pi-ai";
-import { streamSimple } from "@earendil-works/pi-ai/api/openai-completions";
+import { streamSimple as anthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
+import { streamSimple as openai } from "@earendil-works/pi-ai/api/openai-completions";
 import { type ToolCall, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
 import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
@@ -77,7 +78,8 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
       ),
       validate,
     },
-    streamFn: streamSimple as StreamFn,
+    streamFn: ((model, context, options) =>
+      ((model.api === "anthropic-messages" ? anthropic : openai) as StreamFn)(model, context, options)) as StreamFn,
     post,
     trackers,
     getKey: (origin) => request({ type: "key.get", origin }),

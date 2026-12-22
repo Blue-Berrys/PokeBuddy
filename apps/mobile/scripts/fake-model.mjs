@@ -1,4 +1,4 @@
-// A fake OpenAI-compatible service for checks on the emulator. The owner's last words choose the answer:
+// A fake service for checks on the emulator. It speaks the OpenAI and the Anthropic API. The owner's last words choose the answer:
 // a word of CALLS calls that tool, "break" loses the connection once, "dead" always, "slow" takes 20 seconds,
 // "refuse" is a refused key, "minutes" sends 32 pieces, one a minute.
 import { createServer } from "node:http";
@@ -23,9 +23,17 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 createServer(async (request, response) => {
   let body = "";
   for await (const part of request) body += part;
+  if (request.method === "GET") {
+    response.writeHead(200, { "content-type": "application/json" });
+    return response.end(JSON.stringify({ data: [{ id: "fake" }, { id: "fake-large" }] }));
+  }
+  const anthropic = request.url.endsWith("/messages");
   const { model, messages } = JSON.parse(body);
-  const last = messages.at(-1);
-  const words = JSON.stringify(messages.findLast((m) => m.role === "user")?.content ?? "");
+  // Anthropic sends tool results as words of the user.
+  const result = (m) => (m.role === "tool" ? m : Array.isArray(m.content) && m.content.find((part) => part.type === "tool_result"));
+  const answered = result(messages.at(-1));
+  const last = answered ? { role: "tool", content: Array.isArray(answered.content) ? answered.content.map((part) => part.text).join("") : answered.content } : messages.at(-1);
+  const words = JSON.stringify(messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "");
   const has = (word) => words.includes(word);
   const log = (what) => console.log(new Date().toISOString(), words, `after ${last.role}:`, what);
   let open = true;
@@ -35,22 +43,42 @@ createServer(async (request, response) => {
   if (has("refuse")) {
     log("401");
     response.writeHead(401, { "content-type": "application/json" });
-    return response.end(JSON.stringify({ error: { message: `Incorrect API key: ${request.headers.authorization}` } }));
+    return response.end(JSON.stringify({ error: { message: `Incorrect API key: ${request.headers.authorization ?? request.headers["x-api-key"]}` } }));
   }
   response.writeHead(200, { "content-type": "text/event-stream" });
-  const send = (delta, finish_reason = null) =>
+  const event = (type, data) => response.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+  if (anthropic) {
+    event("message_start", { message: { id: "x", type: "message", role: "assistant", model, content: [], stop_reason: null, usage: { input_tokens: 1, output_tokens: 1 } } });
+  }
+  let block = false;
+  const send = (delta, finish_reason = null) => {
+    if (!anthropic) return sendOpenAi(delta, finish_reason);
+    const call = delta.tool_calls?.[0];
+    if (!block && (call || delta.content)) {
+      block = true;
+      event("content_block_start", { index: 0, content_block: call ? { type: "tool_use", id: call.id, name: call.function.name, input: {} } : { type: "text", text: "" } });
+    }
+    if (call) event("content_block_delta", { index: 0, delta: { type: "input_json_delta", partial_json: call.function.arguments } });
+    if (delta.content) event("content_block_delta", { index: 0, delta: { type: "text_delta", text: delta.content } });
+    if (finish_reason === null) return;
+    event("content_block_stop", { index: 0 });
+    event("message_delta", { delta: { stop_reason: finish_reason === "stop" ? "end_turn" : "tool_use" }, usage: { output_tokens: 1 } });
+    event("message_stop", {});
+  };
+  const end = () => response.end(anthropic ? "" : "data: [DONE]\n\n");
+  const sendOpenAi = (delta, finish_reason) =>
     response.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model, choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
   const word = Object.keys(CALLS).find(has);
   if (word !== undefined && last.role === "user") {
     const [name, input] = CALLS[word];
     // The prompt lists memories as "- [id] text".
-    if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(JSON.stringify(messages))?.[1] ?? "none";
-    if (word === "tradd" || word === "trread") input.tracker = /- \[([^\]]+)\] 体重:/.exec(JSON.stringify(messages))?.[1] ?? "none";
+    if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(body)?.[1] ?? "none";
+    if (word === "tradd" || word === "trread") input.tracker = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
     log(`calls ${name}`);
     const call = { index: 0, id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } };
     send({ role: "assistant", tool_calls: [call] });
     send({}, "tool_calls");
-    return response.end("data: [DONE]\n\n");
+    return end();
   }
   const answer = last.role === "tool" ? `The tool said **${last.content}**`.split(/(?<= )/) : undefined;
   const [count, pause] = answer ? [answer.length, 50] : has("minutes") ? [32, 60_000] : has("slow") ? [20, 1_000] : [8, 200];
@@ -62,12 +90,12 @@ createServer(async (request, response) => {
       log("broke the connection");
       return response.destroy();
     }
-    send({ role: "assistant", content: answer?.[sent] ?? `piece ${sent + 1} ` });
+    send({ role: "assistant", content: answer?.[sent] ?? `${anthropic ? "part" : "piece"} ${sent + 1} ` });
     await wait(pause);
   }
   if (open) {
     send({}, "stop");
-    response.end("data: [DONE]\n\n");
+    end();
   }
   log(`sent ${sent}${open ? "" : ", closed by the client"}`);
 }).listen(8787, "127.0.0.1", () => console.log("fake model on 8787"));

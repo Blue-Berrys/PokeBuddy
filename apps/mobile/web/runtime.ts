@@ -6,6 +6,7 @@ import type {
   PageCommand,
   PageEvent,
   Problem,
+  ServiceView,
   SettingsView,
   ToolView,
   TrackerView,
@@ -28,6 +29,8 @@ export const send = (command: PageCommand): void => void plugin.send({ command }
 export interface State {
   /** Missing until the runtime has answered. */
   settings?: SettingsView;
+  /** The service that is being set up. */
+  service?: ServiceView;
   conversation: ConversationView | null;
   tools: ToolView[];
   memories: MemoryView[];
@@ -68,6 +71,8 @@ function receive(event: PageEvent): void {
   switch (event.type) {
     case "settings":
       return update({ settings: event.settings, problem: "" });
+    case "service":
+      return update({ service: event.service, problem: "" });
     case "conversation":
       return update({ conversation: event.conversation });
     case "delta": {

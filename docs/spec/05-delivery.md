@@ -5,6 +5,7 @@
 | ID | Scenario | Version |
 | --- | --- | --- |
 | E2E-CHAT | The owner sets a model service and gets a streamed answer | V1 |
+| E2E-ANTHROPIC | The owner switches to a service with the Anthropic API; the conversation goes on, and tools work | V1 |
 | E2E-ALARM | "Wake me at 7" shows a card; after the owner allows it, the alarm exists | V1 |
 | E2E-MAP | "Take me to the station" shows a card with the destination; after the owner allows it, the map app opens with it | V1 |
 | E2E-DENY | The owner refuses a card; nothing runs and the Herder says so | V1 |
@@ -18,7 +19,7 @@
 E2E-CHAT, E2E-ALARM, E2E-DENY and
 E2E-PERMISSION ([plan 003](../../plans/003-the-herder-uses-the-calendar-and-remembers.md)) were run by script on the emulator, and E2E-RESUME for a kill in an
 answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). `apps/mobile/scripts/e2e.mjs`
-runs four of the scenarios in CI. It deletes the app's data, so use a throwaway emulator.
+runs five of the scenarios in CI. It deletes the app's data, so use a throwaway emulator.
 
 ## Test levels
 
@@ -43,7 +44,7 @@ publishes nothing. The version is the one in `apps/mobile/package.json`, and the
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; E2E-CHAT, E2E-DENY, E2E-ALARM and E2E-RESUME on an x86_64 emulator |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; E2E-CHAT, E2E-ANTHROPIC, E2E-DENY, E2E-ALARM and E2E-RESUME on an x86_64 emulator |
 | `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
 
 The maintainer publishes the draft; until then the app does not find it. The other scenarios

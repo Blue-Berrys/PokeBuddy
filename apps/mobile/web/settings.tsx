@@ -1,5 +1,6 @@
 import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
 import { useState } from "react";
+import { presetOf } from "./model.tsx";
 import { send } from "./runtime.ts";
 import { DeleteSheet, Header, Icon } from "./ui.tsx";
 
@@ -36,45 +37,20 @@ function About({ update }: { update: UpdateView }) {
 
 export function Settings({ settings, update, hasMessages }: { settings: SettingsView; update: UpdateView | undefined; hasMessages: boolean }) {
   const [clearing, setClearing] = useState(false);
-  const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
-  const [model, setModel] = useState(settings.model);
-  const saved = settings.model !== "" && baseUrl.trim().replace(/\/+$/, "") === settings.baseUrl && model.trim() === settings.model;
   return (
     <>
       <Header title="设置" />
       <main>
-        <h2>模型服务</h2>
-        <div className="group form">
-        <label>
-          服务地址
-          <input
-            type="url"
-            placeholder="https://api.example.com/v1"
-            value={baseUrl}
-            autoCapitalize="none"
-            onChange={(event) => setBaseUrl(event.target.value)}
-          />
-        </label>
-        <label>
-          模型名
-          <input value={model} autoCapitalize="none" autoCorrect="off" onChange={(event) => setModel(event.target.value)} />
-        </label>
-        <button type="button" className="primary" disabled={saved} onClick={() => send({ name: "settings.save", baseUrl, model })}>
-          {saved ? "已保存" : "保存"}
-        </button>
-        </div>
-        <p className="note">支持 OpenAI 兼容接口。对话只会发给你填的这个服务。</p>
-        <h2>API Key</h2>
         <div className="group">
-          <button type="button" className="line" disabled={!saved} onClick={() => send({ name: "key.edit" })}>
+          <a className="line" href="#model">
+            <Icon name="model" />
             <span>
-              {settings.hasKey ? "更换 API Key" : "填写 API Key"}
-              <small>{settings.hasKey ? "已加密存在这台手机上" : saved ? "还没有填写" : "先保存上面的模型服务"}</small>
+              模型服务
+              <small>{settings.model === "" ? "还没有设置" : `${presetOf(settings).name} · ${settings.model}${settings.hasKey ? "" : " · 没有 API Key"}`}</small>
             </span>
             <Icon name="next" />
-          </button>
+          </a>
         </div>
-        <p className="note">换服务地址后需要重新填写。</p>
         <h2>主管</h2>
         <div className="group">
           <a className="line" href="#tools">

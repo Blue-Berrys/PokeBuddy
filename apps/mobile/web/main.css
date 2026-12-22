@@ -57,7 +57,7 @@ main { flex: 1; overflow-y: auto; padding: 4px 16px 32px; }
 .line > .icon:last-child:not(:first-child) { width: 20px; color: var(--dim); }
 .line em { font-size: 14px; font-style: normal; color: var(--dim); }
 .line em.allow { color: var(--accent); }
-.line + .line, .entry + .entry, .entry + .form, .form + .entry { border-top: 1px solid var(--line); }
+.line + .line, .line + .form, .form + .line, .entry + .entry, .entry + .form, .form + .entry { border-top: 1px solid var(--line); }
 .tracker strong { max-width: 55%; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .form { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
 .form p { margin: 0; color: var(--dim); font-size: 14px; }
@@ -68,6 +68,9 @@ main { flex: 1; overflow-y: auto; padding: 4px 16px 32px; }
 .switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--surface); transition: translate 0.16s; }
 .switch input:checked { background: var(--accent); }
 .switch input:checked::after { translate: 20px; }
+.switcher { display: flex; padding: 4px; border-radius: 14px; background: var(--page); }
+.switcher button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 10px; color: var(--dim); }
+.switcher button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; }
 .entry { padding: 14px 16px 6px; overflow-wrap: anywhere; }
 .entry p { margin: 0; white-space: pre-wrap; }
 .actions { display: flex; margin-left: -12px; }
@@ -126,10 +129,12 @@ header.home { gap: 8px; padding-left: 16px; }
 
 /* Over the page */
 .sheet { width: 100%; max-width: 560px; margin: auto auto 0; padding: 0; border: 0; border-radius: 28px 28px 0 0; background: var(--surface); color: inherit; animation: rise 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.sheet:focus { outline: 0; }
 .sheet::backdrop { background: rgb(8 14 28 / 0.45); }
 .sheet > div { display: flex; flex-direction: column; gap: 10px; padding: 24px 20px calc(var(--bottom) + 20px); }
 .sheet h2 { margin: 0; font-size: 20px; color: var(--ink); overflow-wrap: anywhere; }
 .sheet p { margin: 0 0 8px; color: var(--dim); overflow-wrap: anywhere; }
+.choices { max-height: 55dvh; overflow-y: auto; }
 .sheet .line { padding: 10px 0; }
 .problem { display: flex; align-items: center; gap: 12px; margin: 0 12px 12px; padding: 12px 16px; border-radius: 16px; background: var(--danger); color: var(--on-accent); text-align: left; overflow-wrap: anywhere; }
 .problem .icon { width: 20px; margin-left: auto; }
