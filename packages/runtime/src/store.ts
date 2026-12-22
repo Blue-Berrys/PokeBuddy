@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import type { ActionEnd, ActionLog, ToolCall } from "@herdpocket/tools";
+import type { ActionEnd, ActionLog, ToolCall } from "@pokebuddy/tools";
 
 export interface ActionRow {
   id: string;

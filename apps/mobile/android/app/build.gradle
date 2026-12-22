@@ -8,11 +8,11 @@ def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 android {
-    namespace = "io.github.blueberrys.herdpocket"
+    namespace = "io.github.blueberrys.pokebuddy"
     ndkVersion = "28.2.13676358"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.blueberrys.herdpocket.dev"
+        applicationId "io.github.blueberrys.pokebuddy.dev"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

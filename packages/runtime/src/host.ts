@@ -1,4 +1,4 @@
-import type { Prepared, ToolCall, ToolDeclaration, ToolOutcome, ToolSource } from "@herdpocket/tools";
+import type { Prepared, ToolCall, ToolDeclaration, ToolOutcome, ToolSource } from "@pokebuddy/tools";
 
 /** The C++ binding (apps/mobile/android/app/src/main/cpp/host.cpp). Messages are JSON text. */
 interface Binding {
@@ -23,7 +23,7 @@ export class Host {
 
   constructor(onCommand: (command: Command) => void) {
     const linked = process as unknown as { _linkedBinding(name: string): Binding };
-    this.binding = linked._linkedBinding("herdpocket_host");
+    this.binding = linked._linkedBinding("pokebuddy_host");
     this.binding.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.type === "command") onCommand(message.command);

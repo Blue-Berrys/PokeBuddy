@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { Store } from "../src/store.ts";
 
 test("an action without a saved end is unsure after a restart; a finished one is kept", () => {
-  const dir = mkdtempSync(join(tmpdir(), "herdpocket-"));
+  const dir = mkdtempSync(join(tmpdir(), "pokebuddy-"));
   try {
     const first = new Store(join(dir, "test.db"));
     first.start({ id: "a", tool: "alarm.set", input: {} });

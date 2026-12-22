@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">HerdPocket Dev</string>
-    <string name="title_activity_main">HerdPocket Dev</string>
-    <string name="package_name">io.github.blueberrys.herdpocket.dev</string>
-    <string name="custom_url_scheme">io.github.blueberrys.herdpocket.dev</string>
+    <string name="app_name">PokeBuddy Dev</string>
+    <string name="title_activity_main">PokeBuddy Dev</string>
+    <string name="package_name">io.github.blueberrys.pokebuddy.dev</string>
+    <string name="custom_url_scheme">io.github.blueberrys.pokebuddy.dev</string>
 </resources>

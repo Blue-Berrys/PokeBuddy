@@ -1,4 +1,4 @@
-package io.github.blueberrys.herdpocket
+package io.github.blueberrys.pokebuddy
 
 import android.app.Application
 

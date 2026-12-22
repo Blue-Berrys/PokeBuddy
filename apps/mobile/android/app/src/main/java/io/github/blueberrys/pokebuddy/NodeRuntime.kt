@@ -1,4 +1,4 @@
-package io.github.blueberrys.herdpocket
+package io.github.blueberrys.pokebuddy
 
 import android.content.Context
 import android.system.Os
@@ -9,7 +9,7 @@ import org.json.JSONObject
 
 /** Runs Node on its own thread, once per process, and routes its messages. */
 object NodeRuntime {
-    private const val TAG = "HerdPocket"
+    private const val TAG = "PokeBuddy"
     private lateinit var context: Context
     private lateinit var gate: SafetyGate
 
@@ -19,7 +19,7 @@ object NodeRuntime {
     fun start(app: Context) {
         context = app
         System.loadLibrary("node")
-        System.loadLibrary("herdpocket")
+        System.loadLibrary("pokebuddy")
         val tools = JSONArray(asset("runtime/tools.json").decodeToString())
         gate = SafetyGate(app, tools, listOf(AlarmModule()))
         val script = File(app.filesDir, "main.cjs").apply { writeBytes(asset("runtime/main.cjs")) }

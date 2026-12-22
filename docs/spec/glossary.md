@@ -4,7 +4,7 @@ Terms shared with AgentHerd keep its meaning.
 
 | Term | Meaning | Do not use |
 | --- | --- | --- |
-| **HerdPocket** | This app | Pocket, the client |
+| **PokeBuddy** | This app | Poke, the client |
 | **Owner** | The person who uses the phone | user (in specs) |
 | **Herder** | The resident assistant of one device. Each device has its own | supervisor, bot |
 | **Tool** | One thing the Herder can do, described by a declaration | skill, plugin |

@@ -1,4 +1,4 @@
-package io.github.blueberrys.herdpocket
+package io.github.blueberrys.pokebuddy
 
 import android.app.AlertDialog
 import android.content.Context
@@ -56,7 +56,7 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
             }
         }
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("HerdPocket")
+            .setTitle("PokeBuddy")
             .setMessage(question)
             .setPositiveButton("Allow") { _, _ -> once(yes) }
             .setNegativeButton("Refuse") { _, _ -> once { no("The owner refused") } }

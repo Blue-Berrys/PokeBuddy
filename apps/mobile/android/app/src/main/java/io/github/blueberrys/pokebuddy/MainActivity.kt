@@ -1,4 +1,4 @@
-package io.github.blueberrys.herdpocket
+package io.github.blueberrys.pokebuddy
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge

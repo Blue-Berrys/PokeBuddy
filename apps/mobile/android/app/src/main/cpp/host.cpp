@@ -66,12 +66,12 @@ void Init(v8::Local<v8::Object> exports) {
   NODE_SET_METHOD(exports, "onMessage", OnMessage);
 }
 
-NODE_MODULE_LINKED(herdpocket_host, Init)
+NODE_MODULE_LINKED(pokebuddy_host, Init)
 
 }  // namespace
 
 extern "C" JNIEXPORT void JNICALL
-Java_io_github_blueberrys_herdpocket_NodeRuntime_sendToNode(JNIEnv* env, jclass, jbyteArray message) {
+Java_io_github_blueberrys_pokebuddy_NodeRuntime_sendToNode(JNIEnv* env, jclass, jbyteArray message) {
   std::string text(env->GetArrayLength(message), '\0');
   env->GetByteArrayRegion(message, 0, static_cast<jsize>(text.size()), reinterpret_cast<jbyte*>(text.data()));
   std::lock_guard<std::mutex> lock(mutex);
@@ -81,7 +81,7 @@ Java_io_github_blueberrys_herdpocket_NodeRuntime_sendToNode(JNIEnv* env, jclass,
 
 // Blocks until Node ends.
 extern "C" JNIEXPORT jint JNICALL
-Java_io_github_blueberrys_herdpocket_NodeRuntime_startNode(JNIEnv* env, jclass clazz, jobjectArray arguments) {
+Java_io_github_blueberrys_pokebuddy_NodeRuntime_startNode(JNIEnv* env, jclass clazz, jobjectArray arguments) {
   node_env = env;
   runtime_class = static_cast<jclass>(env->NewGlobalRef(clazz));
   on_message = env->GetStaticMethodID(clazz, "onNodeMessage", "([B)V");

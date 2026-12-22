@@ -11,7 +11,7 @@ import {
   validateToolArguments,
 } from "@earendil-works/pi-ai";
 import { streamSimple } from "@earendil-works/pi-ai/api/openai-completions";
-import { type PipelineOptions, ToolCatalog, type ToolDeclaration } from "@herdpocket/tools";
+import { type PipelineOptions, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
 import alarmSet from "../../tools/phone/alarm.set.json" with { type: "json" };
 import { agentTools } from "./agent-tools.ts";
 import { type Command, Host, PhoneSource } from "./host.ts";
@@ -135,7 +135,7 @@ const checks: Record<string, (command: Command) => Promise<void>> = {
     }
     const agent = scripted(
       [
-        fauxAssistantMessage([fauxToolCall("alarm_set", { time: "07:00", label: "HerdPocket" })], { stopReason: "toolUse" }),
+        fauxAssistantMessage([fauxToolCall("alarm_set", { time: "07:00", label: "PokeBuddy" })], { stopReason: "toolUse" }),
         fauxAssistantMessage([fauxText("ok")]),
       ],
       agentTools(options),

@@ -1,5 +1,5 @@
 {
-  "name": "herdpocket",
+  "name": "pokebuddy",
   "private": true,
   "type": "module",
   "engines": { "node": ">=24" },

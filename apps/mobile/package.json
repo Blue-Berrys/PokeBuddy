@@ -1,5 +1,5 @@
 {
-  "name": "@herdpocket/mobile",
+  "name": "@pokebuddy/mobile",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -7,7 +7,7 @@
   "dependencies": {
     "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
-    "@herdpocket/runtime": "workspace:*"
+    "@pokebuddy/runtime": "workspace:*"
   },
   "devDependencies": { "@capacitor/cli": "9.2.0", "esbuild": "^0.27.0" }
 }

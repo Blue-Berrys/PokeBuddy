@@ -1,4 +1,4 @@
-package io.github.blueberrys.herdpocket
+package io.github.blueberrys.pokebuddy
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -29,7 +29,7 @@ class TurnService : Service() {
         }
         if (lock == null) {
             lock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "herdpocket:turn")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pokebuddy:turn")
                 .apply { acquire(60 * 60_000L) }
         }
         return START_NOT_STICKY

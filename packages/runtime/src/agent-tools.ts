@@ -1,5 +1,5 @@
 import type { AgentTool } from "@agentherd/herder-loop";
-import { type PipelineOptions, runTool } from "@herdpocket/tools";
+import { type PipelineOptions, runTool } from "@pokebuddy/tools";
 
 /** The catalog as the loop sees it. Model services do not allow dots in tool names. */
 export function agentTools(options: PipelineOptions): AgentTool[] {
