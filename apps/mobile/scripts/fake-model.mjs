@@ -27,7 +27,8 @@ createServer(async (request, response) => {
     response.writeHead(200, { "content-type": "application/json" });
     return response.end(JSON.stringify({ data: [{ id: "fake" }, { id: "fake-large" }] }));
   }
-  const anthropic = request.url.endsWith("/messages");
+  // The client adds "?beta=true".
+  const anthropic = request.url.startsWith("/v1/messages");
   const { model, messages } = JSON.parse(body);
   // Anthropic sends tool results as words of the user.
   const result = (m) => (m.role === "tool" ? m : Array.isArray(m.content) && m.content.find((part) => part.type === "tool_result"));
