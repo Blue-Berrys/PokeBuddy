@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | E2E-CHAT | The owner sets a model service and gets a streamed answer | V1 |
 | E2E-ALARM | "Wake me at 7" shows a card; after the owner allows it, the alarm exists | V1 |
+| E2E-MAP | "Take me to the station" shows a card with the destination; after the owner allows it, the map app opens with it | V1 |
 | E2E-DENY | The owner refuses a card; nothing runs and the Herder says so | V1 |
 | E2E-PERMISSION | A refused calendar permission fails the tool and does not break the chat | V1 |
 | E2E-RESUME | The app is killed during a turn; after a restart the turn can continue and no write runs twice | V1 |
