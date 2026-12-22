@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+      - run: pnpm test
+
+  android:
+    name: Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          android: "true"
+      - name: Release build with a throwaway key
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass throwaway -keypass throwaway \
+            -alias test -keyalg RSA -keysize 2048 -validity 1 -dname CN=test
+          printf 'storeFile=%s\nstorePassword=throwaway\nkeyAlias=test\nkeyPassword=throwaway\n' \
+            "$RUNNER_TEMP/test.jks" > "$RUNNER_TEMP/signing.properties"
+          POKEBUDDY_SIGNING="$RUNNER_TEMP/signing.properties" node apps/mobile/scripts/release.mjs arm64-v8a x86_64
+      - name: Debug build for a phone
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:assembleDebug -Pabi=arm64-v8a --console=plain
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pokebuddy-dev-arm64-v8a
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7

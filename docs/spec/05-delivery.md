@@ -38,6 +38,20 @@ Settings and installs it from there.
 publishes nothing. The version is the one in `apps/mobile/package.json`, and the release tag is
 `v<version>`. Keep the names of the files: the app finds its APK by them.
 
+## Automation
+
+| Workflow | Runs on | Does |
+| --- | --- | --- |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days |
+| `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
+
+The maintainer publishes the draft; until then the app does not find it. CI runs no emulator, so the
+scenarios above are still run by hand.
+
+The signing key is in the secrets of the GitHub environment `release`: `SIGNING_KEYSTORE_BASE64`,
+`SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them the release
+workflow stops. GitHub is not the backup: secrets cannot be read back.
+
 Before the first public release:
 
 - a pass on a real ARM phone (ADR 0004);
