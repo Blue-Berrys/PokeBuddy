@@ -9,6 +9,7 @@ const CALLS = {
   callist: ["calendar_list", { from: "2027-01-05T00:00", to: "2027-01-06T00:00" }],
   clip: ["clipboard_write", { text: "copied by the Herder" }],
   notify: ["notify_show", { title: "Tea is ready", text: "From the Herder" }],
+  mapnav: ["map_navigate", { destination: "Main Station" }],
   remember: ["memory_write", { text: "The owner likes tea" }],
   recall: ["memory_search", { query: "tea" }],
   forget: ["memory_remove", {}],

@@ -17,7 +17,7 @@ object NodeRuntime {
 
     /** One for each declaration in packages/tools/phone. */
     private val MODULES =
-        listOf(AlarmModule(), CalendarListModule(), CalendarCreateModule(), ClipboardModule(), NotifyModule())
+        listOf(AlarmModule(), CalendarListModule(), CalendarCreateModule(), ClipboardModule(), NotifyModule(), MapModule())
 
     private lateinit var context: Context
     private lateinit var gate: SafetyGate

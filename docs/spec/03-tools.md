@@ -68,6 +68,7 @@ catalog, as in AgentHerd ADR 0110. V1 lists its few tools directly.
 | `calendar.list`, `calendar.create` | read, write | A runtime permission, and read against write |
 | `clipboard.write` | write | A small local write |
 | `notify.show` | write | Something shown while the app is in the background |
+| `map.navigate` | write | Opens another app; needs the app on screen, and learns no position |
 | `memory.search`, `memory.write`, `memory.remove` | read, write, write | A source without Kotlin |
 
 The newest memories, up to 4000 characters, are in every prompt as data. The rest is found with
