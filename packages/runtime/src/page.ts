@@ -22,9 +22,9 @@ export interface ConversationView {
   id: string;
   title: string;
   turn: TurnState;
-  /** Why the turn failed, in the words of the model service. */
+  /** Why the turn failed or is tried again, in the words of the model service. */
   error: string;
-  /** How often the connection broke in a row; 0 when all is well. */
+  /** How often in a row the request failed and was tried again; 0 when all is well. */
   retries: number;
   messages: MessageView[];
   /** The answer that is still arriving. */

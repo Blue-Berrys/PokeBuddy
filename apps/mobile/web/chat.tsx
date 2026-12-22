@@ -39,7 +39,7 @@ function Message({ message }: { message: MessageView }) {
 function Status({ conversation }: { conversation: ConversationView }) {
   const { id, turn, error, retries, partial } = conversation;
   if (turn === "running") {
-    if (retries > 0 && partial === "") return <p className="status">连接断开，正在重试（{retries}/3）…</p>;
+    if (retries > 0 && partial === "") return <p className="status">暂时失败，正在重试（{retries}/3）：{error}</p>;
     return partial === "" ? <p className="status">正在思考…</p> : null;
   }
   if (turn === "idle") return null;

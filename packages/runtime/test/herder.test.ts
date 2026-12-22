@@ -103,13 +103,14 @@ test("a conversation is kept, found by its words and deleted", async (t) => {
   assert.deepEqual([again.history("").length, again.messages(id).length], [0, 0]);
 });
 
-test("a broken connection drops the half answer and asks again", async (t) => {
+test("a passing failure shows its reason, drops the half answer and asks again", async (t) => {
   const store = phone(t)();
-  const { herder, view, events, seen } = setup(store, [fail("terminated"), say("whole")]);
+  const { herder, view, events, seen } = setup(store, [fail(`503 no accounts for ${KEY}`), say("whole")]);
   await send(herder, "hi");
   assert.equal(view().turn, "idle");
   assert.deepEqual(view().messages.map((m) => m.text), ["hi", "whole"]);
-  assert(events.some((e) => e.type === "conversation" && e.conversation?.retries === 1));
+  assert(events.some((e) => e.type === "conversation" && e.conversation?.retries === 1 && e.conversation.error === "503 no accounts for ***"));
+  assert.equal(view().error, "");
   assert.deepEqual(seen[1], seen[0]);
 });
 

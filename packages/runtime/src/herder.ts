@@ -7,7 +7,7 @@ import type { ConversationView, MessageView, PageCommand, PageEvent, Problem } f
 import { checkSettings, type ModelSettings, modelOf } from "./settings.ts";
 import { type ChatMessage, type Store, type StoredMessage, textOf } from "./store.ts";
 
-/** How often in a row a broken connection is tried again. */
+/** How often in a row a broken connection or a busy service is tried again. */
 const MAX_RETRIES = 3;
 
 export interface HerderOptions {
@@ -28,6 +28,8 @@ interface Run {
   id: string;
   abort: AbortController;
   retries: number;
+  /** Why the last attempt failed. */
+  error: string;
   partial: string;
 }
 
@@ -134,7 +136,7 @@ export class Herder {
   private async turn(id: string): Promise<void> {
     const settings = this.settings();
     if (settings === undefined) return this.problem("no-settings");
-    const run: Run = { id, abort: new AbortController(), retries: 0, partial: "" };
+    const run: Run = { id, abort: new AbortController(), retries: 0, error: "", partial: "" };
     this.run = run;
     this.store.setTurn(id, "running");
     this.options.setWorking(true);
@@ -160,10 +162,9 @@ export class Herder {
       const failed = await this.attempt(run, settings, key);
       run.partial = "";
       if (failed === undefined || signal.aborted) break;
-      if (run.retries === MAX_RETRIES || !isRetryableAssistantError(failed)) {
-        const reason = failed.errorMessage || "unknown error";
-        return key === "" ? reason : reason.replaceAll(key, "***");
-      }
+      const reason = failed.errorMessage || "unknown error";
+      run.error = key === "" ? reason : reason.replaceAll(key, "***");
+      if (run.retries === MAX_RETRIES || !isRetryableAssistantError(failed)) return run.error;
       run.retries += 1;
       this.show();
       // The abort ends the wait, and the loop above ends with it.
@@ -206,6 +207,7 @@ export class Herder {
       }
       run.partial = "";
       run.retries = 0;
+      run.error = "";
       if (isComplete(message) || textOf(message) !== "") this.store.addMessage(run.id, message);
       this.show();
     });
@@ -255,6 +257,7 @@ export class Herder {
     const run = this.run?.id === conversation.id ? this.run : undefined;
     return {
       ...conversation,
+      error: run?.error ?? conversation.error,
       retries: run?.retries ?? 0,
       partial: run?.partial ?? "",
       messages: messageViews(this.store.messages(conversation.id)),
