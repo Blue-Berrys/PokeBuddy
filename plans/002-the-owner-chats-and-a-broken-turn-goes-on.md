@@ -74,7 +74,7 @@ proves name lookup and TLS on the phone.
 | 1, 2 | 14 unit tests pass on Node 24.5.0. Node 24.24.0 had hidden an SQLite binding error that stopped the app, so `.node-version` now names the embedded version |
 | 3 | The two test keys were in no file of the app and not in the log. A key for one service was not offered to another |
 | 4 | Passed with the fake service: chat, stop, search, delete, alarm refused, alarm allowed. A connection broken once was repaired; one that always broke failed after 3 retries. Killed in an answer: continued. Killed while the card was open: nothing ran |
-| 5 | `api.deepseek.com` refused a false key with its own 401. No answer from a real model was tried |
+| 5 | `api.deepseek.com` refused a false key with its own 401. Later the same day `claude-haiku-4-5`, through the maintainer's own gateway, answered, remembered the turn before, and called `alarm.set`: refused, no alarm; allowed, the alarm existed |
 
 Killing the app while a tool runs was checked in unit tests only.
 
