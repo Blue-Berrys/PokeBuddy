@@ -48,6 +48,9 @@ async function tapNode(what, matches) {
 }
 const tap = (text) => tapNode(text, (node) => says(node, text));
 
+/** For rows that hold more than their title. */
+const tapRow = (text) => tapNode(text, (node) => node.includes(text) && node.includes('clickable="true"'));
+
 async function type(index, text) {
   await until(`field ${index}`, () => screen().filter((node) => node.includes("android.widget.EditText")).length > index);
   const field = screen().filter((node) => node.includes("android.widget.EditText"))[index];
@@ -68,13 +71,28 @@ const SCENARIOS = {
   "E2E-CHAT": async () => {
     launch();
     await tap("设置模型服务");
+    await tapRow("服务商");
+    await tapRow("自定义");
     await type(0, "http://10.0.2.2:8787/v1");
-    await type(1, "fake");
+    await tap("获取模型列表");
+    await tap("从 2 个模型里选");
+    await tap("fake");
     await tap("保存");
     await see("已保存");
     await tap("返回");
     await say("hello");
     await see("piece 8");
+  },
+  "E2E-ANTHROPIC": async () => {
+    await tap("设置");
+    await tapRow("模型服务");
+    await tap("Anthropic 兼容");
+    await tap("保存");
+    await see("已保存");
+    await tap("返回");
+    await tap("返回");
+    await say("hello");
+    await see("part 8");
   },
   "E2E-DENY": async () => {
     const before = nextAlarm();
@@ -97,7 +115,7 @@ const SCENARIOS = {
     launch();
     await see("上次回答被中断了");
     await tap("继续");
-    await see("piece 20");
+    await see("part 20");
   },
 };
 

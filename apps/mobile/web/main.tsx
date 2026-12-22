@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Chat } from "./chat.tsx";
 import "./main.css";
 import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
+import { ModelService } from "./model.tsx";
 import { Memories } from "./memories.tsx";
 import { Settings } from "./settings.tsx";
 import { Tools } from "./tools.tsx";
@@ -33,6 +34,8 @@ function App() {
     <>
       {page === "#settings" ? (
         <Settings settings={state.settings} update={state.update} hasMessages={state.conversation !== null} />
+      ) : page === "#model" ? (
+        <ModelService settings={state.settings} service={state.service} />
       ) : page === "#tools" ? (
         <Tools tools={state.tools} />
       ) : page === "#memories" ? (

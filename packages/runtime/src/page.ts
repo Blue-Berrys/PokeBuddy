@@ -22,8 +22,11 @@ export type PageCommand =
   | { name: "continue" }
   /** Deletes every message. */
   | { name: "clear" }
-  | { name: "settings.save"; baseUrl: string; model: string }
-  | { name: "key.edit" }
+  | ({ name: "settings.save"; model: string } & ServiceAddress)
+  /** These three answer with a "service" event; the service need not be saved. */
+  | ({ name: "service.open" } & ServiceAddress)
+  | ({ name: "key.edit" } & ServiceAddress)
+  | ({ name: "models.list" } & ServiceAddress)
   | { name: "tools" }
   | { name: "tool.mode"; tool: string; mode: ToolMode }
   | { name: "permissions.open" }
@@ -51,8 +54,24 @@ export interface ConversationView {
   partial: string;
 }
 
-export interface SettingsView {
+/** How requests to a model service are written. */
+export type ModelApi = "openai-completions" | "anthropic-messages";
+
+export interface ServiceAddress {
+  api: ModelApi;
   baseUrl: string;
+}
+
+export interface ServiceView {
+  /** The address as the page sent it. */
+  address: ServiceAddress;
+  hasKey: boolean;
+  state: "idle" | "listing" | "listed" | "failed";
+  models: string[];
+  error: string;
+}
+
+export interface SettingsView extends ServiceAddress {
   model: string;
   hasKey: boolean;
 }
@@ -115,6 +134,7 @@ export type Problem = "busy" | "no-settings" | "bad-url" | "insecure-url" | "no-
 
 export type PageEvent =
   | { type: "settings"; settings: SettingsView }
+  | { type: "service"; service: ServiceView }
   | { type: "conversation"; conversation: ConversationView | null }
   | { type: "delta"; conversationId: string; text: string }
   | { type: "tools"; tools: ToolView[] }

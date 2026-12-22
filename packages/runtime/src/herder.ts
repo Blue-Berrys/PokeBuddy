@@ -4,8 +4,8 @@ import { type AssistantMessage, isRetryableAssistantError, type ToolResultMessag
 import type { PipelineOptions, ToolMode } from "@pokebuddy/tools";
 import { agentTools } from "./agent-tools.ts";
 import { promptMemories } from "./memory.ts";
-import type { ConversationView, MessageView, PageCommand, PageEvent, Problem, ToolView } from "./page.ts";
-import { checkSettings, type ModelSettings, modelOf } from "./settings.ts";
+import type { ConversationView, MessageView, PageCommand, PageEvent, Problem, ServiceAddress, ServiceView, ToolView } from "./page.ts";
+import { checkAddress, checkSettings, listModels, type ModelSettings, modelOf } from "./settings.ts";
 import { type ChatMessage, type Store, type StoredMessage, textOf } from "./store.ts";
 import { promptTrackers, type Trackers } from "./trackers.ts";
 import type { Updater } from "./updater.ts";
@@ -113,17 +113,15 @@ export class Herder {
         this.conversationId = null;
         return this.show();
       case "settings.save": {
-        const settings = checkSettings(command.baseUrl, command.model);
+        const settings = checkSettings({ api: command.api, baseUrl: command.baseUrl }, command.model);
         if (typeof settings === "string") return this.problem(settings);
         this.store.setMeta("model", JSON.stringify(settings));
         return this.postSettings();
       }
-      case "key.edit": {
-        const settings = this.settings();
-        if (settings === undefined) return this.problem("no-settings");
-        await this.options.editKey(new URL(settings.baseUrl).origin);
-        return this.postSettings();
-      }
+      case "service.open":
+      case "key.edit":
+      case "models.list":
+        return this.service(command.name, { api: command.api, baseUrl: command.baseUrl });
       case "tools":
         return this.postTools();
       case "tool.mode":
@@ -154,13 +152,35 @@ export class Herder {
 
   private settings(): ModelSettings | undefined {
     const json = this.store.meta("model");
-    return json === undefined ? undefined : (JSON.parse(json) as ModelSettings);
+    return json === undefined ? undefined : ({ api: "openai-completions", ...JSON.parse(json) } as ModelSettings);
   }
 
   private async postSettings(): Promise<void> {
     const settings = this.settings();
     const hasKey = settings !== undefined && (await this.options.getKey(new URL(settings.baseUrl).origin)) !== "";
-    this.options.post({ type: "settings", settings: { baseUrl: "", model: "", ...settings, hasKey } });
+    this.options.post({ type: "settings", settings: { api: "openai-completions", baseUrl: "", model: "", ...settings, hasKey } });
+  }
+
+  /** Shows a service the owner is setting up, with its models once there is a key. */
+  private async service(command: "service.open" | "key.edit" | "models.list", address: ServiceAddress): Promise<void> {
+    const checked = checkAddress(address);
+    if (typeof checked === "string") return this.problem(checked);
+    const { origin } = new URL(checked.baseUrl);
+    if (command === "key.edit") {
+      await this.options.editKey(origin);
+      await this.postSettings();
+    }
+    const key = await this.options.getKey(origin);
+    const post = (change: Partial<ServiceView>) =>
+      this.options.post({ type: "service", service: { address, hasKey: key !== "", state: "idle", models: [], error: "", ...change } });
+    if (command === "service.open" || (command === "key.edit" && key === "")) return post({});
+    post({ state: "listing" });
+    try {
+      post({ state: "listed", models: await listModels(checked, key) });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      post({ state: "failed", error: key === "" ? reason : reason.replaceAll(key, "***") });
+    }
   }
 
   private async postTools(): Promise<void> {

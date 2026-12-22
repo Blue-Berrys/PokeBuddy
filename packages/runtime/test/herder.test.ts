@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +13,7 @@ import memoryWrite from "../../tools/memory/memory.write.json" with { type: "jso
 import { Herder, recentMessages } from "../src/herder.ts";
 import { MemorySource } from "../src/memory.ts";
 import type { ConversationView, PageEvent } from "../src/page.ts";
-import { checkSettings } from "../src/settings.ts";
+import { checkSettings, listModels } from "../src/settings.ts";
 import { Store } from "../src/store.ts";
 import { Trackers } from "../src/trackers.ts";
 
@@ -251,11 +253,30 @@ for (const [name, started, ended, expected] of [
 }
 
 test("a key only goes over HTTPS or to the owner's network", () => {
-  assert.deepEqual(checkSettings(" https://api.example.com/v1/ ", " m "), { baseUrl: "https://api.example.com/v1", model: "m" });
-  assert.deepEqual(checkSettings("http://10.0.2.2:8787/v1", "m"), { baseUrl: "http://10.0.2.2:8787/v1", model: "m" });
-  assert.equal(checkSettings("http://api.example.com/v1", "m"), "insecure-url");
-  assert.equal(checkSettings("http://10.0.0.1.example.com/v1", "m"), "insecure-url");
-  assert.equal(checkSettings("ftp://x", "m"), "bad-url");
-  assert.equal(checkSettings("nonsense", "m"), "bad-url");
-  assert.equal(checkSettings("https://example.com", " "), "no-model");
+  const openai = (baseUrl: string, model = "m") => checkSettings({ api: "openai-completions", baseUrl }, model);
+  assert.deepEqual(openai(" https://api.example.com/v1/ ", " m "), { api: "openai-completions", baseUrl: "https://api.example.com/v1", model: "m" });
+  assert.deepEqual(openai("http://10.0.2.2:8787/v1"), { api: "openai-completions", baseUrl: "http://10.0.2.2:8787/v1", model: "m" });
+  assert.equal(openai("http://api.example.com/v1"), "insecure-url");
+  assert.equal(openai("http://10.0.0.1.example.com/v1"), "insecure-url");
+  assert.equal(openai("ftp://x"), "bad-url");
+  assert.equal(openai("nonsense"), "bad-url");
+  assert.equal(openai("https://example.com", " "), "no-model");
+  const anthropic = checkSettings({ api: "anthropic-messages", baseUrl: "https://api.example.com/v1/" }, "m");
+  assert.deepEqual(anthropic, { api: "anthropic-messages", baseUrl: "https://api.example.com", model: "m" });
+});
+
+test("the models of a service are listed in its own API, and a redirect does not get the key", async (t) => {
+  const asked: unknown[] = [];
+  const server = createServer(({ url, headers }, response) => {
+    asked.push([url, headers.authorization ?? headers["x-api-key"]]);
+    if (url === "/moved/models") response.writeHead(302, { location: "/v1/models" });
+    response.end(JSON.stringify({ data: [{ id: "b" }, { id: "a" }] }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  assert.deepEqual(await listModels({ api: "openai-completions", baseUrl: `${base}/v1` }, "k"), ["a", "b"]);
+  assert.deepEqual(await listModels({ api: "anthropic-messages", baseUrl: base }, "k"), ["a", "b"]);
+  await assert.rejects(listModels({ api: "openai-completions", baseUrl: `${base}/moved` }, "k"));
+  assert.deepEqual(asked, [["/v1/models", "Bearer k"], ["/v1/models?limit=1000", "k"], ["/moved/models", "Bearer k"]]);
 });

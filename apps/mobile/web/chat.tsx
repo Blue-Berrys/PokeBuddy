@@ -126,8 +126,8 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
             {settings.model === "" ? (
               <>
                 <h2>先接上你的模型</h2>
-                <p>填好服务地址、模型名和 API Key，就能开始聊天。</p>
-                <a className="primary" href="#settings">
+                <p>选一个服务商，填好 API Key 和模型，就能开始聊天。</p>
+                <a className="primary" href="#model">
                   设置模型服务
                 </a>
               </>

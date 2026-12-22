@@ -15,6 +15,8 @@ const ICONS = {
   clipboard: "M7 5h10v15H7zM10 3.5h4V7h-4z",
   notify: "M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10.5 20.5h3",
   map: "M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11zM12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
+  model: "M7 7h10v10H7zM10 3.5V7M14 3.5V7M10 17v3.5M14 17v3.5M3.5 10H7M3.5 14H7M17 10h3.5M17 14h3.5",
+  key: "M8 11.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12.5l8-8M15.5 8l3 3",
   memory: "M7 4h10v16l-5-4-5 4z",
   tracker: "M4 19h16M5 15l4-5 4 3 6-8",
   tool: "M4 8h9M17 8h3M4 16h3M11 16h9M15 5.5v5M9 13.5v5",
@@ -85,7 +87,11 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   const after = useRef<() => void>(undefined);
   const closed = useRef(onClose);
   closed.current = onClose;
-  useLayoutEffect(() => dialog.current?.showModal(), []);
+  useLayoutEffect(() => {
+    dialog.current?.showModal();
+    // Otherwise a text field keeps the focus and the keyboard opens.
+    dialog.current?.focus();
+  }, []);
   useEffect(() => {
     history.pushState(null, "");
     const pop = () => {
@@ -104,6 +110,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     <dialog
       ref={dialog}
       className="sheet"
+      tabIndex={-1}
       aria-label={title}
       onCancel={(event) => {
         event.preventDefault();
