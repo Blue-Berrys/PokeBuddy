@@ -4,7 +4,9 @@ import { Chat } from "./chat.tsx";
 import { History } from "./history.tsx";
 import "./main.css";
 import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
+import { Memories } from "./memories.tsx";
 import { Settings } from "./settings.tsx";
+import { Tools } from "./tools.tsx";
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -30,8 +32,12 @@ function App() {
         <History items={state.history} shown={state.conversation?.id} />
       ) : page === "#settings" ? (
         <Settings settings={state.settings} />
+      ) : page === "#tools" ? (
+        <Tools tools={state.tools} />
+      ) : page === "#memories" ? (
+        <Memories items={state.memories} />
       ) : (
-        <Chat settings={state.settings} conversation={state.conversation} />
+        <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} />
       )}
       {state.problem !== "" && (
         <button type="button" className="problem" onClick={clearProblem}>

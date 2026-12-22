@@ -32,3 +32,11 @@ textarea { flex: 1; resize: none; }
 .settings label { display: block; margin: 12px 0; }
 .settings > button { border: 1px solid var(--line); border-radius: 10px; }
 .problem { margin: 8px; border-radius: 10px; background: var(--danger); color: light-dark(#fff, #18181a); text-align: left; }
+.tool-row { align-items: center; gap: 12px; padding: 8px 0; }
+.tool-row span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+small { color: light-dark(#666, #aaa); }
+select { min-height: 44px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--soft); font: inherit; color: inherit; }
+nav { display: flex; gap: 8px; }
+nav a { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 10px; text-align: center; text-decoration: none; }
+.memory { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.memory p { margin: 0; white-space: pre-wrap; }

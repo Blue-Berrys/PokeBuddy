@@ -1,0 +1,27 @@
+{
+  "name": "memory.write",
+  "version": 1,
+  "title": "记住",
+  "description": "Remember one lasting fact about the owner for later conversations. Never store passwords, keys or codes.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "allow",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

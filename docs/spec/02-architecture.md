@@ -33,7 +33,8 @@ Dependencies point down. The UI and the Herder never call a capability module di
 
 | Data | Where |
 | --- | --- |
-| Conversations, memories, action records, tool choices | SQLite in the app's private folder |
+| Conversations, memories, action records | SQLite in the app's private folder |
+| The owner's choice for each tool | Kotlin's private preferences, so Node and the page cannot change it alone |
 | Model keys | Encrypted with a key from Android Keystore; never in SQLite |
 
 Every conversation, message, action and memory has a globally unique id, a time and the `deviceId`

@@ -1,0 +1,28 @@
+{
+  "name": "memory.search",
+  "version": 1,
+  "title": "搜索记忆",
+  "description": "Search what you remember about the owner. Finds memories that contain any of the words.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "Words separated by spaces"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "confirm": "allow",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "safe"
+}

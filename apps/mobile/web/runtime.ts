@@ -1,5 +1,14 @@
 import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
-import type { ConversationView, HistoryItem, PageCommand, PageEvent, Problem, SettingsView } from "@pokebuddy/runtime/page";
+import type {
+  ConversationView,
+  HistoryItem,
+  MemoryView,
+  PageCommand,
+  PageEvent,
+  Problem,
+  SettingsView,
+  ToolView,
+} from "@pokebuddy/runtime/page";
 
 interface RuntimePlugin {
   send(options: { command: PageCommand }): Promise<void>;
@@ -15,10 +24,12 @@ export interface State {
   settings?: SettingsView;
   conversation: ConversationView | null;
   history: HistoryItem[];
+  tools: ToolView[];
+  memories: MemoryView[];
   problem: string;
 }
 
-let state: State = { conversation: null, history: [], problem: "" };
+let state: State = { conversation: null, history: [], tools: [], memories: [], problem: "" };
 const listeners = new Set<() => void>();
 
 export const getState = (): State => state;
@@ -57,6 +68,10 @@ function receive(event: PageEvent): void {
     }
     case "history":
       return update({ history: event.items });
+    case "tools":
+      return update({ tools: event.tools });
+    case "memories":
+      return update({ memories: event.items });
     case "problem":
       return update({ problem: PROBLEMS[event.problem] + event.detail });
   }

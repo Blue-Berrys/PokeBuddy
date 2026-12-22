@@ -2,9 +2,19 @@ package io.github.blueberrys.pokebuddy
 
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
+    /** Called when the owner has answered the system's permission question. Main thread only. */
+    private var onPermissions: (() -> Unit)? = null
+    private var permissionsAnswered = false
+
+    private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        permissionsAnswered = true
+        if (visible === this) finishPermissions()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(RuntimePlugin::class.java)
         super.onCreate(savedInstanceState)
@@ -14,11 +24,33 @@ class MainActivity : BridgeActivity() {
     override fun onResume() {
         super.onResume()
         visible = this
+        // The answer arrives before the app is back on screen, and a card may have to follow it.
+        if (permissionsAnswered) finishPermissions()
     }
 
     override fun onPause() {
         visible = null
         super.onPause()
+    }
+
+    override fun onDestroy() {
+        finishPermissions()
+        super.onDestroy()
+    }
+
+    /** The caller checks afterwards what was granted. */
+    fun askPermissions(permissions: List<String>, done: () -> Unit) {
+        check(onPermissions == null) { "Another permission question is open" }
+        permissionsAnswered = false
+        onPermissions = done
+        permissionRequest.launch(permissions.toTypedArray())
+    }
+
+    private fun finishPermissions() {
+        val done = onPermissions
+        onPermissions = null
+        permissionsAnswered = false
+        done?.invoke()
     }
 
     companion object {

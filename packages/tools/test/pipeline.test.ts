@@ -5,6 +5,7 @@ import { type Prepared, runTool, ToolCatalog, type ToolDeclaration, type ToolOut
 const declaration: ToolDeclaration = {
   name: "test.write",
   version: 1,
+  title: "",
   description: "",
   input: {},
   effect: "write",

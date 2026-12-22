@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { ToolCatalog } from "./catalog.ts";
 import type { ToolCall, ToolDeclaration } from "./declaration.ts";
 
@@ -32,7 +31,7 @@ export async function runTool(
   const problem = options.validate(entry.declaration, input);
   if (problem !== undefined) return { state: "refused", text: problem };
 
-  const call: ToolCall = { id: randomUUID(), tool, input };
+  const call: ToolCall = { id: crypto.randomUUID(), tool, input };
   const prepared = await entry.source.prepare(call);
   if (!prepared.ok) return { state: "refused", text: prepared.reason };
 

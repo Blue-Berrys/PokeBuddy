@@ -1,4 +1,4 @@
-import type { ConversationView, MessageView, SettingsView } from "@pokebuddy/runtime/page";
+import type { ConversationView, MessageView, SettingsView, ToolView } from "@pokebuddy/runtime/page";
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -21,7 +21,7 @@ const STATES: Record<string, string> = {
   unsure: "结果不明",
 };
 
-function Message({ message }: { message: MessageView }) {
+function Message({ message, tools }: { message: MessageView; tools: ToolView[] }) {
   if (message.kind !== "tool") {
     if (message.kind === "herder") return <Answer text={message.text} />;
     return <div className="message owner">{message.text}</div>;
@@ -29,7 +29,7 @@ function Message({ message }: { message: MessageView }) {
   return (
     <details className={`tool ${message.state}`}>
       <summary>
-        {message.tool} · {STATES[message.state] ?? message.state}
+        {tools.find((tool) => tool.name === message.tool)?.title ?? message.tool} · {STATES[message.state] ?? message.state}
       </summary>
       {message.text}
     </details>
@@ -53,7 +53,13 @@ function Status({ conversation }: { conversation: ConversationView }) {
   );
 }
 
-export function Chat({ settings, conversation }: { settings: SettingsView; conversation: ConversationView | null }) {
+interface ChatProps {
+  settings: SettingsView;
+  conversation: ConversationView | null;
+  tools: ToolView[];
+}
+
+export function Chat({ settings, conversation, tools }: ChatProps) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLElement>(null);
   const atEnd = useRef(true);
@@ -99,7 +105,7 @@ export function Chat({ settings, conversation }: { settings: SettingsView; conve
             先<a href="#settings">设置模型服务</a>，然后就能聊天。
           </p>
         )}
-        {conversation?.messages.map((message) => <Message key={message.id} message={message} />)}
+        {conversation?.messages.map((message) => <Message key={message.id} message={message} tools={tools} />)}
         {conversation !== null && conversation.partial !== "" && <Answer text={conversation.partial} />}
         {conversation !== null && <Status conversation={conversation} />}
       </main>

@@ -1,3 +1,5 @@
+import type { ToolMode } from "@pokebuddy/tools";
+
 // What the page and the runtime say to each other. Types only: the page must not bundle the runtime.
 
 export type PageCommand =
@@ -10,7 +12,13 @@ export type PageCommand =
   | { name: "delete"; id: string }
   | { name: "search"; text: string }
   | { name: "settings.save"; baseUrl: string; model: string }
-  | { name: "key.edit" };
+  | { name: "key.edit" }
+  | { name: "tools" }
+  | { name: "tool.mode"; tool: string; mode: ToolMode }
+  | { name: "permissions.open" }
+  | { name: "memories" }
+  | { name: "memory.save"; id: string; text: string }
+  | { name: "memory.delete"; id: string };
 
 export type TurnState = "idle" | "running" | "interrupted" | "failed";
 
@@ -44,6 +52,21 @@ export interface HistoryItem {
   turn: TurnState;
 }
 
+export interface ToolView {
+  name: string;
+  title: string;
+  mode: ToolMode;
+  /** False when the tool always asks. */
+  canAllow: boolean;
+  permission: "none" | "granted" | "missing";
+}
+
+export interface MemoryView {
+  id: string;
+  text: string;
+  updatedAt: number;
+}
+
 export type Problem = "busy" | "no-settings" | "bad-url" | "insecure-url" | "no-model" | "unexpected";
 
 export type PageEvent =
@@ -51,4 +74,6 @@ export type PageEvent =
   | { type: "conversation"; conversation: ConversationView | null }
   | { type: "delta"; conversationId: string; text: string }
   | { type: "history"; text: string; items: HistoryItem[] }
+  | { type: "tools"; tools: ToolView[] }
+  | { type: "memories"; items: MemoryView[] }
   | { type: "problem"; problem: Problem; detail: string };

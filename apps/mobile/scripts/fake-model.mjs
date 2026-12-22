@@ -1,8 +1,18 @@
 // A fake OpenAI-compatible service for checks on the emulator. The owner's last words choose the answer:
-// "alarm" calls alarm.set, "break" loses the connection once, "dead" always, "slow" takes 20 seconds,
+// a word of CALLS calls that tool, "break" loses the connection once, "dead" always, "slow" takes 20 seconds,
 // "refuse" is a refused key, "minutes" sends 32 pieces, one a minute.
 import { createServer } from "node:http";
 
+const CALLS = {
+  alarm: ["alarm_set", { time: "07:00", label: "PokeBuddy" }],
+  calnew: ["calendar_create", { title: "Dentist", start: "2027-01-05T10:00", end: "2027-01-05T10:30", location: "Main St" }],
+  callist: ["calendar_list", { from: "2027-01-05T00:00", to: "2027-01-06T00:00" }],
+  clip: ["clipboard_write", { text: "copied by the Herder" }],
+  notify: ["notify_show", { title: "Tea is ready", text: "From the Herder" }],
+  remember: ["memory_write", { text: "The owner likes tea" }],
+  recall: ["memory_search", { query: "tea" }],
+  forget: ["memory_remove", {}],
+};
 const broken = new Set();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -26,9 +36,13 @@ createServer(async (request, response) => {
   response.writeHead(200, { "content-type": "text/event-stream" });
   const send = (delta, finish_reason = null) =>
     response.write(`data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model, choices: [{ index: 0, delta, finish_reason }] })}\n\n`);
-  if (has("alarm") && last.role === "user") {
-    log("calls alarm_set");
-    const call = { index: 0, id: "call_1", type: "function", function: { name: "alarm_set", arguments: JSON.stringify({ time: "07:00", label: "PokeBuddy" }) } };
+  const word = Object.keys(CALLS).find(has);
+  if (word !== undefined && last.role === "user") {
+    const [name, input] = CALLS[word];
+    // The prompt lists memories as "- [id] text".
+    if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(JSON.stringify(messages))?.[1] ?? "none";
+    log(`calls ${name}`);
+    const call = { index: 0, id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } };
     send({ role: "assistant", tool_calls: [call] });
     send({}, "tool_calls");
     return response.end("data: [DONE]\n\n");

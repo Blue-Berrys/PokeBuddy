@@ -1,5 +1,6 @@
-import type { Prepared, ToolCall, ToolDeclaration, ToolOutcome, ToolSource } from "@pokebuddy/tools";
-import type { PageCommand } from "./page.ts";
+import { randomUUID } from "node:crypto";
+import type { Prepared, ToolCall, ToolDeclaration, ToolMode, ToolOutcome, ToolSource } from "@pokebuddy/tools";
+import type { PageCommand, ToolView } from "./page.ts";
 
 /** The C++ binding (apps/mobile/android/app/src/main/cpp/host.cpp). Messages are JSON text. */
 interface Binding {
@@ -42,6 +43,55 @@ export class Host {
   }
 }
 
+/** The safety gate decides. Tools that run in Node bring the words for the card. */
+export async function askGate(host: Host, call: ToolCall, question?: string): Promise<Prepared> {
+  const reply = await host.request({ type: "prepare", ...call, question });
+  return reply.ok ? { ok: true } : { ok: false, reason: reply.text };
+}
+
+/** What Kotlin knows about a tool. */
+interface ToolState {
+  declaration: ToolDeclaration;
+  mode: ToolMode;
+  permission: ToolView["permission"];
+  /** True when a Kotlin module runs it. */
+  native: boolean;
+}
+
+/** Every declared tool with the owner's choice, as Kotlin last reported it. */
+export class ToolStates {
+  private readonly host: Host;
+  private states: ToolState[] = [];
+
+  constructor(host: Host) {
+    this.host = host;
+  }
+
+  async load(): Promise<void> {
+    const reply = await this.host.request({ type: "tools", id: randomUUID() });
+    if (!reply.ok) throw new Error(reply.text);
+    this.states = JSON.parse(reply.text) as ToolState[];
+  }
+
+  declarations(native: boolean): ToolDeclaration[] {
+    return this.states.filter((state) => state.native === native).map((state) => state.declaration);
+  }
+
+  isOn(tool: string): boolean {
+    return this.states.some(({ declaration, mode }) => declaration.name === tool && mode !== "off");
+  }
+
+  views(): ToolView[] {
+    return this.states.map(({ declaration, mode, permission }) => ({
+      name: declaration.name,
+      title: declaration.title,
+      mode,
+      canAllow: declaration.confirm !== "always",
+      permission,
+    }));
+  }
+}
+
 /** Phone tools. Kotlin asks the owner in `prepare` and keeps the input that was agreed to. */
 export class PhoneSource implements ToolSource {
   private readonly host: Host;
@@ -56,9 +106,8 @@ export class PhoneSource implements ToolSource {
     return this.declarations;
   }
 
-  async prepare(call: ToolCall): Promise<Prepared> {
-    const reply = await this.host.request({ type: "prepare", ...call });
-    return reply.ok ? { ok: true } : { ok: false, reason: reply.text };
+  prepare(call: ToolCall): Promise<Prepared> {
+    return askGate(this.host, call);
   }
 
   run(call: ToolCall): Promise<ToolOutcome> {

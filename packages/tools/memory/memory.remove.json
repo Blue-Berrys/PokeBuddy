@@ -1,0 +1,26 @@
+{
+  "name": "memory.remove",
+  "version": 1,
+  "title": "忘记",
+  "description": "Forget one memory for good.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The id of the memory"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "always",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

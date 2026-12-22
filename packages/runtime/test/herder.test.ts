@@ -5,8 +5,11 @@ import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import type { StreamFn } from "@agentherd/herder-loop";
 import { type AssistantMessage, createFauxCore, fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
-import { ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
+import { type Prepared, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
+import memoryRemove from "../../tools/memory/memory.remove.json" with { type: "json" };
+import memoryWrite from "../../tools/memory/memory.write.json" with { type: "json" };
 import { Herder } from "../src/herder.ts";
+import { MemorySource } from "../src/memory.ts";
 import type { ConversationView, PageEvent } from "../src/page.ts";
 import { checkSettings } from "../src/settings.ts";
 import { Store } from "../src/store.ts";
@@ -14,6 +17,7 @@ import { Store } from "../src/store.ts";
 const declaration: ToolDeclaration = {
   name: "test.write",
   version: 1,
+  title: "",
   description: "",
   input: { type: "object", properties: {} },
   effect: "write",
@@ -50,7 +54,12 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
   core.setResponses(responses);
   const events: PageEvent[] = [];
   const seen: string[][] = [];
-  const state = { runs: 0, working: [] as boolean[] };
+  const prompts: string[] = [];
+  const state = { runs: 0, working: [] as boolean[], off: "", answer: { ok: true } as Prepared, asked: "" };
+  const memory = new MemorySource(store, [memoryWrite, memoryRemove] as ToolDeclaration[], async (_call, question) => {
+    state.asked = question;
+    return state.answer;
+  });
   const source = {
     list: () => [declaration],
     prepare: async () => ({ ok: true as const }),
@@ -61,9 +70,10 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
   };
   const herder: Herder = new Herder({
     store,
-    tools: { catalog: new ToolCatalog([source], "android"), validate: () => undefined },
+    tools: { catalog: new ToolCatalog([source, memory], "android", (tool) => tool !== state.off), validate: () => undefined },
     streamFn: ((_model, context, options) => {
       seen.push(context.messages.map((m) => m.role));
+      prompts.push(JSON.stringify(context.messages[0]));
       return core.streamSimple(core.getModel(), context, options);
     }) as StreamFn,
     post: (event) => {
@@ -72,6 +82,9 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     },
     getKey: async () => KEY,
     editKey: async () => {},
+    toolViews: async () => [],
+    setToolMode: async () => {},
+    openPermissions: async () => {},
     setWorking: (on) => state.working.push(on),
     retryDelayMs: 1,
   });
@@ -81,7 +94,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     assert(last?.type === "conversation" && last.conversation !== null);
     return last.conversation;
   };
-  return { herder, events, seen, state, view, left: () => core.getPendingResponseCount() };
+  return { herder, events, seen, prompts, state, view, left: () => core.getPendingResponseCount() };
 }
 const send = (herder: Herder, text: string) => herder.command({ name: "send", conversationId: null, text });
 
@@ -147,6 +160,34 @@ test("stop keeps what was said, and the model does not see it again", async (t) 
   assert.equal(view().messages.length, 2);
   await herder.command({ name: "send", conversationId: view().id, text: "again" });
   assert.deepEqual(seen[1]?.filter((role) => role !== "system"), ["user", "user"]);
+});
+
+test("a memory is in the next prompt until the owner agrees to forget it", async (t) => {
+  const store = phone(t)();
+  const call = (name: string, input: Record<string, string>) => fauxAssistantMessage([fauxToolCall(name, input)], { stopReason: "toolUse" });
+  await send(setup(store, [call("memory_write", { text: "likes tea" }), say("ok")]).herder, "I like tea");
+  const id = store.memories()[0]?.id ?? "";
+
+  const refused = setup(store, [call("memory_remove", { id }), say("ok")]);
+  refused.state.answer = { ok: false, reason: "The owner refused" };
+  await send(refused.herder, "forget it");
+  assert.match(refused.prompts[0] ?? "", /likes tea/);
+  assert.match(refused.state.asked, /likes tea/);
+  assert.equal(store.memories().length, 1);
+
+  await send(setup(store, [call("memory_remove", { id }), say("ok")]).herder, "forget it");
+  const after = setup(store, [say("ok")]);
+  await send(after.herder, "hi");
+  assert.doesNotMatch(after.prompts[0] ?? "", /likes tea/);
+});
+
+test("a tool that is off is not offered and does not run", async (t) => {
+  const { herder, prompts, state } = setup(phone(t)(), [callTool(), say("ok")]);
+  state.off = "test.write";
+  await send(herder, "write");
+  assert.equal(state.runs, 0);
+  assert.match(prompts[0] ?? "", /memory_write/);
+  assert.doesNotMatch(prompts[0] ?? "", /test_write/);
 });
 
 for (const [name, started, ended, expected] of [
