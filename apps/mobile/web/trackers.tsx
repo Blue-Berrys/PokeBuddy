@@ -31,14 +31,12 @@ export function Trackers({ items, hasModel }: { items: TrackerView[]; hasModel: 
       <Header title="组件" />
       <main>
         {items.length > 0 && (
-          <div className="group">
+          <div className="cards">
             {items.map(({ id, name, fields, latest }) => (
-              <a key={id} className="line tracker" href={`#tracker/${id}`}>
-                <span>
-                  {name}
-                  <small>{latest === null ? "还没有记录" : time.format(latest.at)}</small>
-                </span>
-                {latest !== null && <strong>{summary(fields.filter((field) => Object.hasOwn(latest.values, field.name)).slice(0, 1), latest.values, false)}</strong>}
+              <a key={id} className="card" href={`#tracker/${id}`}>
+                {name}
+                <strong>{latest === null ? "—" : summary(fields.filter((field) => Object.hasOwn(latest.values, field.name)).slice(0, 1), latest.values, false)}</strong>
+                <small>{latest === null ? "还没有记录" : time.format(latest.at)}</small>
               </a>
             ))}
           </div>

@@ -1,7 +1,7 @@
 import type { ToolView } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
 import { send } from "./runtime.ts";
-import { Header, Icon, Sheet, toolIcon } from "./ui.tsx";
+import { Header, Icon, Sheet, Tile, toolIcon } from "./ui.tsx";
 
 type Mode = ToolView["mode"];
 const PERMISSIONS = { none: "", granted: "系统权限已允许", missing: "用到时会询问系统权限" };
@@ -30,7 +30,7 @@ export function Tools({ tools }: { tools: ToolView[] }) {
         <div className="group">
           {tools.map((tool) => (
             <button key={tool.name} type="button" className="line" onClick={() => setChosen(tool)}>
-              <Icon name={toolIcon(tool.name)} />
+              <Tile name={toolIcon(tool.name)} />
               <span>
                 {tool.title}
                 {tool.permission !== "none" && <small>{PERMISSIONS[tool.permission]}</small>}
@@ -41,7 +41,7 @@ export function Tools({ tools }: { tools: ToolView[] }) {
         </div>
         <div className="group">
           <button type="button" className="line" onClick={() => send({ name: "permissions.open" })}>
-            <Icon name="settings" />
+            <Tile name="settings" />
             <span>打开系统权限</span>
             <Icon name="next" />
           </button>

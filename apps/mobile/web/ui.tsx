@@ -36,6 +36,13 @@ export function toolIcon(tool: string): IconName {
   return area in ICONS ? (area as IconName) : "tool";
 }
 
+/** An icon on a coloured tile. The colour is in main.css. */
+export const Tile = ({ name }: { name: IconName }) => (
+  <i className="tile" data-icon={name}>
+    <Icon name={name} />
+  </i>
+);
+
 /** The lead pet of the AgentHerd mark (MIT, see NOTICE.md), one unit for each pixel. */
 const Pet = () => (
   <g className="pet" shapeRendering="crispEdges">
@@ -49,21 +56,6 @@ const Pet = () => (
 export const Figure = ({ thinking = false }: { thinking?: boolean }) => (
   <svg className={thinking ? "face thinking" : "face"} viewBox="11 12 32 32" aria-hidden="true">
     <Pet />
-  </svg>
-);
-
-const TUFTS = [[18, 30, 2], [62, 96, 1], [44, 150, 1], [96, 22, 1], [110, 170, 2], [262, 24, 1], [292, 78, 2], [316, 92, 1], [276, 160, 1], [352, 40, 2], [336, 146, 1], [370, 120, 1]] as const;
-
-/** The Herder on its field. Only on an empty conversation. */
-export const Field = () => (
-  <svg className="scene" viewBox="0 0 390 210" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    {TUFTS.map(([x, y, width]) => (
-      <rect key={`${x}-${y}`} className="tuft" x={x} y={y} width={12 * width} height="12" />
-    ))}
-    <ellipse className="shadow" cx="195" cy="176" rx="58" ry="9" />
-    <g transform="translate(33 -58) scale(6)">
-      <Pet />
-    </g>
   </svg>
 );
 
