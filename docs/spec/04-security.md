@@ -33,7 +33,7 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - A widget shows the newest entry to anyone who sees the home screen. The page says so next to the button.
 - Logs hold tool names and results codes, not message text or tool input.
 - The signing key of the APK is never in the repository. The build reads it from a file outside, named by
-  `POKEBUDDY_SIGNING`.
+  `POKEBUDDY_SIGNING`. In GitHub it is a secret of the `release` environment, which pull requests do not use.
 
 ## Updates
 

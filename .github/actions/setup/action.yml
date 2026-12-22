@@ -1,0 +1,30 @@
+name: Set up
+description: Node, pnpm and the dependencies; with android also Java and the embedded Node
+inputs:
+  android:
+    description: Prepare an Android build
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+        cache: pnpm
+    - run: pnpm install --frozen-lockfile
+      shell: bash
+    - if: inputs.android == 'true'
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: "21"
+        cache: gradle
+    - if: inputs.android == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: apps/mobile/vendor
+        key: embedded-node-${{ hashFiles('apps/mobile/scripts/fetch-node.mjs') }}
+    - if: inputs.android == 'true'
+      run: node apps/mobile/scripts/fetch-node.mjs
+      shell: bash
