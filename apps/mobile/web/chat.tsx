@@ -59,6 +59,31 @@ interface ChatProps {
   tools: ToolView[];
 }
 
+function NewMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="menu">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        新建
+      </button>
+      {open && (
+        <div>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              send({ name: "new" });
+            }}
+          >
+            新对话
+          </button>
+          <a href="#trackers">新组件</a>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function Chat({ settings, conversation, tools }: ChatProps) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLElement>(null);
@@ -86,10 +111,9 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
     <>
       <header>
         <a href="#history">历史</a>
+        <a href="#trackers">组件</a>
         <h1>{conversation?.title ?? "新对话"}</h1>
-        <button type="button" onClick={() => send({ name: "new" })}>
-          新建
-        </button>
+        <NewMenu />
         <a href="#settings">设置</a>
       </header>
       <main

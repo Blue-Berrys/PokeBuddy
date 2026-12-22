@@ -40,3 +40,18 @@ nav { display: flex; gap: 8px; }
 nav a { flex: 1; padding: 10px; border: 1px solid var(--line); border-radius: 10px; text-align: center; text-decoration: none; }
 .memory { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .memory p { margin: 0; white-space: pre-wrap; }
+.menu { position: relative; }
+.menu > div { position: absolute; right: 0; top: 100%; z-index: 1; display: flex; flex-direction: column; white-space: nowrap; border: 1px solid var(--line); border-radius: 10px; background: light-dark(#fff, #2a2a2d); }
+a.row { flex-direction: column; padding: 10px 0; color: inherit; text-decoration: none; }
+.fields { padding: 8px 0; }
+.fields p { margin: 4px 0; }
+.fields label { display: block; margin: 0 0 10px; }
+.fields select { display: block; width: 100%; }
+.fields > button { margin-right: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.fields .switch { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.switch input { width: 22px; height: 22px; }
+figure { margin: 12px 0; }
+figure svg { display: block; width: 100%; }
+figure polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
+figure circle { fill: var(--accent); }
+figure small { display: flex; justify-content: space-between; }

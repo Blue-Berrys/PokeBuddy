@@ -4,11 +4,13 @@ import { join } from "node:path";
 import type { StreamFn } from "@agentherd/herder-loop";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { streamSimple } from "@earendil-works/pi-ai/api/openai-completions";
-import { ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
+import { type ToolCall, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
 import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
 import { MemorySource } from "./memory.ts";
+import type { PageEvent } from "./page.ts";
 import { Store } from "./store.ts";
+import { Trackers } from "./trackers.ts";
 import { Updater } from "./updater.ts";
 
 // Set by apps/mobile/scripts/build.mjs.
@@ -43,36 +45,47 @@ async function request(message: { type: string } & Record<string, unknown>): Pro
   return reply.text;
 }
 
-const ready = states.load().then(() => new Herder({
-  store,
-  tools: {
-    catalog: new ToolCatalog(
-      [
-        new PhoneSource(host, states.declarations(true)),
-        new MemorySource(store, states.declarations(false), (call, question) => askGate(host, call, question)),
-      ],
-      "android",
-      (tool) => states.isOn(tool),
-    ),
-    validate,
-  },
-  streamFn: streamSimple as StreamFn,
-  post: (event) => host.post({ type: "ui", event }),
-  getKey: (origin) => request({ type: "key.get", origin }),
-  editKey: async (origin) => void (await request({ type: "key.edit", origin })),
-  toolViews: async () => {
-    await states.load();
-    return states.views();
-  },
-  setToolMode: async (tool, mode) => void (await request({ type: "tool.mode", tool, mode })),
-  openPermissions: async () => void (await request({ type: "permissions.open" })),
-  updates: new Updater({
-    version: APP_VERSION,
-    url: UPDATE_URL,
-    abi: process.arch === "arm64" ? "arm64-v8a" : "x86_64",
-    file: join(cache, "updates", "pokebuddy.apk"),
-    post: (update) => host.post({ type: "ui", event: { type: "update", update } }),
-    install: async () => void (await request({ type: "update.install" })),
-  }),
-  setWorking: (on) => host.post({ type: "service", on }),
-}));
+async function start(): Promise<Herder> {
+  await states.load();
+  const inNode = (area: string) => states.declarations(false).filter(({ name }) => name.startsWith(`${area}.`));
+  const ask = (call: ToolCall, question: string) => askGate(host, call, question);
+  const post = (event: PageEvent) => host.post({ type: "ui", event });
+  const trackers = new Trackers({ store, declarations: inNode("tracker"), ask, post });
+  return new Herder({
+    store,
+    tools: {
+      catalog: new ToolCatalog(
+        [
+          new PhoneSource(host, states.declarations(true)),
+          new MemorySource(store, inNode("memory"), ask),
+          trackers,
+        ],
+        "android",
+        (tool) => states.isOn(tool),
+      ),
+      validate,
+    },
+    streamFn: streamSimple as StreamFn,
+    post,
+    trackers,
+    getKey: (origin) => request({ type: "key.get", origin }),
+    editKey: async (origin) => void (await request({ type: "key.edit", origin })),
+    toolViews: async () => {
+      await states.load();
+      return states.views();
+    },
+    setToolMode: async (tool, mode) => void (await request({ type: "tool.mode", tool, mode })),
+    openPermissions: async () => void (await request({ type: "permissions.open" })),
+    updates: new Updater({
+      version: APP_VERSION,
+      url: UPDATE_URL,
+      abi: process.arch === "arm64" ? "arm64-v8a" : "x86_64",
+      file: join(cache, "updates", "pokebuddy.apk"),
+      post: (update) => post({ type: "update", update }),
+      install: async () => void (await request({ type: "update.install" })),
+    }),
+    setWorking: (on) => host.post({ type: "service", on }),
+  });
+}
+
+const ready = start();
