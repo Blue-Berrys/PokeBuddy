@@ -1,6 +1,9 @@
 package io.github.blueberrys.pokebuddy
 
 import android.content.Intent
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -11,9 +14,30 @@ import com.getcapacitor.annotation.CapacitorPlugin
 @CapacitorPlugin(name = "Runtime")
 class RuntimePlugin : Plugin() {
     override fun load() {
+        passInsets()
         NodeRuntime.onUiEvent = { notifyListeners("event", JSObject(it.toString())) }
         // From the recent apps the system sends the old intent again.
         if (activity.intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) open(activity.intent)
+    }
+
+    /** The page draws under the system bars, in every version of the web view. Only the keyboard makes it smaller. */
+    private fun passInsets() {
+        val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        val keyboard = WindowInsetsCompat.Type.ime()
+        ViewCompat.setOnApplyWindowInsetsListener(activity.window.decorView) { view, insets ->
+            val edge = insets.getInsets(bars)
+            val typing = insets.isVisible(keyboard)
+            view.setPadding(0, 0, 0, if (typing) insets.getInsets(keyboard).bottom else 0)
+            val density = view.resources.displayMetrics.density
+            val sizes = JSObject()
+                .put("top", edge.top / density)
+                .put("right", edge.right / density)
+                .put("bottom", if (typing) 0 else edge.bottom / density)
+                .put("left", edge.left / density)
+            notifyListeners("insets", sizes, true)
+            // Newer web views would add them a second time.
+            WindowInsetsCompat.Builder(insets).setInsets(bars, Insets.NONE).setInsets(keyboard, Insets.NONE).build()
+        }
     }
 
     override fun handleOnNewIntent(intent: Intent) = open(intent)

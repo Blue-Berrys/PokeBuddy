@@ -8,6 +8,7 @@ import { Memories } from "./memories.tsx";
 import { Settings } from "./settings.tsx";
 import { Tools } from "./tools.tsx";
 import { Tracker, Trackers } from "./trackers.tsx";
+import { Icon } from "./ui.tsx";
 
 const TRACKER = "#tracker/";
 
@@ -31,9 +32,7 @@ function App() {
   if (state.settings === undefined) return <p className="empty">正在启动…</p>;
   return (
     <>
-      {page === "#history" ? (
-        <History items={state.history} shown={state.conversation?.id} />
-      ) : page === "#settings" ? (
+      {page === "#settings" ? (
         <Settings settings={state.settings} update={state.update} />
       ) : page === "#tools" ? (
         <Tools tools={state.tools} />
@@ -46,9 +45,11 @@ function App() {
       ) : (
         <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} />
       )}
+      {page === "#history" && <History items={state.history} shown={state.conversation?.id} />}
       {state.problem !== "" && (
         <button type="button" className="problem" onClick={clearProblem}>
           {state.problem}
+          <Icon name="cross" />
         </button>
       )}
     </>
