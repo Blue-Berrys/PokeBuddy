@@ -13,10 +13,13 @@ rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 cpSync(join(app, "web/index.html"), join(dist, "index.html"));
 await build({
-  entryPoints: [join(app, "web/main.ts")],
+  entryPoints: [join(app, "web/main.tsx")],
   outfile: join(dist, "main.js"),
   bundle: true,
   format: "esm",
+  jsx: "automatic",
+  minify: true,
+  define: { "process.env.NODE_ENV": '"production"' },
   target: "es2022",
   logLevel: "warning",
 });

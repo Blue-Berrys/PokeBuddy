@@ -1,15 +1,21 @@
 import type { AgentTool } from "@agentherd/herder-loop";
-import { type PipelineOptions, runTool } from "@pokebuddy/tools";
+import { type ActionLog, type PipelineOptions, runTool } from "@pokebuddy/tools";
 
-/** The catalog as the loop sees it. Model services do not allow dots in tool names. */
-export function agentTools(options: PipelineOptions): AgentTool[] {
+/** Model services do not allow dots in tool names. */
+export const modelName = (tool: string): string => tool.replaceAll(".", "_");
+
+/** The catalog as the loop sees it. `logFor` ties an action to the model's call. */
+export function agentTools(
+  options: Omit<PipelineOptions, "log">,
+  logFor: (toolCallId: string) => ActionLog,
+): AgentTool[] {
   return [...options.catalog.entries().values()].map(({ declaration }) => ({
-    name: declaration.name.replaceAll(".", "_"),
+    name: modelName(declaration.name),
     label: declaration.name,
     description: declaration.description,
     parameters: declaration.input,
-    execute: async (_id: string, input: unknown) => {
-      const { state, text } = await runTool(options, declaration.name, input);
+    execute: async (toolCallId: string, input: unknown) => {
+      const { state, text } = await runTool({ ...options, log: logFor(toolCallId) }, declaration.name, input);
       return {
         content: [{ type: "text" as const, text: `${state}: ${text}` }],
         details: { state },

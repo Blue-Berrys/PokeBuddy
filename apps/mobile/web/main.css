@@ -1,0 +1,34 @@
+:root { color-scheme: light dark; --line: light-dark(#ddd, #3a3a3c); --soft: light-dark(#f2f2f4, #2a2a2d); --accent: light-dark(#2563eb, #7aa7ff); --danger: light-dark(#c62828, #ff8a80); }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui; background: light-dark(#fff, #18181a); color: light-dark(#1a1a1a, #eee); }
+#root { height: 100dvh; display: flex; flex-direction: column; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header, form { display: flex; align-items: center; gap: 4px; padding: 6px 8px; }
+header { border-bottom: 1px solid var(--line); }
+form { align-items: end; gap: 8px; border-top: 1px solid var(--line); }
+h1 { flex: 1; margin: 0; font-size: 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+h2 { margin: 24px 0 0; font-size: 17px; }
+main { flex: 1; overflow-y: auto; padding: 12px; }
+button, header a { min-height: 44px; padding: 10px; border: 0; background: none; font: inherit; line-height: 24px; color: var(--accent); text-decoration: none; }
+button:disabled { opacity: 0.4; }
+a { color: var(--accent); }
+input, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: none; font: inherit; color: inherit; }
+textarea { flex: 1; resize: none; }
+.message { width: fit-content; max-width: 100%; margin: 0 0 12px; overflow-wrap: anywhere; }
+.owner { max-width: 85%; margin-left: auto; padding: 8px 12px; border-radius: 14px; background: var(--soft); white-space: pre-wrap; }
+.herder > :first-child { margin-top: 0; }
+.herder > :last-child { margin-bottom: 0; }
+.herder pre { overflow-x: auto; padding: 10px; border-radius: 10px; background: var(--soft); }
+.herder table { display: block; overflow-x: auto; }
+.tool { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.tool.failed, .tool.unsure, .danger { color: var(--danger); }
+.status, .empty { color: light-dark(#666, #aaa); }
+.status { overflow-wrap: anywhere; }
+.status button { border: 1px solid var(--line); border-radius: 10px; }
+.empty { padding: 24px; text-align: center; }
+.row { display: flex; border-bottom: 1px solid var(--line); }
+.row .open { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; color: inherit; }
+.row strong { width: 100%; font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.shown strong { color: var(--accent); }
+.settings label { display: block; margin: 12px 0; }
+.settings > button { border: 1px solid var(--line); border-radius: 10px; }
+.problem { margin: 8px; border-radius: 10px; background: var(--danger); color: light-dark(#fff, #18181a); text-align: left; }

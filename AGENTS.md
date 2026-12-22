@@ -54,7 +54,8 @@ Read `docs/spec/00-baseline.md`, the spec pages and ADRs of the area, its design
 
 ## 4. Build and check
 
-Node 24, JDK 21, Android SDK 37 with NDK 28.2.13676358 and CMake 3.22.1.
+Node 24.5.0, JDK 21, Android SDK 37 with NDK 28.2.13676358 and CMake 3.22.1. Test with exactly this Node: it
+is the one in the app, and later ones hide errors.
 
 ```bash
 pnpm install

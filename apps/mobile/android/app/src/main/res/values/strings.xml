@@ -4,4 +4,14 @@
     <string name="title_activity_main">PokeBuddy Dev</string>
     <string name="package_name">io.github.blueberrys.pokebuddy.dev</string>
     <string name="custom_url_scheme">io.github.blueberrys.pokebuddy.dev</string>
+    <string name="card_title">主管想要操作手机</string>
+    <string name="allow">允许</string>
+    <string name="refuse">拒绝</string>
+    <string name="alarm_question">设置 %1$s 的闹钟？</string>
+    <string name="key_title">填写 API Key</string>
+    <string name="key_hint">留空保存即删除</string>
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="working_channel">正在工作</string>
+    <string name="working">主管正在工作</string>
 </resources>

@@ -4,6 +4,7 @@ import android.content.Context
 import android.system.Os
 import android.util.Log
 import java.io.File
+import java.util.TimeZone
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -12,6 +13,7 @@ object NodeRuntime {
     private const val TAG = "PokeBuddy"
     private lateinit var context: Context
     private lateinit var gate: SafetyGate
+    private lateinit var keys: KeyVault
 
     /** Receives what the page may show. Nothing else reaches the web view. */
     @Volatile var onUiEvent: ((JSONObject) -> Unit)? = null
@@ -22,9 +24,11 @@ object NodeRuntime {
         System.loadLibrary("pokebuddy")
         val tools = JSONArray(asset("runtime/tools.json").decodeToString())
         gate = SafetyGate(app, tools, listOf(AlarmModule()))
+        keys = KeyVault(app)
         val script = File(app.filesDir, "main.cjs").apply { writeBytes(asset("runtime/main.cjs")) }
         Os.setenv("TMPDIR", app.cacheDir.path, true)
         Os.setenv("HOME", app.filesDir.path, true)
+        Os.setenv("TZ", TimeZone.getDefault().id, true)
         val run = Runnable {
             val code = startNode(arrayOf("node", script.path, app.filesDir.path))
             Log.e(TAG, "Node ended with $code")
@@ -51,10 +55,17 @@ object NodeRuntime {
         when (message.getString("type")) {
             "prepare" -> gate.prepare(id, message.getString("tool"), message.getJSONObject("input"), reply)
             "run" -> gate.run(id, reply)
+            "key.get" -> try {
+                reply(true, keys.get(message.getString("origin")))
+            } catch (error: Exception) {
+                reply(false, "The saved key cannot be read. Enter it again. ($error)")
+            }
+            "key.edit" -> keys.edit(message.getString("origin"), reply)
             "service" -> TurnService.set(context, message.getBoolean("on"))
             "ui" -> {
                 val event = message.getJSONObject("event")
-                Log.i(TAG, event.toString())
+                // Only the kind: events hold the owner's words.
+                Log.d(TAG, "event ${event.getString("type")}")
                 onUiEvent?.invoke(event)
             }
         }

@@ -1,5 +1,6 @@
 {
   "appId": "io.github.blueberrys.pokebuddy.dev",
   "appName": "PokeBuddy Dev",
-  "webDir": "dist"
+  "webDir": "dist",
+  "loggingBehavior": "none"
 }

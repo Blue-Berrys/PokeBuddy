@@ -19,8 +19,6 @@ export interface PipelineOptions {
   log: ActionLog;
   /** The problem with the input, or undefined. */
   validate(declaration: ToolDeclaration, input: unknown): string | undefined;
-  /** Runs between the saved start and the action; the kill check waits here. */
-  onStarted?(): Promise<void>;
 }
 
 /** The one way to run a tool: check, prepare, record, run, record. */
@@ -41,7 +39,6 @@ export async function runTool(
   options.log.start(call);
   let result: { state: ActionEnd; text: string };
   try {
-    await options.onStarted?.();
     const outcome = await entry.source.run(call);
     result = { state: outcome.ok ? "done" : "failed", text: outcome.text };
   } catch (error) {

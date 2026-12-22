@@ -22,6 +22,10 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 
 ## Secrets
 
+- A model key belongs to one service address and is only used for it. Public addresses need HTTPS;
+  plain HTTP is allowed for private network addresses only.
+- The key is typed into a native dialog, so it never passes through the web view.
+- Pictures in answers are not loaded: their address could carry the owner's words away.
 - Model keys are entered in the app, encrypted with Android Keystore, and handed to the runtime in
   memory only. They are not in backups, logs, prompts or the database.
 - Conversations go to the model service the owner chose, and nowhere else.

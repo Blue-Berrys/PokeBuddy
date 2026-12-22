@@ -1,4 +1,5 @@
 import type { Prepared, ToolCall, ToolDeclaration, ToolOutcome, ToolSource } from "@pokebuddy/tools";
+import type { PageCommand } from "./page.ts";
 
 /** The C++ binding (apps/mobile/android/app/src/main/cpp/host.cpp). Messages are JSON text. */
 interface Binding {
@@ -11,17 +12,12 @@ interface Reply {
   text: string;
 }
 
-export interface Command {
-  name: string;
-  holdMs?: number;
-}
-
 /** Node's side of the connection to Kotlin. */
 export class Host {
   private readonly binding: Binding;
   private readonly waiting = new Map<string, (reply: Reply) => void>();
 
-  constructor(onCommand: (command: Command) => void) {
+  constructor(onCommand: (command: PageCommand) => void) {
     const linked = process as unknown as { _linkedBinding(name: string): Binding };
     this.binding = linked._linkedBinding("pokebuddy_host");
     this.binding.onMessage((text) => {
