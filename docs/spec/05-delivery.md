@@ -17,8 +17,8 @@
 
 E2E-CHAT, E2E-ALARM, E2E-DENY and
 E2E-PERMISSION ([plan 003](../../plans/003-the-herder-uses-the-calendar-and-remembers.md)) were run by script on the emulator, and E2E-RESUME for a kill in an
-answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). No E2E
-test is in the repository yet; unit tests cover retry and recovery.
+answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). `apps/mobile/scripts/e2e.mjs`
+runs four of the scenarios in CI. It deletes the app's data, so use a throwaway emulator.
 
 ## Test levels
 
@@ -43,11 +43,11 @@ publishes nothing. The version is the one in `apps/mobile/package.json`, and the
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; E2E-CHAT, E2E-DENY, E2E-ALARM and E2E-RESUME on an x86_64 emulator |
 | `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
 
-The maintainer publishes the draft; until then the app does not find it. CI runs no emulator, so the
-scenarios above are still run by hand.
+The maintainer publishes the draft; until then the app does not find it. The other scenarios
+are still run by hand.
 
 The signing key is in the secrets of the GitHub environment `release`: `SIGNING_KEYSTORE_BASE64`,
 `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`. Without them the release
