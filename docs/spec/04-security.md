@@ -1,0 +1,29 @@
+# 04. Security
+
+Applied ADR: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md).
+
+## What is not trusted
+
+| Input | Risk | Answer |
+| --- | --- | --- |
+| Model output | Wrong or manipulated tool calls | Pipeline and safety gate |
+| Text from tools, pages and files | Instructions hidden in data | It is data; it never counts as the owner's yes |
+| The web view | A script pretends the owner agreed | Cards are native; the web view cannot answer them |
+| Another device (V2) | A stolen or false device | Signed records from paired devices only |
+
+## Safety gate
+
+It runs in Kotlin right before an action. It can refuse or ask, and never turns a no into a yes.
+
+- Payment and bank apps are refused.
+- Passwords and verification codes are left to the owner.
+- Sending, ordering and deleting for good always need a card (`confirm: always`).
+- An unknown tool or an error in the gate means refuse.
+
+## Secrets
+
+- Model keys are entered in the app, encrypted with Android Keystore, and handed to the runtime in
+  memory only. They are not in backups, logs, prompts or the database.
+- Conversations go to the model service the owner chose, and nowhere else.
+- Logs hold tool names and results codes, not message text or tool input.
+- The signing key of the APK is never in the repository.

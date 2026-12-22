@@ -1,0 +1,55 @@
+# AGENTS.md
+
+Instructions for coding agents and humans who change this repo. This file is the source;
+`CLAUDE.md` points here. The layout and habits follow AgentHerd.
+
+## 1. Non-negotiable
+
+1. **Fail toward the human.** An error, a timeout or an unclear answer never counts as a yes.
+2. **The safety gate runs in native code, last,** and the model cannot skip or change it (ADR 0005).
+3. **No action with an unknown result is repeated** without asking the owner.
+4. **No secrets** in logs, the database, prompts, cards or fixtures. Model keys stay in the key vault.
+5. **Do not copy code from dsh-go** (AGPL-3.0), PI-Desktop or OpenBot. Ideas only, noted in
+   `docs/references.md`.
+6. **Tool declarations and shared records are contracts.** A change updates the spec and the tests
+   in the same change. Within a version, only add optional fields.
+7. **Git:** branch, push, pull request. No commit straight to `main` after the first one. No
+   `reset --hard`, force push or `--no-verify`.
+
+## 2. Defaults
+
+Read `docs/spec/00-baseline.md`, the spec pages and ADRs of the area, its design and plan, then
+`docs/spec/glossary.md` before you name anything.
+
+|You change|You also update, in the same commit|
+|---|---|
+|Behavior|Its spec page|
+|A boundary or a hard-to-reverse choice|A new ADR and the ADR index|
+|Something the owner sees|A scenario in `docs/spec/05-delivery.md` and its test|
+|An open question|`docs/spec/open-questions.md`, with evidence|
+|A plan's progress|`plans/README.md`|
+|`README.md`|`README.zh-CN.md`|
+
+- TypeScript strict, ES modules, no `any`. Kotlin for native code.
+- A new phone tool is one declaration and one Kotlin module. If it needs a change in the Herder,
+  the pipeline or the chat UI, the design is wrong: stop and say so.
+- English in code, docs and commits; `README.zh-CN.md` and the GitHub templates are the exceptions.
+  Reply to the maintainer in their language.
+- Conventional Commits, with a body that says why.
+- Run the narrow checks for your change. Never claim a check you did not run. An emulator run is
+  not a real-device run; say which one it was.
+
+## 3. Repo map
+
+|Path|Content|
+|---|---|
+|`docs/spec/`|What the product does|
+|`docs/design/`|How a feature fits together|
+|`docs/adr/`|Why it is built this way|
+|`plans/`|Steps to build it, and their state|
+|`scripts/`|Repo checks|
+|`apps/mobile/`|Capacitor and React app, with `android/` (not yet created)|
+|`packages/tools/`|Tool declarations, catalog and action pipeline (not yet created)|
+|`packages/runtime/`|The Herder on Node, storage, the bridge to native code (not yet created)|
+
+Check the docs with `node scripts/check-docs.mjs`.

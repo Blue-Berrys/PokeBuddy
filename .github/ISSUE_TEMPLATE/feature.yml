@@ -1,0 +1,17 @@
+name: 功能建议 / Feature request
+description: 想要一个新能力 / A new capability
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 需求背景和使用场景 / Problem and use case
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 预期行为 / Expected behavior
+    validations:
+      required: true

@@ -1,0 +1,41 @@
+name: Bug 报告 / Bug report
+description: 报错、卡住、结果不对 / Something fails, hangs or gives a wrong result
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 版本或 commit / Version or commit
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 手机型号和系统版本 / Phone and system version
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么 / What happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果 / Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志，先删掉密钥和个人信息 / Logs, without secrets or personal data
+    validations:
+      required: false

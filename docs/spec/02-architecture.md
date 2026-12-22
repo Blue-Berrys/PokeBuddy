@@ -1,0 +1,48 @@
+# 02. Architecture
+
+Applied ADRs: [0003](../adr/0003-each-device-has-its-own-herder.md),
+[0004](../adr/0004-node-in-the-app-with-capacitor.md),
+[0005](../adr/0005-features-are-tools-behind-one-pipeline.md).
+
+```
+React UI (Capacitor web view)
+   |  commands down, events up
+Node 24, in the app process
+   Herder (Pi loop)
+   Tool catalog  <- phone tools, memory; later handover, MCP
+   Action pipeline
+   SQLite
+   |  capability calls
+Kotlin
+   Safety gate -> capability modules (alarm, calendar, ...)
+   Confirmation cards, key vault, foreground service
+```
+
+## Who does what
+
+| Layer | Does | Does not |
+| --- | --- | --- |
+| UI | Shows state, sends the owner's input | Decide, run tools, hold keys |
+| Herder | Talks, picks tools from the catalog | Know any single feature |
+| Pipeline | Runs every tool call in the same steps ([03](03-tools.md)) | Get bypassed by any source |
+| Kotlin | Checks last, asks the owner, acts | Trust that Node already checked |
+
+Dependencies point down. The UI and the Herder never call a capability module directly.
+
+## Storage
+
+| Data | Where |
+| --- | --- |
+| Conversations, memories, action records, tool choices | SQLite in the app's private folder |
+| Model keys | Encrypted with a key from Android Keystore; never in SQLite |
+
+Every conversation, message, action and memory has a globally unique id, a time and the `deviceId`
+made at first start. This is all V1 prepares for sync; no sync code is written before V2.
+
+## Interruptions
+
+- State is saved after each step of a turn: model answer, tool started, tool ended.
+- After a restart the turn is shown as interrupted. The owner can continue it.
+- A tool that started and has no saved end is **unsure**. A read may run again. Anything else is
+  shown to the owner, who decides.
+- The foreground service runs while a turn runs. Whether it also stays on when idle is Q05.

@@ -1,0 +1,34 @@
+# 01. Product
+
+Applied ADRs: [0002](../adr/0002-a-separate-repository.md),
+[0003](../adr/0003-each-device-has-its-own-herder.md),
+[0006](../adr/0006-android-first-as-an-apk.md).
+
+HerdPocket is for developers who install an APK themselves and bring their own model key.
+It is useful with only a phone. With AgentHerd on a computer it also reaches the owner's code.
+
+## Features by version
+
+| Version | What the owner can do |
+| --- | --- |
+| V1, alone | Set a model service and chat; see history; read, edit and delete memories; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
+| V2, with AgentHerd | Pair a computer; hand it work; follow progress and results; answer its approvals. See the [design](../design/2026-12-22-working-with-agentherd.md) |
+| V3 | Shared memory, remote MCP servers, skills, screen actions, iOS |
+
+## Pages in V1
+
+| Page | Content |
+| --- | --- |
+| Chat | Messages, tool steps and their results |
+| History | Earlier conversations, search |
+| Tools | Each tool: on or off, system permission, ask me or do it |
+| Settings | Model service, memories, background running, about |
+
+Confirmation cards are native and appear above any page. V2 adds Devices and Tasks.
+
+## Not in V1
+
+- Pairing, sync, and any server of ours.
+- Coding agents or a Linux system on the phone.
+- A plugin market, and downloading code to run it.
+- Reading the screen or tapping in other apps.
