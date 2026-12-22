@@ -48,8 +48,22 @@ Read `docs/spec/00-baseline.md`, the spec pages and ADRs of the area, its design
 |`docs/adr/`|Why it is built this way|
 |`plans/`|Steps to build it, and their state|
 |`scripts/`|Repo checks|
-|`apps/mobile/`|Capacitor and React app, with `android/` (not yet created)|
-|`packages/tools/`|Tool declarations, catalog and action pipeline (not yet created)|
-|`packages/runtime/`|The Herder on Node, storage, the bridge to native code (not yet created)|
+|`apps/mobile/`|Capacitor app: `web/` the page, `android/` Kotlin and C++, `scripts/` the build|
+|`packages/tools/`|Tool declarations (`phone/*.json`), catalog and action pipeline|
+|`packages/runtime/`|The Herder on Node, storage, the connection to native code|
 
-Check the docs with `node scripts/check-docs.mjs`.
+## 4. Build and check
+
+Node 24, JDK 21, Android SDK 37 with NDK 28.2.13676358 and CMake 3.22.1.
+
+```bash
+pnpm install
+pnpm check                      # docs and types
+pnpm test                       # unit tests
+cd apps/mobile
+node scripts/fetch-node.mjs     # once: the embedded Node, checked by SHA-256
+node scripts/build.mjs && pnpm exec cap sync android
+cd android && ./gradlew :app:assembleDebug
+```
+
+`node apps/mobile/scripts/fake-model.mjs` is the fake model service; the emulator reaches it at `10.0.2.2`.

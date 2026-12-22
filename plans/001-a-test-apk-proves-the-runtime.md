@@ -64,11 +64,22 @@ sets one. Killing the app after the start is recorded shows the action as unsure
 **Verify:** with the foreground service on and the app in the background, a turn that sends something
 every minute is still running after 30 minutes.
 
+## Results (2026-12-22, emulator, Android 16, x86_64)
+
+| Step | Result |
+| --- | --- |
+| 1 | `v24.5.0 android x64`; the APK has `arm64-v8a` and `x86_64` libraries |
+| 2 | WAL; 2 starts and 2 rows found after a restart |
+| 3 | `herder-loop` ran a scripted turn; non-ASCII text came back whole |
+| 4 | 8 pieces and a normal end; a stop after 3 pieces closed the connection |
+| 5 | Refused: no alarm, no record. Killed after the start: `unsure`, no alarm, not repeated after 25 s. Allowed: the system lists an alarm for 07:00 |
+| 6 | Unplugged, screen off, forced deep Doze. Run 1: the connection broke after 1.8 minutes, cause unknown. Then the test runtime was changed to log the cause of a broken request. Run 2: 32 of 32 pieces in 32 minutes |
+
 ## Done criteria
 
-- [ ] Q01 to Q04 have an answer with evidence, or say what only a real phone can show
-- [ ] ADR 0004 is updated for the maintainer to accept, or replaced
-- [ ] `plans/README.md` state updated
+- [x] Q01 to Q04 have an answer with evidence, or say what only a real phone can show
+- [x] ADR 0004 is updated for the maintainer to accept, or replaced
+- [x] `plans/README.md` state updated
 
 ## STOP conditions
 

@@ -1,0 +1,12 @@
+{
+  "name": "herdpocket",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "packageManager": "pnpm@11.18.0",
+  "scripts": {
+    "check": "node scripts/check-docs.mjs && pnpm -r typecheck",
+    "test": "node --test \"packages/*/test/*.test.ts\""
+  },
+  "devDependencies": { "@types/node": "^24.5.0", "typescript": "^7.0.2" }
+}
