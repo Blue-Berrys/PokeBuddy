@@ -69,7 +69,14 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
       return { ok: true, text: "written" };
     },
   };
-  const trackers = new Trackers({ store, declarations: [], ask: async () => state.answer, post: (event) => events.push(event) });
+  const trackers = new Trackers({
+    store,
+    declarations: [],
+    ask: async () => state.answer,
+    post: (event) => events.push(event),
+    showWidgets: () => {},
+    pin: () => {},
+  });
   const herder: Herder = new Herder({
     store,
     trackers,

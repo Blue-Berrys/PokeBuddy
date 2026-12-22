@@ -208,6 +208,10 @@ export function Tracker({ id, items, loaded }: { id: string; items: TrackerView[
           {loaded?.trackerId === id && loaded.more && <p className="empty">只显示最近 {entries.length} 条。</p>}
           <section className="fields">
             <h2>组件设置</h2>
+            <button type="button" onClick={() => send({ name: "tracker.pin", id })}>
+              放到桌面
+            </button>
+            <p>桌面上的任何人都能看到最新记录。没有弹出确认时，请长按桌面，在小组件列表里添加。</p>
             <label className="switch">
               <input
                 type="checkbox"

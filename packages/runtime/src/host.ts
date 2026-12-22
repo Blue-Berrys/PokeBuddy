@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Prepared, ToolCall, ToolDeclaration, ToolMode, ToolOutcome, ToolSource } from "@pokebuddy/tools";
 import type { PageCommand, ToolView } from "./page.ts";
+import type { WidgetEntry } from "./trackers.ts";
 
 /** The C++ binding (apps/mobile/android/app/src/main/cpp/host.cpp). Messages are JSON text. */
 interface Binding {
@@ -18,12 +19,19 @@ export class Host {
   private readonly binding: Binding;
   private readonly waiting = new Map<string, (reply: Reply) => void>();
 
-  constructor(onCommand: (command: PageCommand) => void) {
+  constructor(onCommand: (command: PageCommand) => void, onRecord: (entry: WidgetEntry) => Promise<void>) {
     const linked = process as unknown as { _linkedBinding(name: string): Binding };
     this.binding = linked._linkedBinding("pokebuddy_host");
     this.binding.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.type === "command") onCommand(message.command);
+      if (message.type === "record") {
+        const answer = (ok: boolean, text: string) => this.post({ type: "recorded", id: message.id, ok, text });
+        onRecord(message).then(
+          () => answer(true, ""),
+          (error: unknown) => answer(false, error instanceof Error ? error.message : String(error)),
+        );
+      }
       if (message.type === "reply") {
         this.waiting.get(message.id)?.({ ok: message.ok === true, text: String(message.text) });
         this.waiting.delete(message.id);

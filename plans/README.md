@@ -12,5 +12,6 @@ States: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <reason>`, `REJECTED: <reason>`
 | [003](003-the-herder-uses-the-calendar-and-remembers.md) | The Herder uses the calendar, clipboard and notifications, and remembers | V1 | L | 002 | DONE (emulator only; real phone pending) |
 | [004](004-a-signed-apk-updates-itself.md) | A signed APK is ready to publish and updates itself | V1 | M | 003 | DONE (emulator only; real phone pending) |
 | [005](005-the-herder-makes-trackers.md) | The Herder makes a tracker, and the owner records with it | V1 | L | 004 | DONE (emulator only; real phone pending) |
+| [006](006-a-tracker-on-the-home-screen.md) | A tracker is on the home screen, and one tap records | V1 | M | 005 | DONE (emulator only; real phone pending) |
 
-Next: trackers as widgets on the home screen; the first public release. What it still needs is in [05](../docs/spec/05-delivery.md).
+Next: the first public release. What it still needs is in [05](../docs/spec/05-delivery.md).

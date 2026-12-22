@@ -2,7 +2,8 @@
 
 Applied ADRs: [0003](../adr/0003-each-device-has-its-own-herder.md),
 [0004](../adr/0004-node-in-the-app-with-capacitor.md),
-[0005](../adr/0005-features-are-tools-behind-one-pipeline.md).
+[0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
+[0008](../adr/0008-widgets-draw-from-a-copy.md).
 
 ```
 React UI (Capacitor web view)
@@ -33,7 +34,8 @@ Dependencies point down. The UI and the Herder never call a capability module di
 
 | Data | Where |
 | --- | --- |
-| Conversations, memories, action records | SQLite in the app's private folder |
+| Conversations, memories, trackers, action records | SQLite in the app's private folder |
+| What the widgets show: each tracker with its newest entry | A copy in Kotlin's private preferences |
 | The owner's choice for each tool | Kotlin's private preferences, so Node and the page cannot change it alone |
 | Model keys | Encrypted with a key from Android Keystore; never in SQLite |
 

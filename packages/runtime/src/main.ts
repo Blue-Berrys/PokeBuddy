@@ -36,7 +36,10 @@ const [, , folder, cache] = process.argv;
 if (folder === undefined || cache === undefined) throw new Error("The app's folders are missing");
 
 const store = new Store(join(folder, "pokebuddy.db"));
-const host = new Host((command) => void ready.then((herder) => herder.command(command)));
+const host = new Host(
+  (command) => void ready.then(({ herder }) => herder.command(command)),
+  async (entry) => (await ready).trackers.record(entry),
+);
 const states = new ToolStates(host);
 
 async function request(message: { type: string } & Record<string, unknown>): Promise<string> {
@@ -45,13 +48,22 @@ async function request(message: { type: string } & Record<string, unknown>): Pro
   return reply.text;
 }
 
-async function start(): Promise<Herder> {
+async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
   await states.load();
   const inNode = (area: string) => states.declarations(false).filter(({ name }) => name.startsWith(`${area}.`));
   const ask = (call: ToolCall, question: string) => askGate(host, call, question);
   const post = (event: PageEvent) => host.post({ type: "ui", event });
-  const trackers = new Trackers({ store, declarations: inNode("tracker"), ask, post });
-  return new Herder({
+  const trackers = new Trackers({
+    store,
+    declarations: inNode("tracker"),
+    ask,
+    post,
+    showWidgets: (items) => host.post({ type: "widgets", trackers: items }),
+    pin: (tracker) => host.post({ type: "widget.pin", tracker }),
+  });
+  // The app may have ended before the widgets got the last change.
+  trackers.changed();
+  const herder = new Herder({
     store,
     tools: {
       catalog: new ToolCatalog(
@@ -86,6 +98,7 @@ async function start(): Promise<Herder> {
     }),
     setWorking: (on) => host.post({ type: "service", on }),
   });
+  return { herder, trackers };
 }
 
 const ready = start();

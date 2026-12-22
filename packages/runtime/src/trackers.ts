@@ -1,5 +1,5 @@
 import type { Prepared, ToolCall, ToolDeclaration, ToolOutcome, ToolSource } from "@pokebuddy/tools";
-import type { EntryValues, PageEvent, TrackerCommand, TrackerField, TrackerShape } from "./page.ts";
+import type { EntryValues, PageEvent, TrackerCommand, TrackerField, TrackerShape, TrackerView } from "./page.ts";
 import type { Store, StoredTracker } from "./store.ts";
 
 /** Every tracker is described in every prompt. */
@@ -72,12 +72,24 @@ export function promptTrackers(store: Store): string {
     .join("\n");
 }
 
+/** An entry from a widget. */
+export interface WidgetEntry {
+  /** Chosen by the widget's window, and the same when it tries again. */
+  id: string;
+  trackerId: string;
+  at: number;
+  values: EntryValues;
+}
+
 export interface TrackersOptions {
   store: Store;
   declarations: ToolDeclaration[];
   /** The safety gate decides whether to ask the owner. */
   ask(call: ToolCall, question: string): Promise<Prepared>;
   post(event: PageEvent): void;
+  /** Gives the widgets their copy. */
+  showWidgets(items: TrackerView[]): void;
+  pin(id: string): void;
 }
 
 type ToolInput = TrackerShape & { tracker: string; values: EntryValues; at?: string; from?: string; to?: string };
@@ -150,6 +162,12 @@ export class Trackers implements ToolSource {
     return { ok: true, text: lines.join("\n") || "No entries" };
   }
 
+  /** Throws when the entry is not saved. */
+  record({ id, trackerId, at, values }: WidgetEntry): void {
+    this.store.addEntry(trackerId, at, checkValues(this.tracker(trackerId).fields, values), id);
+    this.changed();
+  }
+
   /** What the owner does on the pages. */
   command(command: TrackerCommand): void {
     switch (command.name) {
@@ -165,6 +183,9 @@ export class Trackers implements ToolSource {
       case "tracker.delete":
         this.store.deleteTracker(command.id);
         break;
+      case "tracker.pin":
+        this.options.pin(command.id);
+        return;
       case "entry.save": {
         const values = checkValues(this.tracker(command.trackerId).fields, command.values);
         if (!Number.isFinite(command.at)) throw new Error("The time is missing");
@@ -185,10 +206,12 @@ export class Trackers implements ToolSource {
     return tracker;
   }
 
-  private changed(): void {
+  /** Shows the present state on the page and the widgets. */
+  changed(): void {
     const trackers = this.store.trackers();
     const items = trackers.map((tracker) => ({ ...tracker, latest: this.store.entries(tracker.id, { limit: 1 })[0] ?? null }));
     this.options.post({ type: "trackers", items });
+    this.options.showWidgets(items);
     const id = this.opened;
     if (id === undefined || !trackers.some((tracker) => tracker.id === id)) return;
     const entries = this.store.entries(id, { limit: MAX_SHOWN + 1 });
