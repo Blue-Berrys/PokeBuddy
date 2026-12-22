@@ -8,6 +8,9 @@
     <string name="allow">允许</string>
     <string name="refuse">拒绝</string>
     <string name="alarm_question">设置 %1$s 的闹钟？</string>
+    <string name="allow_title">以后不再询问？</string>
+    <string name="allow_question">主管使用“%1$s”时将直接执行，不再弹出确认。</string>
+    <string name="herder_channel">主管的通知</string>
     <string name="key_title">填写 API Key</string>
     <string name="key_hint">留空保存即删除</string>
     <string name="save">保存</string>

@@ -1,6 +1,7 @@
 {
   "name": "alarm.set",
   "version": 1,
+  "title": "设置闹钟",
   "description": "Set an alarm on this phone.",
   "input": {
     "type": "object",

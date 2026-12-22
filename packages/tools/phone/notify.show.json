@@ -1,0 +1,33 @@
+{
+  "name": "notify.show",
+  "version": 1,
+  "title": "发送通知",
+  "description": "Show a notification on this phone now.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "text": {
+        "type": "string",
+        "maxLength": 500
+      }
+    },
+    "required": [
+      "title"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "allow",
+  "permissions": [
+    "android.permission.POST_NOTIFICATIONS"
+  ],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

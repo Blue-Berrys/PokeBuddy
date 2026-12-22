@@ -5,9 +5,9 @@ import type { StreamFn } from "@agentherd/herder-loop";
 import { validateToolArguments } from "@earendil-works/pi-ai";
 import { streamSimple } from "@earendil-works/pi-ai/api/openai-completions";
 import { ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
-import alarmSet from "../../tools/phone/alarm.set.json" with { type: "json" };
 import { Herder } from "./herder.ts";
-import { Host, PhoneSource } from "./host.ts";
+import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
+import { MemorySource } from "./memory.ts";
 import { Store } from "./store.ts";
 
 function validate(declaration: ToolDeclaration, input: unknown): string | undefined {
@@ -28,23 +28,38 @@ function validate(declaration: ToolDeclaration, input: unknown): string | undefi
 const folder = process.argv[2];
 if (folder === undefined) throw new Error("The app's folder is missing");
 
-const host = new Host((command) => void herder.command(command));
-const herder = new Herder({
-  store: new Store(join(folder, "pokebuddy.db")),
+const store = new Store(join(folder, "pokebuddy.db"));
+const host = new Host((command) => void ready.then((herder) => herder.command(command)));
+const states = new ToolStates(host);
+
+async function request(message: { type: string } & Record<string, unknown>): Promise<string> {
+  const reply = await host.request({ ...message, id: randomUUID() });
+  if (!reply.ok) throw new Error(reply.text);
+  return reply.text;
+}
+
+const ready = states.load().then(() => new Herder({
+  store,
   tools: {
-    catalog: new ToolCatalog([new PhoneSource(host, [alarmSet as ToolDeclaration])], "android"),
+    catalog: new ToolCatalog(
+      [
+        new PhoneSource(host, states.declarations(true)),
+        new MemorySource(store, states.declarations(false), (call, question) => askGate(host, call, question)),
+      ],
+      "android",
+      (tool) => states.isOn(tool),
+    ),
     validate,
   },
   streamFn: streamSimple as StreamFn,
   post: (event) => host.post({ type: "ui", event }),
-  getKey: async (origin) => {
-    const reply = await host.request({ type: "key.get", id: randomUUID(), origin });
-    if (!reply.ok) throw new Error(reply.text);
-    return reply.text;
+  getKey: (origin) => request({ type: "key.get", origin }),
+  editKey: async (origin) => void (await request({ type: "key.edit", origin })),
+  toolViews: async () => {
+    await states.load();
+    return states.views();
   },
-  editKey: async (origin) => {
-    const reply = await host.request({ type: "key.edit", id: randomUUID(), origin });
-    if (!reply.ok) throw new Error(reply.text);
-  },
+  setToolMode: async (tool, mode) => void (await request({ type: "tool.mode", tool, mode })),
+  openPermissions: async () => void (await request({ type: "permissions.open" })),
   setWorking: (on) => host.post({ type: "service", on }),
-});
+}));

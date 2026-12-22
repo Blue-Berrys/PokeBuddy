@@ -15,6 +15,10 @@ export function Settings({ settings }: { settings: SettingsView }) {
         <h1>设置</h1>
       </header>
       <main className="settings">
+        <nav>
+          <a href="#tools">工具</a>
+          <a href="#memories">记忆</a>
+        </nav>
         <h2>模型服务</h2>
         <p>支持 OpenAI 兼容接口。对话只会发给你填的这个服务。</p>
         <label>

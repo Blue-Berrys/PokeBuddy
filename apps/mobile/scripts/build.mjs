@@ -37,6 +37,8 @@ await build({
   logLevel: "warning",
 });
 
-const phone = join(packages, "tools/phone");
-const tools = readdirSync(phone).map((name) => JSON.parse(readFileSync(join(phone, name), "utf8")));
+const tools = ["phone", "memory"].flatMap((name) => {
+  const folder = join(packages, "tools", name);
+  return readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")));
+});
 writeFileSync(join(runtime, "tools.json"), JSON.stringify(tools));

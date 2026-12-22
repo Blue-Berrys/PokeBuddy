@@ -9,5 +9,6 @@ States: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <reason>`, `REJECTED: <reason>`
 | --- | --- | --- | --- | --- | --- |
 | [001](001-a-test-apk-proves-the-runtime.md) | A test APK proves the runtime and one tool from end to end | V1 | L | — | DONE (emulator only; real phone pending) |
 | [002](002-the-owner-chats-and-a-broken-turn-goes-on.md) | The owner chats with a real model, and a broken turn goes on | V1 | L | 001 | DONE (emulator only; real phone pending) |
+| [003](003-the-herder-uses-the-calendar-and-remembers.md) | The Herder uses the calendar, clipboard and notifications, and remembers | V1 | L | 002 | DONE (emulator only; real phone pending) |
 
-Next: the first tools, memory and the Tools page; the first public release.
+Next: the first public release, which needs a real ARM phone.

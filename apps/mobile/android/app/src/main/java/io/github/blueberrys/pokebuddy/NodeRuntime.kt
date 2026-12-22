@@ -11,6 +11,11 @@ import org.json.JSONObject
 /** Runs Node on its own thread, once per process, and routes its messages. */
 object NodeRuntime {
     private const val TAG = "PokeBuddy"
+
+    /** One for each declaration in packages/tools/phone. */
+    private val MODULES =
+        listOf(AlarmModule(), CalendarListModule(), CalendarCreateModule(), ClipboardModule(), NotifyModule())
+
     private lateinit var context: Context
     private lateinit var gate: SafetyGate
     private lateinit var keys: KeyVault
@@ -23,7 +28,7 @@ object NodeRuntime {
         System.loadLibrary("node")
         System.loadLibrary("pokebuddy")
         val tools = JSONArray(asset("runtime/tools.json").decodeToString())
-        gate = SafetyGate(app, tools, listOf(AlarmModule()))
+        gate = SafetyGate(app, tools, MODULES)
         keys = KeyVault(app)
         val script = File(app.filesDir, "main.cjs").apply { writeBytes(asset("runtime/main.cjs")) }
         Os.setenv("TMPDIR", app.cacheDir.path, true)
@@ -53,8 +58,13 @@ object NodeRuntime {
             send(JSONObject().put("type", "reply").put("id", id).put("ok", ok).put("text", text))
         }
         when (message.getString("type")) {
-            "prepare" -> gate.prepare(id, message.getString("tool"), message.getJSONObject("input"), reply)
+            "prepare" -> gate.prepare(
+                id, message.getString("tool"), message.getJSONObject("input"), message.optString("question"), reply,
+            )
             "run" -> gate.run(id, reply)
+            "tools" -> gate.tools(reply)
+            "tool.mode" -> gate.setMode(message.getString("tool"), message.getString("mode"), reply)
+            "permissions.open" -> gate.openPermissions(reply)
             "key.get" -> try {
                 reply(true, keys.get(message.getString("origin")))
             } catch (error: Exception) {

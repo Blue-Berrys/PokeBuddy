@@ -1,0 +1,27 @@
+{
+  "name": "clipboard.write",
+  "version": 1,
+  "title": "写入剪贴板",
+  "description": "Put text on the phone's clipboard, replacing what is there.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "ask",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

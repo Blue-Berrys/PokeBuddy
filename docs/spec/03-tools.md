@@ -8,6 +8,7 @@ Applied ADR: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md).
 {
   name: "alarm.set",
   version: 1,
+  title: "设置闹钟",
   description: "Set an alarm on this phone",
   input: { time: "HH:mm", label: "string, optional" },
   effect: "write",
@@ -24,6 +25,7 @@ The example shows the fields; the real schema is JSON Schema.
 | --- | --- |
 | `name` | `<area>.<verb>`. Never reused for another meaning; other devices will refer to it |
 | `version` | Raised when a change is not only a new optional field |
+| `title` | Its name for the owner, on the Tools page and on cards |
 | `effect` | `read` or `write`. Missing or unknown counts as `write` |
 | `confirm` | `ask` or `allow`: the default, which the owner can change. `always`: the owner cannot turn it off |
 | `permissions` | System permissions it needs |
@@ -31,6 +33,12 @@ The example shows the fields; the real schema is JSON Schema.
 | `retry` | `safe` or `never`: what may happen after an unknown result |
 
 The catalog, the Tools page, permission requests and confirmation cards are all built from it.
+
+## The owner's choice
+
+Each tool is off, asks every time, or runs without asking. The declaration gives the default. Kotlin
+keeps the choice. Changing it to "do not ask" needs a native card; `always` tools do not offer it.
+A tool that is off is not offered to the model, and the gate refuses it.
 
 ## Sources
 
@@ -61,6 +69,9 @@ catalog, as in AgentHerd ADR 0110. V1 lists its few tools directly.
 | `clipboard.write` | write | A small local write |
 | `notify.show` | write | Something shown while the app is in the background |
 | `memory.search`, `memory.write`, `memory.remove` | read, write, write | A source without Kotlin |
+
+The newest memories, up to 4000 characters, are in every prompt as data. The rest is found with
+`memory.search`, which matches words. The owner reads, edits and deletes memories in Settings.
 
 **Acceptance:** a new phone tool needs one declaration and one Kotlin module, with no change to the
 Herder, the pipeline or the chat UI.

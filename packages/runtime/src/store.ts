@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
-import type { HistoryItem, TurnState } from "./page.ts";
+import type { HistoryItem, MemoryView, TurnState } from "./page.ts";
 
 export type ChatMessage = UserMessage | AssistantMessage | ToolResultMessage;
 
@@ -56,6 +56,10 @@ export class Store {
         conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
         tool_call_id TEXT NOT NULL, tool TEXT NOT NULL, input TEXT NOT NULL, state TEXT NOT NULL,
         text TEXT, started_at INTEGER NOT NULL, ended_at INTEGER
+      );
+      CREATE TABLE IF NOT EXISTS memories (
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL, text TEXT NOT NULL,
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS actions_by_conversation ON actions (conversation_id, started_at);
     `);
@@ -130,6 +134,32 @@ export class Store {
       .prepare("SELECT id, json FROM messages WHERE conversation_id = ? ORDER BY seq")
       .all(conversationId)
       .map((row) => ({ id: row.id as string, message: JSON.parse(row.json as string) as ChatMessage }));
+  }
+
+  /** Newest first. */
+  memories(): MemoryView[] {
+    return this.db
+      .prepare("SELECT id, text, updated_at AS updatedAt FROM memories ORDER BY updated_at DESC, rowid DESC")
+      .all() as unknown as MemoryView[];
+  }
+
+  memory(id: string): MemoryView | undefined {
+    return this.memories().find((memory) => memory.id === id);
+  }
+
+  addMemory(text: string): string {
+    const id = randomUUID();
+    const now = Date.now();
+    this.db.prepare("INSERT INTO memories VALUES (?, ?, ?, ?, ?)").run(id, this.deviceId, text, now, now);
+    return id;
+  }
+
+  updateMemory(id: string, text: string): void {
+    this.db.prepare("UPDATE memories SET text = ?, updated_at = ? WHERE id = ?").run(text, Date.now(), id);
+  }
+
+  deleteMemory(id: string): void {
+    this.db.prepare("DELETE FROM memories WHERE id = ?").run(id);
   }
 
   startAction(call: ToolCall, conversationId: string, toolCallId: string): void {
