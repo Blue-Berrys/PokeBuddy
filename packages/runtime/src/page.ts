@@ -18,7 +18,9 @@ export type PageCommand =
   | { name: "permissions.open" }
   | { name: "memories" }
   | { name: "memory.save"; id: string; text: string }
-  | { name: "memory.delete"; id: string };
+  | { name: "memory.delete"; id: string }
+  | { name: "update.check" }
+  | { name: "update.install" };
 
 export type TurnState = "idle" | "running" | "interrupted" | "failed";
 
@@ -67,6 +69,16 @@ export interface MemoryView {
   updatedAt: number;
 }
 
+export interface UpdateView {
+  /** The version of this app. */
+  version: string;
+  state: "idle" | "checking" | "latest" | "available" | "downloading" | "failed";
+  /** The newer version, once one was found. */
+  next: string;
+  percent: number;
+  error: string;
+}
+
 export type Problem = "busy" | "no-settings" | "bad-url" | "insecure-url" | "no-model" | "unexpected";
 
 export type PageEvent =
@@ -76,4 +88,5 @@ export type PageEvent =
   | { type: "history"; text: string; items: HistoryItem[] }
   | { type: "tools"; tools: ToolView[] }
   | { type: "memories"; items: MemoryView[] }
+  | { type: "update"; update: UpdateView }
   | { type: "problem"; problem: Problem; detail: string };

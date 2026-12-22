@@ -8,6 +8,7 @@ import type {
   Problem,
   SettingsView,
   ToolView,
+  UpdateView,
 } from "@pokebuddy/runtime/page";
 
 interface RuntimePlugin {
@@ -26,6 +27,7 @@ export interface State {
   history: HistoryItem[];
   tools: ToolView[];
   memories: MemoryView[];
+  update?: UpdateView;
   problem: string;
 }
 
@@ -72,6 +74,8 @@ function receive(event: PageEvent): void {
       return update({ tools: event.tools });
     case "memories":
       return update({ memories: event.items });
+    case "update":
+      return update({ update: event.update });
     case "problem":
       return update({ problem: PROBLEMS[event.problem] + event.detail });
   }

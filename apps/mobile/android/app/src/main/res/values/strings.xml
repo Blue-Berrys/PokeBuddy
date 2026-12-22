@@ -1,9 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">PokeBuddy Dev</string>
-    <string name="title_activity_main">PokeBuddy Dev</string>
-    <string name="package_name">io.github.blueberrys.pokebuddy.dev</string>
-    <string name="custom_url_scheme">io.github.blueberrys.pokebuddy.dev</string>
+    <string name="app_name">PokeBuddy</string>
     <string name="card_title">主管想要操作手机</string>
     <string name="allow">允许</string>
     <string name="refuse">拒绝</string>

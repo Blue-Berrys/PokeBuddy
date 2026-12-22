@@ -7,6 +7,7 @@ import { promptMemories } from "./memory.ts";
 import type { ConversationView, MessageView, PageCommand, PageEvent, Problem, ToolView } from "./page.ts";
 import { checkSettings, type ModelSettings, modelOf } from "./settings.ts";
 import { type ChatMessage, type Store, type StoredMessage, textOf } from "./store.ts";
+import type { Updater } from "./updater.ts";
 
 /** How often in a row a broken connection or a busy service is tried again. */
 const MAX_RETRIES = 3;
@@ -26,6 +27,7 @@ export interface HerderOptions {
   setToolMode(tool: string, mode: ToolMode): Promise<void>;
   /** Shows the app's page in the system settings. */
   openPermissions(): Promise<void>;
+  updates: Pick<Updater, "show" | "check" | "install">;
   /** Keeps the app alive while a turn runs. */
   setWorking(on: boolean): void;
   retryDelayMs?: number;
@@ -77,6 +79,7 @@ export class Herder {
       case "load":
         await this.postSettings();
         await this.postTools();
+        this.options.updates.show();
         return this.show();
       case "new":
         this.shown = null;
@@ -128,6 +131,12 @@ export class Herder {
       case "memory.delete":
         this.store.deleteMemory(command.id);
         return this.postMemories();
+      case "update.check":
+        return this.options.updates.check();
+      case "update.install":
+        // Installing ends the app, and with it a running turn.
+        if (this.run !== undefined) return this.problem("busy");
+        return this.options.updates.install();
     }
   }
 
