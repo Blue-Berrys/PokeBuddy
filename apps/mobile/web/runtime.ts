@@ -16,6 +16,8 @@ import type {
 interface RuntimePlugin {
   send(options: { command: PageCommand }): Promise<void>;
   addListener(event: "event", listener: (event: PageEvent) => void): Promise<PluginListenerHandle>;
+  /** A widget was tapped. */
+  addListener(event: "tracker", listener: (tracker: { id: string }) => void): Promise<PluginListenerHandle>;
 }
 
 const plugin = registerPlugin<RuntimePlugin>("Runtime");
@@ -92,5 +94,8 @@ function receive(event: PageEvent): void {
 
 export async function connect(): Promise<void> {
   await plugin.addListener("event", receive);
+  await plugin.addListener("tracker", ({ id }) => {
+    location.hash = `tracker/${id}`;
+  });
   send({ name: "load" });
 }

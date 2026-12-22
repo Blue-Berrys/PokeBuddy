@@ -7,6 +7,7 @@ import android.system.Os
 import android.util.Log
 import java.io.File
 import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -21,6 +22,9 @@ object NodeRuntime {
     private lateinit var context: Context
     private lateinit var gate: SafetyGate
     private lateinit var keys: KeyVault
+
+    /** Who waits for the answer to an entry, by its id. */
+    private val recording = ConcurrentHashMap<String, (ok: Boolean, text: String) -> Unit>()
 
     /** Receives what the page may show. Nothing else reaches the web view. */
     @Volatile var onUiEvent: ((JSONObject) -> Unit)? = null
@@ -45,6 +49,12 @@ object NodeRuntime {
 
     /** A command from the page. The page cannot send any other kind of message. */
     fun command(command: JSONObject) = send(JSONObject().put("type", "command").put("command", command))
+
+    /** An entry from a widget. Node may still be starting; then it answers later. */
+    fun record(id: String, tracker: String, at: Long, values: JSONObject, done: (ok: Boolean, text: String) -> Unit) {
+        recording[id] = done
+        send(JSONObject().put("type", "record").put("id", id).put("trackerId", tracker).put("at", at).put("values", values))
+    }
 
     private fun send(message: JSONObject) = sendToNode(message.toString().encodeToByteArray())
 
@@ -80,6 +90,9 @@ object NodeRuntime {
                     reply(false, error.message ?: error.javaClass.simpleName)
                 }
             }
+            "recorded" -> recording.remove(id)?.invoke(message.getBoolean("ok"), message.getString("text"))
+            "widgets" -> TrackerWidget.show(context, message.getJSONArray("trackers"))
+            "widget.pin" -> Handler(Looper.getMainLooper()).post { TrackerWidget.pin(context, message.getString("tracker")) }
             "service" -> TurnService.set(context, message.getBoolean("on"))
             "ui" -> {
                 val event = message.getJSONObject("event")

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
-import type { PageEvent } from "../src/page.ts";
+import type { PageEvent, TrackerView } from "../src/page.ts";
 import { Store } from "../src/store.ts";
 import { Trackers } from "../src/trackers.ts";
 
@@ -18,6 +18,7 @@ function setup(t: TestContext) {
   });
   const events: PageEvent[] = [];
   const questions: string[] = [];
+  const widgets: TrackerView[][] = [];
   const open = () =>
     new Trackers({
       store,
@@ -27,11 +28,15 @@ function setup(t: TestContext) {
         return { ok: true };
       },
       post: (event) => events.push(event),
+      showWidgets: (items) => widgets.push(items),
+      pin: () => {},
     });
   let trackers = open();
   return {
     questions,
     events,
+    widgets,
+    record: (...args: Parameters<Trackers["record"]>) => trackers.record(...args),
     store: () => store,
     command: (...args: Parameters<Trackers["command"]>) => trackers.command(...args),
     restart: () => {
@@ -121,4 +126,21 @@ test("the owner records, corrects and deletes, and the open page follows the Her
   assert.equal(shown()?.length, 1);
   command({ name: "tracker.delete", id: trackerId });
   assert.deepEqual([store().trackers().length, store().entries(trackerId, { limit: 9 }).length], [0, 0]);
+});
+
+test("an entry from a widget is saved once however often it is sent, and the widgets follow", async (t) => {
+  const { call, command, record, store, widgets } = setup(t);
+  await call("tracker.create", WEIGHT);
+  const trackerId = store().trackers()[0]?.id ?? "";
+  const latest = () => widgets.at(-1)?.[0]?.latest?.values;
+  record({ id: "one", trackerId, at: 1_000, values: { 体重: 73 } });
+  record({ id: "one", trackerId, at: 2_000, values: { 体重: 72 } });
+  assert.deepEqual(store().entries(trackerId, { limit: 9 }), [{ id: "one", at: 2_000, values: { 体重: 72 } }]);
+  assert.deepEqual(latest(), { 体重: 72 });
+  assert.throws(() => record({ id: "two", trackerId, at: 3_000, values: { 体重: "73" } }), /not a number/);
+  await call("tracker.add", { tracker: trackerId, values: { 体重: 71 } });
+  assert.deepEqual(latest(), { 体重: 71 });
+  command({ name: "tracker.delete", id: trackerId });
+  assert.deepEqual(widgets.at(-1), []);
+  assert.throws(() => record({ id: "three", trackerId, at: 3_000, values: { 体重: 73 } }), /no tracker/);
 });

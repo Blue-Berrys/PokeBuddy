@@ -90,3 +90,13 @@ Applied ADR: [0007](../adr/0007-trackers-are-data-not-code.md).
 - Names and fields of trackers are in every prompt. Entries are not; only `tracker.read` gives them to the
   model.
 - The owner's own entries and changes do not go through the Herder.
+
+### On the home screen
+
+Applied ADR: [0008](../adr/0008-widgets-draw-from-a-copy.md).
+
+- A widget shows the newest entry of one tracker. The first filled field is large.
+- Its button opens a small window to record an entry of now. The window closes only when the entry is saved.
+- A tap elsewhere opens the page of the tracker.
+- When its tracker is deleted, the widget says so and lets the owner choose another.
+- Only the owner puts a widget on the home screen. The Herder has no tool for it.

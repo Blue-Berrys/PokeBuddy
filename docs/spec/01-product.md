@@ -11,7 +11,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 
 | Version | What the owner can do |
 | --- | --- |
-| V1, alone | Set a model service and chat; see history; read, edit and delete memories; record things over time with trackers the Herder makes; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
+| V1, alone | Set a model service and chat; see history; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
 | V2, with AgentHerd | Pair a computer; hand it work; follow progress and results; answer its approvals. See the [design](../design/2026-12-22-working-with-agentherd.md) |
 | V3 | Shared memory, remote MCP servers, skills, screen actions, iOS |
 
@@ -21,7 +21,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 | --- | --- |
 | Chat | Messages, tool steps and their results |
 | History | Earlier conversations, search |
-| Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading |
+| Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
 | Settings | Model service, memories, background running, about |
 

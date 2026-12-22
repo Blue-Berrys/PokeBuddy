@@ -210,11 +210,15 @@ export class Store {
       .map((row) => ({ id: row.id as string, at: row.at as number, values: JSON.parse(row.json as string) as EntryValues }));
   }
 
-  addEntry(trackerId: string, at: number, values: EntryValues): void {
+  /** The same id again replaces the entry. */
+  addEntry(trackerId: string, at: number, values: EntryValues, id: string = randomUUID()): void {
     const now = Date.now();
     this.db
-      .prepare("INSERT INTO entries (id, device_id, tracker_id, at, json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-      .run(randomUUID(), this.deviceId, trackerId, at, JSON.stringify(values), now, now);
+      .prepare(
+        `INSERT INTO entries (id, device_id, tracker_id, at, json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (id) DO UPDATE SET at = excluded.at, json = excluded.json, updated_at = excluded.updated_at`,
+      )
+      .run(id, this.deviceId, trackerId, at, JSON.stringify(values), now, now);
   }
 
   updateEntry(id: string, at: number, values: EntryValues): void {

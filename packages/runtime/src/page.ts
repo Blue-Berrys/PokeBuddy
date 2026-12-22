@@ -8,6 +8,8 @@ export type TrackerCommand =
   | { name: "tracker.open"; id: string }
   | { name: "tracker.readable"; id: string; on: boolean }
   | { name: "tracker.delete"; id: string }
+  /** Asks the launcher for a widget of this tracker. */
+  | { name: "tracker.pin"; id: string }
   /** A null id adds an entry. */
   | { name: "entry.save"; trackerId: string; id: string | null; at: number; values: EntryValues }
   | { name: "entry.delete"; id: string };

@@ -17,6 +17,7 @@ Terms shared with AgentHerd keep its meaning.
 | **Unsure** | An action that started and whose end nobody saw | failed |
 | **Tracker** | A small form the owner records with over time, described by data (组件 in the app) | widget (that is Android's, on the home screen) |
 | **Entry** | One record in a tracker | |
+| **Widget** | A tracker shown on Android's home screen (桌面小组件) | card |
 | **Paired device** | Another device of the same owner, with its own key (V2) | node |
 | **Shared record** | A typed, append-only entry paired devices exchange (V2) | |
 | **Handover** | A request one device's Herder sends to another's (V2) | remote call |

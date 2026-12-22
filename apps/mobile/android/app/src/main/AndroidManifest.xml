@@ -24,6 +24,26 @@
 
         </activity>
 
+        <activity
+            android:name=".TrackerActivity"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/AppTheme.Window" />
+
+        <receiver
+            android:name=".TrackerWidget"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tracker_widget" />
+        </receiver>
+
         <service
             android:name=".TurnService"
             android:exported="false"

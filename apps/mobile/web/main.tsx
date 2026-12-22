@@ -42,7 +42,7 @@ function App() {
       ) : page === "#trackers" ? (
         <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
       ) : page.startsWith(TRACKER) ? (
-        <Tracker id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} />
+        <Tracker key={page} id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} />
       ) : (
         <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} />
       )}

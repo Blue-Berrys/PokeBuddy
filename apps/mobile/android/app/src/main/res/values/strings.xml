@@ -14,4 +14,20 @@
     <string name="cancel">取消</string>
     <string name="working_channel">正在工作</string>
     <string name="working">主管正在工作</string>
+    <string name="widget_label">组件</string>
+    <string name="widget_description">显示一个组件的最新记录，点“记一笔”直接填写</string>
+    <string name="widget_choose">点一下，选择要显示的组件</string>
+    <string name="widget_gone">这个组件已删除。点一下重新选择</string>
+    <string name="widget_empty">还没有记录</string>
+    <string name="widget_choose_title">显示哪个组件？</string>
+    <string name="widget_none">还没有组件。请先在 PokeBuddy 里新建一个。</string>
+    <string name="widget_no_pin">这个桌面不支持从应用里添加。请长按桌面，在小组件列表里找到 PokeBuddy。</string>
+    <string name="record">记一笔</string>
+    <string name="recorded">已记录</string>
+    <string name="record_empty">请至少填一项</string>
+    <string name="record_late">还没有确认保存。可以再点一次保存，不会重复记录。</string>
+    <string name="record_failed">没有保存：%1$s</string>
+    <string name="check_none">不填</string>
+    <string name="check_yes">是</string>
+    <string name="check_no">否</string>
 </resources>
