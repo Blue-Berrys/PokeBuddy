@@ -12,3 +12,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0006](0006-android-first-as-an-apk.md) | Android first, as an APK | Accepted |
 | [0007](0007-trackers-are-data-not-code.md) | Trackers are data, not code | Accepted |
 | [0008](0008-widgets-draw-from-a-copy.md) | Widgets draw from a copy, and only Node writes | Accepted |
+| [0009](0009-one-conversation-with-the-herder.md) | One conversation with the Herder | Accepted |

@@ -1,7 +1,6 @@
 import { StrictMode, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Chat } from "./chat.tsx";
-import { History } from "./history.tsx";
 import "./main.css";
 import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
 import { Memories } from "./memories.tsx";
@@ -33,7 +32,7 @@ function App() {
   return (
     <>
       {page === "#settings" ? (
-        <Settings settings={state.settings} update={state.update} />
+        <Settings settings={state.settings} update={state.update} hasMessages={state.conversation !== null} />
       ) : page === "#tools" ? (
         <Tools tools={state.tools} />
       ) : page === "#memories" ? (
@@ -45,7 +44,6 @@ function App() {
       ) : (
         <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} />
       )}
-      {page === "#history" && <History items={state.history} shown={state.conversation?.id} />}
       {state.problem !== "" && (
         <button type="button" className="problem" onClick={clearProblem}>
           {state.problem}

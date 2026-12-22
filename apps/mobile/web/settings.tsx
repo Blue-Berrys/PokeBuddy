@@ -1,7 +1,7 @@
 import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
 import { useState } from "react";
 import { send } from "./runtime.ts";
-import { Header, Icon } from "./ui.tsx";
+import { DeleteSheet, Header, Icon } from "./ui.tsx";
 
 function About({ update }: { update: UpdateView }) {
   const { version, state, next, percent, error } = update;
@@ -34,7 +34,8 @@ function About({ update }: { update: UpdateView }) {
   );
 }
 
-export function Settings({ settings, update }: { settings: SettingsView; update: UpdateView | undefined }) {
+export function Settings({ settings, update, hasMessages }: { settings: SettingsView; update: UpdateView | undefined; hasMessages: boolean }) {
+  const [clearing, setClearing] = useState(false);
   const [baseUrl, setBaseUrl] = useState(settings.baseUrl);
   const [model, setModel] = useState(settings.model);
   const saved = settings.model !== "" && baseUrl.trim().replace(/\/+$/, "") === settings.baseUrl && model.trim() === settings.model;
@@ -86,7 +87,20 @@ export function Settings({ settings, update }: { settings: SettingsView; update:
             <span>记忆</span>
             <Icon name="next" />
           </a>
+          <button type="button" className="line" disabled={!hasMessages} onClick={() => setClearing(true)}>
+            <Icon name="trash" />
+            <span>清空对话</span>
+          </button>
         </div>
+        {clearing && (
+          <DeleteSheet
+            title="清空对话？"
+            text="和主管的全部消息都会删除，无法恢复。记忆和组件会保留。"
+            action="清空对话"
+            onClose={() => setClearing(false)}
+            onDelete={() => send({ name: "clear" })}
+          />
+        )}
         {update !== undefined && <About update={update} />}
       </main>
     </>

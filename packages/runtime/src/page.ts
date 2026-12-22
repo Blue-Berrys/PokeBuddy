@@ -17,13 +17,11 @@ export type TrackerCommand =
 export type PageCommand =
   | TrackerCommand
   | { name: "load" }
-  | { name: "new" }
-  | { name: "open"; id: string }
-  | { name: "send"; conversationId: string | null; text: string }
+  | { name: "send"; text: string }
   | { name: "stop" }
-  | { name: "continue"; id: string }
-  | { name: "delete"; id: string }
-  | { name: "search"; text: string }
+  | { name: "continue" }
+  /** Deletes every message. */
+  | { name: "clear" }
   | { name: "settings.save"; baseUrl: string; model: string }
   | { name: "key.edit" }
   | { name: "tools" }
@@ -43,7 +41,6 @@ export type MessageView =
 
 export interface ConversationView {
   id: string;
-  title: string;
   turn: TurnState;
   /** Why the turn failed or is tried again, in the words of the model service. */
   error: string;
@@ -58,13 +55,6 @@ export interface SettingsView {
   baseUrl: string;
   model: string;
   hasKey: boolean;
-}
-
-export interface HistoryItem {
-  id: string;
-  title: string;
-  updatedAt: number;
-  turn: TurnState;
 }
 
 export interface ToolView {
@@ -127,7 +117,6 @@ export type PageEvent =
   | { type: "settings"; settings: SettingsView }
   | { type: "conversation"; conversation: ConversationView | null }
   | { type: "delta"; conversationId: string; text: string }
-  | { type: "history"; text: string; items: HistoryItem[] }
   | { type: "tools"; tools: ToolView[] }
   | { type: "memories"; items: MemoryView[] }
   | { type: "trackers"; items: TrackerView[] }

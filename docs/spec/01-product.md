@@ -2,7 +2,8 @@
 
 Applied ADRs: [0002](../adr/0002-a-separate-repository.md),
 [0003](../adr/0003-each-device-has-its-own-herder.md),
-[0006](../adr/0006-android-first-as-an-apk.md).
+[0006](../adr/0006-android-first-as-an-apk.md),
+[0009](../adr/0009-one-conversation-with-the-herder.md).
 
 PokeBuddy is for developers who install an APK themselves and bring their own model key.
 It is useful with only a phone. With AgentHerd on a computer it also reaches the owner's code.
@@ -11,7 +12,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 
 | Version | What the owner can do |
 | --- | --- |
-| V1, alone | Set a model service and chat; see history; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
+| V1, alone | Set a model service and talk with the Herder in one conversation; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
 | V2, with AgentHerd | Pair a computer; hand it work; follow progress and results; answer its approvals. See the [design](../design/2026-12-22-working-with-agentherd.md) |
 | V3 | Shared memory, remote MCP servers, skills, screen actions, iOS |
 
@@ -20,10 +21,9 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 | Page | Content |
 | --- | --- |
 | Chat | Messages, tool steps and their results |
-| Menu, over the chat | Earlier conversations, search, the way to the other pages |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
-| Settings | Model service, memories, background running, about |
+| Settings | Model service, tools, memories, clear the conversation, background running, about |
 
 Confirmation cards are native and appear above any page. V2 adds Devices and Tasks.
 
