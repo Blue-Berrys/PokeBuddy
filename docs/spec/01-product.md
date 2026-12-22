@@ -20,7 +20,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 | Page | Content |
 | --- | --- |
 | Chat | Messages, tool steps and their results |
-| History | Earlier conversations, search |
+| Menu, over the chat | Earlier conversations, search, the way to the other pages |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
 | Settings | Model service, memories, background running, about |

@@ -1,6 +1,7 @@
 import type { EntryValues, EntryView, TrackerField, TrackerView } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
 import { type State, send } from "./runtime.ts";
+import { DeleteSheet, Header } from "./ui.tsx";
 
 const time = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
 const day = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium" });
@@ -10,13 +11,14 @@ function inputTime(at: number): string {
   return new Date(at - new Date(at).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-function summary(fields: TrackerField[], values: EntryValues): string {
+function summary(fields: TrackerField[], values: EntryValues, named = true): string {
   return fields
     .filter(({ name }) => Object.hasOwn(values, name))
     .map(({ name, type, unit }) => {
       const value = values[name];
-      if (type === "check") return `${name} ${value ? "✓" : "✗"}`;
-      return `${name} ${value}${unit === undefined ? "" : ` ${unit}`}`;
+      const label = named ? `${name} ` : "";
+      if (type === "check") return `${label}${value ? "✓" : "✗"}`;
+      return `${label}${value}${unit === undefined ? "" : ` ${unit}`}`;
     })
     .join(" · ");
 }
@@ -26,25 +28,28 @@ export function Trackers({ items, hasModel }: { items: TrackerView[]; hasModel: 
   useEffect(() => send({ name: "trackers" }), []);
   return (
     <>
-      <header>
-        <button type="button" onClick={() => history.back()}>
-          返回
-        </button>
-        <h1>组件</h1>
-      </header>
+      <Header title="组件" />
       <main>
-        {items.map(({ id, name, fields, latest }) => (
-          <a key={id} className="row open" href={`#tracker/${id}`}>
-            <strong>{name}</strong>
-            <small>{latest === null ? "还没有记录" : `${summary(fields, latest.values)} · ${time.format(latest.at)}`}</small>
-          </a>
-        ))}
-        <section className="fields">
-          <h2>新组件</h2>
+        {items.length > 0 && (
+          <div className="group">
+            {items.map(({ id, name, fields, latest }) => (
+              <a key={id} className="line tracker" href={`#tracker/${id}`}>
+                <span>
+                  {name}
+                  <small>{latest === null ? "还没有记录" : time.format(latest.at)}</small>
+                </span>
+                {latest !== null && <strong>{summary(fields.filter((field) => Object.hasOwn(latest.values, field.name)).slice(0, 1), latest.values, false)}</strong>}
+              </a>
+            ))}
+          </div>
+        )}
+        <h2>新组件</h2>
+        <section className="group form">
           <p>说说你想记录什么，主管会做好，让你确认后再添加。</p>
           <textarea aria-label="想记录什么" placeholder="例如：每天的体重" rows={2} maxLength={500} value={wish} onChange={(event) => setWish(event.target.value)} />
           <button
             type="button"
+            className="primary"
             disabled={wish.trim() === "" || !hasModel}
             onClick={() => {
               send({ name: "send", conversationId: null, text: `帮我新建一个组件，用来记录：${wish.trim()}` });
@@ -88,7 +93,7 @@ function EntryForm({ tracker, entry, done }: { tracker: TrackerView; entry?: Ent
     done?.();
   };
   return (
-    <section className="fields">
+    <section className={entry === undefined ? "group form" : "form"}>
       {tracker.fields.map(({ name, type, unit }) => (
         <label key={name}>
           {name}
@@ -115,11 +120,11 @@ function EntryForm({ tracker, entry, done }: { tracker: TrackerView; entry?: Ent
         时间{entry === undefined && "（不填就是现在）"}
         <input type="datetime-local" value={at} onChange={(event) => setAt(event.target.value)} />
       </label>
-      <button type="button" disabled={Object.keys(values).length === 0 || (entry !== undefined && at === "")} onClick={save}>
+      <button type="button" className="primary" disabled={Object.keys(values).length === 0 || (entry !== undefined && at === "")} onClick={save}>
         {entry === undefined ? "记一笔" : "保存"}
       </button>
       {done !== undefined && (
-        <button type="button" onClick={done}>
+        <button type="button" className="quiet" onClick={done}>
           取消
         </button>
       )}
@@ -145,9 +150,10 @@ function Chart({ field, entries }: { field: TrackerField; entries: EntryView[] }
   const y = (value: number) => (high === low ? HEIGHT / 2 : HEIGHT - EDGE - ((value - low) / (high - low)) * (HEIGHT - 2 * EDGE));
   const label = `${field.name}：最低 ${low}，最高 ${high}${field.unit === undefined ? "" : ` ${field.unit}`}`;
   return (
-    <figure>
+    <figure className="group">
       <figcaption>{label}</figcaption>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
+        <polygon points={`${EDGE},${HEIGHT} ${points.map(({ at, value }) => `${x(at)},${y(value)}`).reverse().join(" ")} ${WIDTH - EDGE},${HEIGHT}`} />
         <polyline points={points.map(({ at, value }) => `${x(at)},${y(value)}`).join(" ")} />
         {points.length <= 60 && points.map(({ at, value }, index) => <circle key={index} cx={x(at)} cy={y(value)} r="3" />)}
       </svg>
@@ -163,20 +169,25 @@ function Entry({ tracker, entry }: { tracker: TrackerView; entry: EntryView }) {
   const [mode, setMode] = useState<"show" | "edit" | "delete">("show");
   if (mode === "edit") return <EntryForm tracker={tracker} entry={entry} done={() => setMode("show")} />;
   return (
-    <div className="memory">
+    <div className="entry">
       <p>{summary(tracker.fields, entry.values)}</p>
       <small>{time.format(entry.at)}</small>
-      <button type="button" onClick={() => setMode("edit")}>
-        修改
-      </button>
-      {mode === "delete" ? (
-        <button type="button" className="danger" onClick={() => send({ name: "entry.delete", id: entry.id })}>
-          确认删除
+      <div className="actions">
+        <button type="button" onClick={() => setMode("edit")}>
+          修改
         </button>
-      ) : (
         <button type="button" onClick={() => setMode("delete")}>
           删除
         </button>
+      </div>
+      {mode === "delete" && (
+        <DeleteSheet
+          title="删除这条记录？"
+          text={summary(tracker.fields, entry.values)}
+          action="删除记录"
+          onClose={() => setMode("show")}
+          onDelete={() => send({ name: "entry.delete", id: entry.id })}
+        />
       )}
     </div>
   );
@@ -189,12 +200,7 @@ export function Tracker({ id, items, loaded }: { id: string; items: TrackerView[
   const entries = loaded?.trackerId === id ? loaded.entries : [];
   return (
     <>
-      <header>
-        <button type="button" onClick={() => history.back()}>
-          返回
-        </button>
-        <h1>{tracker?.name ?? "组件"}</h1>
-      </header>
+      <Header title={tracker?.name ?? "组件"} />
       {tracker === undefined ? (
         <p className="empty">这个组件不存在了。</p>
       ) : (
@@ -202,40 +208,46 @@ export function Tracker({ id, items, loaded }: { id: string; items: TrackerView[
           <EntryForm tracker={tracker} />
           {tracker.view === "line" &&
             tracker.fields.filter(({ type }) => type === "number").map((field) => <Chart key={field.name} field={field} entries={entries} />)}
-          {entries.map((entry) => (
-            <Entry key={entry.id} tracker={tracker} entry={entry} />
-          ))}
+          {entries.length > 0 && (
+            <>
+              <h2>记录</h2>
+              <div className="group">
+                {entries.map((entry) => (
+                  <Entry key={entry.id} tracker={tracker} entry={entry} />
+                ))}
+              </div>
+            </>
+          )}
           {loaded?.trackerId === id && loaded.more && <p className="empty">只显示最近 {entries.length} 条。</p>}
-          <section className="fields">
-            <h2>组件设置</h2>
-            <button type="button" onClick={() => send({ name: "tracker.pin", id })}>
+          <h2>组件设置</h2>
+          <section className="group form">
+            <button type="button" className="quiet" onClick={() => send({ name: "tracker.pin", id })}>
               放到桌面
             </button>
             <p>桌面上的任何人都能看到最新记录。没有弹出确认时，请长按桌面，在小组件列表里添加。</p>
             <label className="switch">
+              允许主管读取记录
               <input
                 type="checkbox"
                 checked={tracker.readable}
                 onChange={(event) => send({ name: "tracker.readable", id, on: event.target.checked })}
               />
-              允许主管读取记录
             </label>
             <p>主管读取时，记录会发给你设置的模型服务。</p>
-            {deleting ? (
-              <button
-                type="button"
-                className="danger"
-                onClick={() => {
+            <button type="button" className="quiet danger" onClick={() => setDeleting(true)}>
+              删除组件
+            </button>
+            {deleting && (
+              <DeleteSheet
+                title={`删除“${tracker.name}”？`}
+                text="组件和它的全部记录都无法恢复。"
+                action="删除组件和全部记录"
+                onClose={() => setDeleting(false)}
+                onDelete={() => {
                   send({ name: "tracker.delete", id });
                   history.back();
                 }}
-              >
-                确认删除组件和全部记录
-              </button>
-            ) : (
-              <button type="button" onClick={() => setDeleting(true)}>
-                删除组件
-              </button>
+              />
             )}
           </section>
         </main>

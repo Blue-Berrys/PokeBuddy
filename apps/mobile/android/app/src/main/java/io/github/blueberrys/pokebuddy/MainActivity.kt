@@ -1,6 +1,7 @@
 package io.github.blueberrys.pokebuddy
 
 import android.os.Bundle
+import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import com.getcapacitor.BridgeActivity
@@ -19,6 +20,11 @@ class MainActivity : BridgeActivity() {
         registerPlugin(RuntimePlugin::class.java)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Pages, the menu and sheets are entries in the history of the web view.
+        onBackPressedDispatcher.addCallback(this) {
+            val web = bridge.webView
+            if (web.canGoBack()) web.goBack() else moveTaskToBack(true)
+        }
     }
 
     override fun onResume() {

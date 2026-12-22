@@ -16,6 +16,8 @@ import type {
 interface RuntimePlugin {
   send(options: { command: PageCommand }): Promise<void>;
   addListener(event: "event", listener: (event: PageEvent) => void): Promise<PluginListenerHandle>;
+  /** The room the system bars take, in CSS pixels. */
+  addListener(event: "insets", listener: (sizes: Record<"top" | "right" | "bottom" | "left", number>) => void): Promise<PluginListenerHandle>;
   /** A widget was tapped. */
   addListener(event: "tracker", listener: (tracker: { id: string }) => void): Promise<PluginListenerHandle>;
 }
@@ -93,6 +95,9 @@ function receive(event: PageEvent): void {
 }
 
 export async function connect(): Promise<void> {
+  await plugin.addListener("insets", (sizes) => {
+    for (const [side, size] of Object.entries(sizes)) document.documentElement.style.setProperty(`--${side}`, `${size}px`);
+  });
   await plugin.addListener("event", receive);
   await plugin.addListener("tracker", ({ id }) => {
     location.hash = `tracker/${id}`;

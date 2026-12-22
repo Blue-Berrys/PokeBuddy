@@ -2,5 +2,8 @@
   "appId": "io.github.blueberrys.pokebuddy",
   "appName": "PokeBuddy",
   "webDir": "dist",
-  "loggingBehavior": "none"
+  "loggingBehavior": "none",
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable" }
+  }
 }
