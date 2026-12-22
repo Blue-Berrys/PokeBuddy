@@ -11,7 +11,9 @@
 | E2E-RESUME | The app is killed during a turn; after a restart the turn can continue and no write runs twice | V1 |
 | E2E-NEW-TOOL | A test tool is added by a declaration and a module only | V1 |
 
-No test exists yet.
+E2E-CHAT, E2E-ALARM and E2E-DENY were run by script on the emulator, and E2E-RESUME for a kill in an
+answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). No E2E
+test is in the repository yet; unit tests cover retry and recovery.
 
 ## Test levels
 

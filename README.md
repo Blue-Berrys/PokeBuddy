@@ -6,7 +6,7 @@ The phone app of [AgentHerd](https://github.com/zszz3/AgentHerd): a Herder that 
 answers you and uses the phone for you. It works alone. Later it pairs with AgentHerd on your
 computers and hands code tasks to them.
 
-**Status: design. There is no app to install yet.**
+**Status: early development. Chat works on an emulator; there is no release to install yet.**
 
 - [What it does](docs/spec/01-product.md)
 - [Architecture](docs/spec/02-architecture.md)

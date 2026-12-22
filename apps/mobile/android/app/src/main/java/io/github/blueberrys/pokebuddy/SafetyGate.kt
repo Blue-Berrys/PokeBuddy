@@ -27,7 +27,7 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
     fun prepare(id: String, tool: String, input: JSONObject, reply: Reply) = onMain(reply) {
         val declaration = requireNotNull(declarations[tool]) { "Unknown tool" }
         val module = requireNotNull(modules[tool]) { "No module for this tool" }
-        val question = module.question(input)
+        val question = module.question(context, input)
         val permissions = declaration.getJSONArray("permissions")
         for (i in 0 until permissions.length()) {
             val granted = context.checkSelfPermission(permissions.getString(i)) == PackageManager.PERMISSION_GRANTED
@@ -56,10 +56,10 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
             }
         }
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("PokeBuddy")
+            .setTitle(R.string.card_title)
             .setMessage(question)
-            .setPositiveButton("Allow") { _, _ -> once(yes) }
-            .setNegativeButton("Refuse") { _, _ -> once { no("The owner refused") } }
+            .setPositiveButton(R.string.allow) { _, _ -> once(yes) }
+            .setNegativeButton(R.string.refuse) { _, _ -> once { no("The owner refused") } }
             .setOnDismissListener { once { no("The owner did not answer") } }
             .create()
         dialog.show()

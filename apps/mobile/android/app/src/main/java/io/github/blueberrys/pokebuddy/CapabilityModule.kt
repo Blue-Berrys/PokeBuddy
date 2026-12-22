@@ -8,7 +8,7 @@ interface CapabilityModule {
     val tool: String
 
     /** The question on the card. Throws IllegalArgumentException when the input is not valid. */
-    fun question(input: JSONObject): String
+    fun question(context: Context, input: JSONObject): String
 
     /** Runs on the main thread. Returns what happened; throws when nothing was done. */
     fun run(context: Context, input: JSONObject): String

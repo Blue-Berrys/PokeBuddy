@@ -1,42 +1,157 @@
+import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import type { ActionEnd, ActionLog, ToolCall } from "@pokebuddy/tools";
+import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
+import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
+import type { HistoryItem, TurnState } from "./page.ts";
+
+export type ChatMessage = UserMessage | AssistantMessage | ToolResultMessage;
+
+export interface StoredMessage {
+  id: string;
+  message: ChatMessage;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  turn: TurnState;
+  error: string;
+}
 
 export interface ActionRow {
   id: string;
   tool: string;
-  state: string;
+  state: "started" | ActionEnd;
+  text: string | null;
 }
 
-export class Store implements ActionLog {
+/** The words of a message, without tool calls and thinking. */
+export function textOf(message: ChatMessage): string {
+  if (typeof message.content === "string") return message.content;
+  return message.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+}
+
+export class Store {
   readonly db: DatabaseSync;
+  readonly deviceId: string;
 
   constructor(path: string) {
     this.db = new DatabaseSync(path);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
+      CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS conversations (
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL, title TEXT NOT NULL,
+        turn TEXT NOT NULL DEFAULT 'idle', error TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS messages (
+        seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, device_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        json TEXT NOT NULL, text TEXT NOT NULL, created_at INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS messages_by_conversation ON messages (conversation_id, seq);
       CREATE TABLE IF NOT EXISTS actions (
-        id TEXT PRIMARY KEY, tool TEXT NOT NULL, input TEXT NOT NULL, state TEXT NOT NULL,
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL,
+        conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        tool_call_id TEXT NOT NULL, tool TEXT NOT NULL, input TEXT NOT NULL, state TEXT NOT NULL,
         text TEXT, started_at INTEGER NOT NULL, ended_at INTEGER
       );
-      CREATE TABLE IF NOT EXISTS starts (id INTEGER PRIMARY KEY, at INTEGER NOT NULL);
-      CREATE VIRTUAL TABLE IF NOT EXISTS notes USING fts5(text);
+      CREATE INDEX IF NOT EXISTS actions_by_conversation ON actions (conversation_id, started_at);
     `);
+    this.db.prepare("INSERT OR IGNORE INTO meta VALUES ('deviceId', ?)").run(randomUUID());
+    this.deviceId = this.meta("deviceId") as string;
     // Whoever ran these is gone, and nobody saw how they ended.
-    this.db.exec("UPDATE actions SET state = 'unsure' WHERE state = 'started'");
-    this.db.prepare("INSERT INTO starts (at) VALUES (?)").run(Date.now());
+    this.db.exec(`
+      UPDATE actions SET state = 'unsure' WHERE state = 'started';
+      UPDATE conversations SET turn = 'interrupted' WHERE turn = 'running';
+    `);
   }
 
-  start(call: ToolCall): void {
+  meta(key: string): string | undefined {
+    const row = this.db.prepare("SELECT value FROM meta WHERE key = ?").get(key);
+    return row?.value as string | undefined;
+  }
+
+  setMeta(key: string, value: string): void {
+    this.db.prepare("INSERT INTO meta VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").run(key, value);
+  }
+
+  createConversation(title: string): string {
+    const id = randomUUID();
+    const now = Date.now();
     this.db
-      .prepare("INSERT INTO actions (id, tool, input, state, started_at) VALUES (?, ?, ?, 'started', ?)")
-      .run(call.id, call.tool, JSON.stringify(call.input), Date.now());
+      .prepare("INSERT INTO conversations (id, device_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?)")
+      .run(id, this.deviceId, title, now, now);
+    return id;
   }
 
-  end(id: string, state: ActionEnd, text: string): void {
+  conversation(id: string): Conversation | undefined {
+    return this.db.prepare("SELECT id, title, turn, error FROM conversations WHERE id = ?").get(id) as Conversation | undefined;
+  }
+
+  interrupted(): string[] {
+    return this.db.prepare("SELECT id FROM conversations WHERE turn = 'interrupted'").all().map((row) => row.id as string);
+  }
+
+  setTurn(id: string, turn: TurnState, error = ""): void {
+    this.db.prepare("UPDATE conversations SET turn = ?, error = ? WHERE id = ?").run(turn, error, id);
+  }
+
+  deleteConversation(id: string): void {
+    this.db.prepare("DELETE FROM conversations WHERE id = ?").run(id);
+  }
+
+  /** Newest first. An empty text finds every conversation. */
+  history(text: string): HistoryItem[] {
+    const pattern = `%${text.replace(/[\\%_]/g, "\\$&")}%`;
+    return this.db
+      .prepare(
+        `SELECT id, title, updated_at AS updatedAt, turn FROM conversations c
+         WHERE title LIKE ? ESCAPE '\\' OR EXISTS (
+           SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.text LIKE ? ESCAPE '\\'
+         ) ORDER BY updated_at DESC LIMIT 200`,
+      )
+      .all(pattern, pattern) as unknown as HistoryItem[];
+  }
+
+  addMessage(conversationId: string, message: ChatMessage): void {
+    const now = Date.now();
+    // Tool results are not what the owner looks for.
+    const text = message.role === "toolResult" ? "" : textOf(message);
+    this.db
+      .prepare("INSERT INTO messages (id, device_id, conversation_id, json, text, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(randomUUID(), this.deviceId, conversationId, JSON.stringify(message), text, now);
+    this.db.prepare("UPDATE conversations SET updated_at = ? WHERE id = ?").run(now, conversationId);
+  }
+
+  messages(conversationId: string): StoredMessage[] {
+    return this.db
+      .prepare("SELECT id, json FROM messages WHERE conversation_id = ? ORDER BY seq")
+      .all(conversationId)
+      .map((row) => ({ id: row.id as string, message: JSON.parse(row.json as string) as ChatMessage }));
+  }
+
+  startAction(call: ToolCall, conversationId: string, toolCallId: string): void {
+    this.db
+      .prepare(
+        `INSERT INTO actions (id, device_id, conversation_id, tool_call_id, tool, input, state, started_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'started', ?)`,
+      )
+      .run(call.id, this.deviceId, conversationId, toolCallId, call.tool, JSON.stringify(call.input), Date.now());
+  }
+
+  endAction(id: string, state: ActionEnd, text: string): void {
     this.db.prepare("UPDATE actions SET state = ?, text = ?, ended_at = ? WHERE id = ?").run(state, text, Date.now(), id);
   }
 
-  actions(): ActionRow[] {
-    return this.db.prepare("SELECT id, tool, state FROM actions ORDER BY started_at").all() as unknown as ActionRow[];
+  /** The newest action of a tool call. Some services use the same call id again in a later answer. */
+  action(conversationId: string, toolCallId: string, since: number): ActionRow | undefined {
+    return this.db
+      .prepare(
+        `SELECT id, tool, state, text FROM actions
+         WHERE conversation_id = ? AND tool_call_id = ? AND started_at >= ? ORDER BY started_at DESC LIMIT 1`,
+      )
+      .get(conversationId, toolCallId, since) as ActionRow | undefined;
   }
 }

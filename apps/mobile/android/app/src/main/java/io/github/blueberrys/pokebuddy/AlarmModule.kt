@@ -8,10 +8,10 @@ import org.json.JSONObject
 class AlarmModule : CapabilityModule {
     override val tool = "alarm.set"
 
-    override fun question(input: JSONObject): String {
+    override fun question(context: Context, input: JSONObject): String {
         val (hour, minute) = time(input)
         val label = input.optString("label")
-        return "Set an alarm for %02d:%02d?".format(hour, minute) + if (label.isEmpty()) "" else "\n$label"
+        return context.getString(R.string.alarm_question, "%02d:%02d".format(hour, minute)) + if (label.isEmpty()) "" else "\n$label"
     }
 
     override fun run(context: Context, input: JSONObject): String {

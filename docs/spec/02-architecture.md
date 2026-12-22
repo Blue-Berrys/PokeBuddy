@@ -42,6 +42,9 @@ made at first start. This is all V1 prepares for sync; no sync code is written b
 ## Interruptions
 
 - State is saved after each step of a turn: model answer, tool started, tool ended.
+- When the connection to the model service breaks, the unfinished answer is dropped and asked for again,
+  at most 3 times in a row. Then the turn is shown as failed, and the owner can continue it.
+- An answer the owner stopped stays visible, but the model does not see it again.
 - After a restart the turn is shown as interrupted. The owner can continue it.
 - A tool that started and has no saved end is **unsure**. A read may run again. Anything else is
   shown to the owner, who decides.

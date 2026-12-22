@@ -1,0 +1,68 @@
+import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
+import type { ConversationView, HistoryItem, PageCommand, PageEvent, Problem, SettingsView } from "@pokebuddy/runtime/page";
+
+interface RuntimePlugin {
+  send(options: { command: PageCommand }): Promise<void>;
+  addListener(event: "event", listener: (event: PageEvent) => void): Promise<PluginListenerHandle>;
+}
+
+const plugin = registerPlugin<RuntimePlugin>("Runtime");
+
+export const send = (command: PageCommand): void => void plugin.send({ command });
+
+export interface State {
+  /** Missing until the runtime has answered. */
+  settings?: SettingsView;
+  conversation: ConversationView | null;
+  history: HistoryItem[];
+  problem: string;
+}
+
+let state: State = { conversation: null, history: [], problem: "" };
+const listeners = new Set<() => void>();
+
+export const getState = (): State => state;
+
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function update(change: Partial<State>): void {
+  state = { ...state, ...change };
+  for (const listener of listeners) listener();
+}
+
+export const clearProblem = (): void => update({ problem: "" });
+
+const PROBLEMS: Record<Problem, string> = {
+  busy: "主管还在回答，请先等它完成或点停止。",
+  "no-settings": "请先保存模型服务。",
+  "bad-url": "服务地址不对，应类似 https://api.example.com/v1",
+  "insecure-url": "公网地址必须用 https，否则密钥会泄露。",
+  "no-model": "请填写模型名。",
+  unexpected: "出错了：",
+};
+
+function receive(event: PageEvent): void {
+  switch (event.type) {
+    case "settings":
+      return update({ settings: event.settings, problem: "" });
+    case "conversation":
+      return update({ conversation: event.conversation });
+    case "delta": {
+      const { conversation } = state;
+      if (conversation?.id !== event.conversationId) return;
+      return update({ conversation: { ...conversation, partial: conversation.partial + event.text } });
+    }
+    case "history":
+      return update({ history: event.items });
+    case "problem":
+      return update({ problem: PROBLEMS[event.problem] + event.detail });
+  }
+}
+
+export async function connect(): Promise<void> {
+  await plugin.addListener("event", receive);
+  send({ name: "load" });
+}

@@ -10,6 +10,7 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 
 /** Keeps the process and the processor running while a turn runs. */
 class TurnService : Service() {
@@ -17,10 +18,10 @@ class TurnService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(NotificationChannel(CHANNEL, "Working", NotificationManager.IMPORTANCE_LOW))
+            .createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.working_channel), NotificationManager.IMPORTANCE_LOW))
         val notification = Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("The Herder is working")
+            .setContentTitle(getString(R.string.working))
             .build()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -46,7 +47,16 @@ class TurnService : Service() {
 
         fun set(context: Context, on: Boolean) {
             val intent = Intent(context, TurnService::class.java)
-            if (on) context.startForegroundService(intent) else context.stopService(intent)
+            if (!on) {
+                context.stopService(intent)
+                return
+            }
+            try {
+                context.startForegroundService(intent)
+            } catch (error: IllegalStateException) {
+                // Android allows it only while the app is on screen. The turn runs, but may be cut off.
+                Log.w("PokeBuddy", "No foreground service", error)
+            }
         }
     }
 }

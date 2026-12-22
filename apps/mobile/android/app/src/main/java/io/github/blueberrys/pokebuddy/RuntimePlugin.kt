@@ -10,7 +10,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 @CapacitorPlugin(name = "Runtime")
 class RuntimePlugin : Plugin() {
     override fun load() {
-        NodeRuntime.onUiEvent = { notifyListeners("event", JSObject(it.toString()), true) }
+        NodeRuntime.onUiEvent = { notifyListeners("event", JSObject(it.toString())) }
     }
 
     @PluginMethod

@@ -3,7 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "typecheck": "tsc --noEmit" },
+  "exports": {
+    "./page": "./src/page.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
   "dependencies": {
     "@agentherd/herder-loop": "github:zszz3/AgentHerd#ccab0e6361a7577dad04de7256e35664952531fa&path:/packages/herder-loop",
     "@earendil-works/pi-ai": "1.5.0",
