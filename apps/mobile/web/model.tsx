@@ -1,7 +1,7 @@
 import type { ModelApi, ServiceAddress, ServiceView, SettingsView } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
 import { send } from "./runtime.ts";
-import { Header, Icon, Sheet } from "./ui.tsx";
+import { Header, Icon, Sheet, Tile } from "./ui.tsx";
 
 interface Preset extends ServiceAddress {
   name: string;
@@ -27,6 +27,8 @@ const APIS: [ModelApi, string, string][] = [
 const same = (a: ServiceAddress, b: ServiceAddress) => a.api === b.api && a.baseUrl === b.baseUrl;
 
 export const presetOf = (address: ServiceAddress): Preset => PRESETS.find((preset) => same(preset, address)) ?? CUSTOM;
+
+const Letter = ({ of }: { of: Preset }) => (of === CUSTOM ? <Tile name="model" /> : <i className="tile" aria-hidden="true">{of.name[0]}</i>);
 
 function ModelSheet({ models, onPick, onClose }: { models: string[]; onPick: (model: string) => void; onClose: () => void }) {
   const [words, setWords] = useState("");
@@ -89,7 +91,7 @@ export function ModelService({ settings, service }: { settings: SettingsView; se
       <main>
         <div className="group">
           <button type="button" className="line" onClick={() => setSheet("service")}>
-            <Icon name="model" />
+            <Letter of={preset} />
             <span>
               服务商
               {preset !== CUSTOM && <small>{baseUrl}</small>}
@@ -128,7 +130,7 @@ export function ModelService({ settings, service }: { settings: SettingsView; se
             </div>
           )}
           <button type="button" className="line" disabled={baseUrl.trim() === ""} onClick={() => send({ name: "key.edit", ...address })}>
-            <Icon name="key" />
+            <Tile name="key" />
             <span>
               API Key
               <small>{known?.hasKey ? "已加密存在这台手机上" : "只会发给这个服务"}</small>
@@ -138,24 +140,25 @@ export function ModelService({ settings, service }: { settings: SettingsView; se
           </button>
         </div>
         <div className="group form">
-          <label>
-            模型
-            <input value={model} placeholder="模型名" autoCapitalize="none" autoCorrect="off" onChange={(event) => setModel(event.target.value)} />
-          </label>
+          <div className="field">
+            <h2>模型</h2>
+            <button
+              type="button"
+              disabled={baseUrl.trim() === "" || known?.state === "listing"}
+              onClick={() => (known?.state === "listed" ? setSheet("model") : send({ name: "models.list", ...address }))}
+            >
+              {known?.state === "listing" ? "正在获取…" : known?.state === "listed" ? `从 ${known.models.length} 个模型里选` : "获取模型列表"}
+            </button>
+          </div>
+          <input aria-label="模型" value={model} placeholder="模型名" autoCapitalize="none" autoCorrect="off" onChange={(event) => setModel(event.target.value)} />
           {known?.state === "failed" && <p>没有取到模型列表，可以直接填模型名。{known.error}</p>}
-          <button
-            type="button"
-            className="quiet"
-            disabled={baseUrl.trim() === "" || known?.state === "listing"}
-            onClick={() => (known?.state === "listed" ? setSheet("model") : send({ name: "models.list", ...address }))}
-          >
-            {known?.state === "listing" ? "正在获取…" : known?.state === "listed" ? `从 ${known.models.length} 个模型里选` : "获取模型列表"}
-          </button>
-          <button type="button" className="primary" disabled={saved} onClick={() => send({ name: "settings.save", ...address, model })}>
-            {saved ? "已保存" : "保存"}
-          </button>
         </div>
-        <p className="note">对话只会发给保存的这个服务。</p>
+        {!saved && (
+          <button type="button" className="primary" onClick={() => send({ name: "settings.save", ...address, model })}>
+            保存
+          </button>
+        )}
+        <p className="note">{saved && "已保存。"}对话只会发给保存的这个服务。</p>
       </main>
       {sheet === "service" && (
         <Sheet title="选择服务商" onClose={() => setSheet(undefined)}>
@@ -163,6 +166,7 @@ export function ModelService({ settings, service }: { settings: SettingsView; se
             <div className="choices">
               {PRESETS.map((item) => (
                 <button key={item.name} type="button" className="line" aria-pressed={item === preset} onClick={() => close(() => item !== preset && choose(item))}>
+                  <Letter of={item} />
                   <span>
                     {item.name}
                     {item === CUSTOM && <small>OpenAI 或 Anthropic 兼容接口</small>}

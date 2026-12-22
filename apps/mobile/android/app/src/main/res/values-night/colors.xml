@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- As in web/main.css. -->
-    <color name="page">#0F1728</color>
-    <color name="surface">#1A2439</color>
+    <color name="page">#11161F</color>
+    <color name="surface">#1D2532</color>
     <color name="accent">#8FD0AE</color>
 </resources>

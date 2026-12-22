@@ -11,6 +11,8 @@ import { Tracker, Trackers } from "./trackers.tsx";
 import { Icon } from "./ui.tsx";
 
 const TRACKER = "#tracker/";
+/** Every page but the chat. */
+const PAGES = /^#(settings|model|tools|memories|trackers|tracker\/.*)$/;
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -32,6 +34,7 @@ function App() {
   if (state.settings === undefined) return <p className="empty">正在启动…</p>;
   return (
     <>
+      <div key={page} className={PAGES.test(page) ? "page" : "home"}>
       {page === "#settings" ? (
         <Settings settings={state.settings} update={state.update} hasMessages={state.conversation !== null} />
       ) : page === "#model" ? (
@@ -47,6 +50,7 @@ function App() {
       ) : (
         <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} />
       )}
+      </div>
       {state.problem !== "" && (
         <button type="button" className="problem" onClick={clearProblem}>
           {state.problem}

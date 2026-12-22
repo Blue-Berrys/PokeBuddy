@@ -2,7 +2,7 @@ import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
 import { useState } from "react";
 import { presetOf } from "./model.tsx";
 import { send } from "./runtime.ts";
-import { DeleteSheet, Header, Icon } from "./ui.tsx";
+import { DeleteSheet, Header, Icon, Tile } from "./ui.tsx";
 
 function About({ update }: { update: UpdateView }) {
   const { version, state, next, percent, error } = update;
@@ -43,7 +43,7 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
       <main>
         <div className="group">
           <a className="line" href="#model">
-            <Icon name="model" />
+            <Tile name="model" />
             <span>
               模型服务
               <small>{settings.model === "" ? "还没有设置" : `${presetOf(settings).name} · ${settings.model}${settings.hasKey ? "" : " · 没有 API Key"}`}</small>
@@ -54,17 +54,17 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
         <h2>主管</h2>
         <div className="group">
           <a className="line" href="#tools">
-            <Icon name="tool" />
+            <Tile name="tool" />
             <span>工具</span>
             <Icon name="next" />
           </a>
           <a className="line" href="#memories">
-            <Icon name="memory" />
+            <Tile name="memory" />
             <span>记忆</span>
             <Icon name="next" />
           </a>
           <button type="button" className="line" disabled={!hasMessages} onClick={() => setClearing(true)}>
-            <Icon name="trash" />
+            <Tile name="trash" />
             <span>清空对话</span>
           </button>
         </div>

@@ -3,7 +3,7 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { send } from "./runtime.ts";
-import { Icon, type IconName, Figure, Field, toolIcon } from "./ui.tsx";
+import { Figure, Icon, type IconName, Tile, toolIcon } from "./ui.tsx";
 
 // A picture address can carry the owner's words to a stranger, so pictures are not loaded.
 const Answer = memo(({ text }: { text: string }) => (
@@ -29,6 +29,7 @@ const IDEAS: [IconName, string][] = [
   ["tracker", "帮我做一个记录体重的组件"],
   ["alarm", "明天早上 7 点叫我起床"],
   ["calendar", "看看我明天有什么安排"],
+  ["map", "导航去虹桥火车站"],
 ];
 
 function Message({ message, tools }: { message: MessageView; tools: ToolView[] }) {
@@ -39,7 +40,7 @@ function Message({ message, tools }: { message: MessageView; tools: ToolView[] }
   return (
     <details className={`tool ${message.state}`}>
       <summary>
-        <Icon name={toolIcon(message.tool)} />
+        <Tile name={toolIcon(message.tool)} />
         <span>{tools.find((tool) => tool.name === message.tool)?.title ?? message.tool}</span>
         <small>{STATES[message.state] ?? message.state}</small>
         {MARKS[message.state] === undefined ? <i className="spinner" /> : <Icon name={MARKS[message.state] as IconName} />}
@@ -101,9 +102,14 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
 
   return (
     <>
-      <header className="home">
-        {conversation !== null && <Figure />}
-        <h1>主管</h1>
+      <header>
+        <a className="capsule" href="#model">
+          <Figure />
+          <span>
+            <b>主管</b>
+            <small>{settings.model === "" ? "还没有模型" : settings.model}</small>
+          </span>
+        </a>
         <a className="round" href="#trackers" aria-label="组件">
           <Icon name="tracker" />
         </a>
@@ -122,7 +128,7 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
       >
         {conversation === null && (
           <div className="welcome">
-            <Field />
+            <Figure />
             {settings.model === "" ? (
               <>
                 <h2>先接上你的模型</h2>
@@ -134,6 +140,7 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
             ) : (
               <>
                 <h2>今天要我管点什么？</h2>
+                <div className="ideas">
                 {IDEAS.map(([icon, text]) => (
                   <button
                     key={text}
@@ -144,10 +151,11 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
                       input.current?.focus();
                     }}
                   >
-                    <Icon name={icon} />
+                    <Tile name={icon} />
                     {text}
                   </button>
                 ))}
+                </div>
               </>
             )}
           </div>
