@@ -1,4 +1,4 @@
-# ADR 0002: HerdPocket has its own repository
+# ADR 0002: PokeBuddy has its own repository
 
 - Status: Accepted
 - Date: 2026-12-22

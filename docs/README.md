@@ -1,8 +1,8 @@
-# HerdPocket docs
+# PokeBuddy docs
 
 | Folder | Answers |
 | --- | --- |
-| [spec/](spec/00-baseline.md) | **What** HerdPocket does, and its contracts |
+| [spec/](spec/00-baseline.md) | **What** PokeBuddy does, and its contracts |
 | [design/](design/) | How a feature fits together across specs, ADRs and plans |
 | [adr/](adr/README.md) | **Why** a hard-to-reverse choice was made |
 | [../plans/](../plans/README.md) | **How** to build the next step |

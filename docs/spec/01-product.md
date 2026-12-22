@@ -4,7 +4,7 @@ Applied ADRs: [0002](../adr/0002-a-separate-repository.md),
 [0003](../adr/0003-each-device-has-its-own-herder.md),
 [0006](../adr/0006-android-first-as-an-apk.md).
 
-HerdPocket is for developers who install an APK themselves and bring their own model key.
+PokeBuddy is for developers who install an APK themselves and bring their own model key.
 It is useful with only a phone. With AgentHerd on a computer it also reaches the owner's code.
 
 ## Features by version

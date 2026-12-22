@@ -48,7 +48,8 @@ catalog, as in AgentHerd ADR 0110. V1 lists its few tools directly.
 3. **Confirm:** a native card, when the declaration or the owner's choice says so.
    No answer means no.
 4. **Record** the start.
-5. **Run.** For phone tools the safety gate checks again in Kotlin.
+5. **Run.** For phone tools, steps 2 and 3 happen in the Kotlin safety gate. It keeps the exact input
+   the owner agreed to; the run names only the call's id, and works once.
 6. **Record** the end: done, failed or unsure. The Herder gets the same answer.
 
 ## First tools

@@ -1,0 +1,13 @@
+{
+  "name": "@pokebuddy/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node scripts/build.mjs", "typecheck": "tsc --noEmit" },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@pokebuddy/runtime": "workspace:*"
+  },
+  "devDependencies": { "@capacitor/cli": "9.2.0", "esbuild": "^0.27.0" }
+}

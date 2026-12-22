@@ -1,4 +1,4 @@
-# HerdPocket
+# PokeBuddy
 
 [English](README.md)
 
