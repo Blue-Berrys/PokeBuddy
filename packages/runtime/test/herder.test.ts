@@ -85,6 +85,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     toolViews: async () => [],
     setToolMode: async () => {},
     openPermissions: async () => {},
+    updates: { show: () => {}, check: async () => {}, install: async () => {} },
     setWorking: (on) => state.working.push(on),
     retryDelayMs: 1,
   });

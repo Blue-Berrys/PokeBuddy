@@ -9,6 +9,7 @@
 | E2E-DENY | The owner refuses a card; nothing runs and the Herder says so | V1 |
 | E2E-PERMISSION | A refused calendar permission fails the tool and does not break the chat | V1 |
 | E2E-RESUME | The app is killed during a turn; after a restart the turn can continue and no write runs twice | V1 |
+| E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
 | E2E-NEW-TOOL | A test tool is added by a declaration and a module only | V1 |
 
 E2E-CHAT, E2E-ALARM, E2E-DENY and
@@ -28,5 +29,15 @@ An emulator run does not replace a real phone. A public release needs at least o
 
 ## Release
 
-Signed APKs on GitHub Releases, with checksums. The app can check for and install a newer release
-before the first public version. No app store.
+Signed APKs on GitHub Releases, with checksums. No app store. The owner checks for a newer release in
+Settings and installs it from there.
+
+`node scripts/release.mjs` in `apps/mobile` builds one APK for each processor type into `out/`; it
+publishes nothing. The version is the one in `apps/mobile/package.json`, and the release tag is
+`v<version>`. Keep the names of the files: the app finds its APK by them.
+
+Before the first public release:
+
+- a pass on a real ARM phone (ADR 0004);
+- the real signing key, made and backed up by the maintainer;
+- an own icon: the current one is Capacitor's.

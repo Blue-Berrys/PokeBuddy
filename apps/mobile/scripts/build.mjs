@@ -24,6 +24,10 @@ await build({
   logLevel: "warning",
 });
 
+const { version } = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
+// Tests of the updater point the app to a server on the computer.
+const updateUrl = process.env.POKEBUDDY_UPDATE_URL ?? "https://api.github.com/repos/Blue-Berrys/PokeBuddy/releases/latest";
+
 const runtime = join(assets, "runtime");
 rmSync(runtime, { recursive: true, force: true });
 mkdirSync(runtime, { recursive: true });
@@ -32,6 +36,7 @@ await build({
   outfile: join(runtime, "main.cjs"),
   bundle: true,
   platform: "node",
+  define: { APP_VERSION: JSON.stringify(version), UPDATE_URL: JSON.stringify(updateUrl) },
   format: "cjs",
   target: "node24",
   logLevel: "warning",

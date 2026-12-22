@@ -31,4 +31,12 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
   memory only. They are not in backups, logs, prompts or the database.
 - Conversations go to the model service the owner chose, and nowhere else.
 - Logs hold tool names and results codes, not message text or tool input.
-- The signing key of the APK is never in the repository.
+- The signing key of the APK is never in the repository. The build reads it from a file outside, named by
+  `POKEBUDDY_SIGNING`.
+
+## Updates
+
+- The app looks for a release only when the owner asks, and only in this project's GitHub releases.
+- A file whose size or SHA-256 differs from GitHub's is deleted.
+- Kotlin refuses another package and a version that is not newer. The system asks the owner, and refuses
+  an APK signed with another key.

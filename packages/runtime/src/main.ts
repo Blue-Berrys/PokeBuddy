@@ -1,4 +1,4 @@
-// Starts the Herder inside the app. The first argument is the app's private folder.
+// Starts the Herder inside the app. The arguments are the app's private folder and its cache folder.
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { StreamFn } from "@agentherd/herder-loop";
@@ -9,6 +9,11 @@ import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
 import { MemorySource } from "./memory.ts";
 import { Store } from "./store.ts";
+import { Updater } from "./updater.ts";
+
+// Set by apps/mobile/scripts/build.mjs.
+declare const APP_VERSION: string;
+declare const UPDATE_URL: string;
 
 function validate(declaration: ToolDeclaration, input: unknown): string | undefined {
   try {
@@ -25,8 +30,8 @@ function validate(declaration: ToolDeclaration, input: unknown): string | undefi
   }
 }
 
-const folder = process.argv[2];
-if (folder === undefined) throw new Error("The app's folder is missing");
+const [, , folder, cache] = process.argv;
+if (folder === undefined || cache === undefined) throw new Error("The app's folders are missing");
 
 const store = new Store(join(folder, "pokebuddy.db"));
 const host = new Host((command) => void ready.then((herder) => herder.command(command)));
@@ -61,5 +66,13 @@ const ready = states.load().then(() => new Herder({
   },
   setToolMode: async (tool, mode) => void (await request({ type: "tool.mode", tool, mode })),
   openPermissions: async () => void (await request({ type: "permissions.open" })),
+  updates: new Updater({
+    version: APP_VERSION,
+    url: UPDATE_URL,
+    abi: process.arch === "arm64" ? "arm64-v8a" : "x86_64",
+    file: join(cache, "updates", "pokebuddy.apk"),
+    post: (update) => host.post({ type: "ui", event: { type: "update", update } }),
+    install: async () => void (await request({ type: "update.install" })),
+  }),
   setWorking: (on) => host.post({ type: "service", on }),
 }));

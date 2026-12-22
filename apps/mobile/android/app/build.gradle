@@ -7,19 +7,31 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
+
+// scripts/release.mjs builds one compressed APK for each processor type.
+def releaseAbi = findProperty('abi')
+
+// A properties file outside the repository: storeFile, storePassword, keyAlias, keyPassword.
+def signing = new Properties()
+def signingFile = System.getenv('POKEBUDDY_SIGNING')
+if (signingFile) file(signingFile).withInputStream { signing.load(it) }
+
 android {
     namespace = "io.github.blueberrys.pokebuddy"
     ndkVersion = "28.2.13676358"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.github.blueberrys.pokebuddy.dev"
+        // It can never change after the first public release.
+        applicationId "io.github.blueberrys.pokebuddy"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode major * 10000 + minor * 100 + patch
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         ndk {
-            abiFilters "arm64-v8a", "x86_64"
+            abiFilters(*(releaseAbi ? [releaseAbi] : ["arm64-v8a", "x86_64"]))
         }
         externalNativeBuild {
             cmake {
@@ -38,8 +50,28 @@ android {
             path "src/main/cpp/CMakeLists.txt"
         }
     }
+    packaging {
+        jniLibs {
+            // A smaller download, for more space on the phone.
+            useLegacyPackaging = releaseAbi != null
+        }
+    }
+    if (signingFile) {
+        signingConfigs {
+            release {
+                storeFile file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword
+            }
+        }
+    }
     buildTypes {
+        debug {
+            applicationIdSuffix ".dev"
+        }
         release {
+            if (signingFile) signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

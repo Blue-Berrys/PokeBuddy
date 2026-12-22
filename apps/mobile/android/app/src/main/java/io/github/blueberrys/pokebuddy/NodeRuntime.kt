@@ -1,6 +1,8 @@
 package io.github.blueberrys.pokebuddy
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.system.Os
 import android.util.Log
 import java.io.File
@@ -31,11 +33,10 @@ object NodeRuntime {
         gate = SafetyGate(app, tools, MODULES)
         keys = KeyVault(app)
         val script = File(app.filesDir, "main.cjs").apply { writeBytes(asset("runtime/main.cjs")) }
-        Os.setenv("TMPDIR", app.cacheDir.path, true)
         Os.setenv("HOME", app.filesDir.path, true)
         Os.setenv("TZ", TimeZone.getDefault().id, true)
         val run = Runnable {
-            val code = startNode(arrayOf("node", script.path, app.filesDir.path))
+            val code = startNode(arrayOf("node", script.path, app.filesDir.path, app.cacheDir.path))
             Log.e(TAG, "Node ended with $code")
         }
         // V8 expects more stack than a Java thread has by default.
@@ -71,6 +72,14 @@ object NodeRuntime {
                 reply(false, "The saved key cannot be read. Enter it again. ($error)")
             }
             "key.edit" -> keys.edit(message.getString("origin"), reply)
+            "update.install" -> Handler(Looper.getMainLooper()).post {
+                try {
+                    AppInstaller.install(context)
+                    reply(true, "")
+                } catch (error: Exception) {
+                    reply(false, error.message ?: error.javaClass.simpleName)
+                }
+            }
             "service" -> TurnService.set(context, message.getBoolean("on"))
             "ui" -> {
                 val event = message.getJSONObject("event")

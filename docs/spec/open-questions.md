@@ -10,6 +10,6 @@ Close a question with the answer, the evidence and the date.
 | Q04 | Does a turn go on for 30 minutes in the background with a foreground service? Emulator first, then a real phone | Plan 001 | Partly answered 2026-12-22: on the emulator, unplugged, screen off and in forced deep Doze, one streamed turn ran for 32 minutes with nothing lost. An earlier run under the same conditions lost its connection after 1.8 minutes (`terminated`); the process lived on, and the cause is not known. **Not run on a real phone** |
 | Q09 | How does a turn go on after its connection to the model service breaks? It happened once in plan 001 | V1 | Answered 2026-12-22 (plan 002): the runtime drops the unfinished answer and asks again from the saved messages, at most 3 times in a row; then the owner can continue. Finished tools do not run again. Unit tests, and the emulator with a fake service that cuts the connection |
 | Q05 | Does the foreground service stay on when idle, or only during a turn? | V1 | Open |
-| Q06 | The final `applicationId`. It cannot change after the first public APK | First release | Open |
+| Q06 | The final `applicationId`. It cannot change after the first public APK | First release | Answered 2026-12-22: `io.github.blueberrys.pokebuddy`, proposed to the maintainer, who said to go on. Debug builds add `.dev` |
 | Q07 | Pairing, encryption, the sync server and who runs it | V2 | Open |
 | Q08 | Will AgentHerd's maintainer accept one Herder per device (its ADR 0130, proposed)? | V2 | Open |

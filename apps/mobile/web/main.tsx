@@ -31,7 +31,7 @@ function App() {
       {page === "#history" ? (
         <History items={state.history} shown={state.conversation?.id} />
       ) : page === "#settings" ? (
-        <Settings settings={state.settings} />
+        <Settings settings={state.settings} update={state.update} />
       ) : page === "#tools" ? (
         <Tools tools={state.tools} />
       ) : page === "#memories" ? (
