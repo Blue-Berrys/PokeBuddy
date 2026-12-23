@@ -190,8 +190,15 @@ export function ServicePage({ path, settings, service }: { path: string; setting
                   placeholder={APIS.find(([value]) => value === api)?.[2]}
                   value={baseUrl}
                   autoCapitalize="none"
+                  enterKeyHint="go"
                   onChange={(event) => setBaseUrl(event.target.value)}
                   onBlur={() => open(address)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" || empty) return;
+                    // The keyboard covers the button below, so it goes away and the list comes by itself.
+                    event.currentTarget.blur();
+                    send({ name: "models.list", ...address });
+                  }}
                 />
               </label>
             </div>

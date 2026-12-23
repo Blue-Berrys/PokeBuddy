@@ -41,8 +41,14 @@ async function until(what, find, seconds = 40) {
 
 const see = (part) => until(part, () => screen().some((node) => node.includes(part)));
 
+/** What the keyboard or the edge of the screen covers is listed with no height. */
+const isVisible = (node) => {
+  const [left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
+  return right > left && bottom > top;
+};
+
 async function tapNode(what, matches) {
-  const node = await until(what, () => screen().findLast(matches));
+  const node = await until(what, () => screen().findLast((node) => matches(node) && isVisible(node)));
   const [left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`);
   await sleep(700);
@@ -79,7 +85,8 @@ const SCENARIOS = {
     await tap("添加服务");
     await tapRow("自定义");
     await type(0, "http://10.0.2.2:8787/v1");
-    await tap("获取模型列表");
+    // The keyboard may cover the button, so its own key asks for the models.
+    shell("input keyevent ENTER");
     await tapRow("fake-large");
     await see("使用中");
     await tap("返回");
@@ -95,7 +102,8 @@ const SCENARIOS = {
     await tapRow("自定义");
     await tap("Anthropic 兼容");
     await type(0, "http://10.0.2.2:8787");
-    await tap("获取模型列表");
+    // The keyboard may cover the button, so its own key asks for the models.
+    shell("input keyevent ENTER");
     await tapRow("fake-large");
     await see("删除这个服务");
     await tap("返回");
