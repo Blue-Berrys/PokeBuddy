@@ -29,6 +29,9 @@ Kotlin
 | Pipeline | Runs every tool call in the same steps ([03](03-tools.md)) | Get bypassed by any source |
 | Kotlin | Checks last, asks the owner, acts | Trust that Node already checked |
 
+The page must look right in web view 113, because phones may keep an old one: a color function it does not know
+leaves the whole page without colors. The build refuses the ones we know of.
+
 Dependencies point down. The UI and the Herder never call a capability module directly.
 
 ## Storage

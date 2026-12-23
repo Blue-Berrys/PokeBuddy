@@ -107,7 +107,7 @@ function Grid({ ticks, y }: { ticks: number[]; y: (value: number) => number }) {
 
 /** Points, newest first. In a card they have equal distances; on the page of the tracker, those of their times. */
 export function Plot({ points, height, byTime = false, label }: { points: Point[]; height: number; byTime?: boolean; label?: string }) {
-  const shown = points.toReversed();
+  const shown = [...points].reverse();
   const [oldest, newest] = [shown[0], shown.at(-1)];
   if (oldest === undefined || newest === undefined || shown.length < 2 || (byTime && oldest.at === newest.at)) return null;
   const numbers = shown.map(({ value }) => value);
