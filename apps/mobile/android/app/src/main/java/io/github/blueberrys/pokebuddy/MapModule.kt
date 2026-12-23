@@ -10,8 +10,7 @@ import org.json.JSONObject
 class MapModule : CapabilityModule {
     override val tool = "map.navigate"
 
-    override fun question(context: Context, input: JSONObject): String =
-        context.getString(R.string.map_question, destination(input))
+    override fun question(context: Context, input: JSONObject): String = destination(input)
 
     override fun run(context: Context, input: JSONObject): String {
         val destination = destination(input)

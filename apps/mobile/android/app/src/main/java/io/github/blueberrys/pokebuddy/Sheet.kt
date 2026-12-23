@@ -15,6 +15,8 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -23,7 +25,7 @@ import android.widget.TextView
  * A native window at the bottom of the screen, in the look of the page. It draws everything itself,
  * because the dialogs of the system look different on each phone.
  */
-class Sheet(activity: Activity, title: String, caption: String = "") : Dialog(activity, R.style.AppTheme_Sheet) {
+class Sheet(activity: Activity, title: String, caption: String = "", face: Boolean = false) : Dialog(activity, R.style.AppTheme_Sheet) {
     private val density = activity.resources.displayMetrics.density
     private val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val buttons = LinearLayout(activity)
@@ -32,18 +34,24 @@ class Sheet(activity: Activity, title: String, caption: String = "") : Dialog(ac
     init {
         val box = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(22), dp(20), dp(20))
+            setPadding(dp(20), dp(24), dp(20), dp(20))
         }
-        if (caption.isNotEmpty()) box.addView(label(caption, 13f, R.color.dim))
-        box.addView(label(title, 21f, R.color.ink).apply { typeface = Typeface.DEFAULT_BOLD })
+        if (face) box.addView(face(activity), LinearLayout.LayoutParams(dp(56), dp(56)).apply { gravity = Gravity.CENTER; bottomMargin = dp(12) })
+        if (caption.isNotEmpty()) box.addView(label(caption, 13f, R.color.dim).apply { gravity = Gravity.CENTER })
+        box.addView(
+            label(title, 20f, R.color.ink).apply {
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+            },
+        )
         // A long text scrolls, and the buttons stay on the screen.
-        box.addView(ScrollView(activity).apply { addView(content) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f).apply { topMargin = dp(12) })
-        box.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(20) })
+        box.addView(ScrollView(activity).apply { addView(content) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f).apply { topMargin = dp(10) })
+        box.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(22) })
         setContentView(box)
         window?.run {
             setGravity(Gravity.BOTTOM)
             setLayout(minOf(activity.resources.displayMetrics.widthPixels, dp(560)), WRAP_CONTENT)
-            setBackgroundDrawable(InsetDrawable(shape(R.color.surface, 28), dp(12)))
+            setBackgroundDrawable(InsetDrawable(shape(R.color.surface, 32), dp(10)))
             setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
     }
@@ -61,7 +69,63 @@ class Sheet(activity: Activity, title: String, caption: String = "") : Dialog(ac
         setTextColor(context.getColor(color))
     }
 
-    fun text(words: String): TextView = label(words, 16f, R.color.ink).apply { setLineSpacing(0f, 1.25f) }.also(content::addView)
+    /** The Herder, as on the icon of the app. */
+    private fun face(activity: Activity) = FrameLayout(activity).apply {
+        background = shape(R.color.ic_launcher_background, 17)
+        clipToOutline = true
+        // The edge of the drawing is for the launcher to cut away.
+        val size = FrameLayout.LayoutParams(dp(84), dp(84), Gravity.CENTER)
+        addView(ImageView(activity).apply { setImageResource(R.drawable.ic_launcher_foreground) }, size)
+    }
+
+    fun text(words: String): TextView = label(words, 15f, R.color.dim).apply {
+        setLineSpacing(0f, 1.2f)
+        gravity = Gravity.CENTER
+    }.also(content::addView)
+
+    /**
+     * What a tool wants to do. The first line is what matters most; the paragraphs after it stand in a box.
+     * A paragraph like "95588: words" has its sender above it.
+     */
+    fun details(words: String) {
+        val lead = words.substringBefore('\n').trim()
+        val rest = words.substringAfter('\n', "").trim()
+        val alone = rest.isEmpty() && lead.length > SHORT
+        if (!alone) {
+            val big = lead.length <= 8 && lead.firstOrNull()?.isDigit() == true
+            if (big || lead.length <= SHORT) {
+                content.addView(
+                    label(lead, if (big) 44f else 18f, R.color.ink).apply {
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        gravity = Gravity.CENTER
+                        includeFontPadding = false
+                        setPadding(0, dp(8), 0, dp(4))
+                    },
+                )
+            } else {
+                text(lead)
+            }
+        }
+        val rows = (if (alone) lead else rest).split(Regex("\n\\s*\n")).filter { it.isNotBlank() }
+        if (rows.isEmpty()) return
+        val box = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = shape(R.color.inset, 18)
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        }
+        rows.forEachIndexed { index, row ->
+            if (index > 0) box.addView(View(context).apply { setBackgroundColor(context.getColor(R.color.well)) }, LinearLayout.LayoutParams(MATCH_PARENT, 1))
+            val sender = Regex("(\\S{2,40}): (.+)", RegexOption.DOT_MATCHES_ALL).matchEntire(row.trim())
+            val lines = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(11), 0, dp(11))
+            }
+            if (sender != null) lines.addView(label(sender.groupValues[1], 12f, R.color.dim))
+            lines.addView(label(sender?.groupValues?.get(2) ?: row.trim(), 15f, R.color.ink).apply { setLineSpacing(0f, 1.2f) })
+            box.addView(lines)
+        }
+        content.addView(box, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(14) })
+    }
 
     /** A field with its name above it. */
     fun field(name: String, view: View) {
@@ -106,5 +170,10 @@ class Sheet(activity: Activity, title: String, caption: String = "") : Dialog(ac
     override fun show() {
         super.show()
         shownAt = SystemClock.uptimeMillis()
+    }
+
+    private companion object {
+        /** Longer ones are read as a sentence, not at a glance. */
+        const val SHORT = 24
     }
 }
