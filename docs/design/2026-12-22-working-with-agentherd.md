@@ -1,55 +1,49 @@
 # Working with AgentHerd
 
-- Status: Draft, for V2. Nothing is built.
-- Related: ADR [0003](../adr/0003-each-device-has-its-own-herder.md); AgentHerd's
-  [multi-device design](https://github.com/zszz3/AgentHerd/blob/main/docs/design/2026-12-18-one-herder-many-devices-design.md)
-  and its ADR 0130 (proposed, not on its `main` yet).
+- Status: Agreed with AgentHerd's maintainer on 2026-12-23. Pairing is being built
+  ([plan 008](../../plans/008-the-phone-joins-the-owners-devices.md)); the rest is not.
+- Related: ADR [0003](../adr/0003-each-device-has-its-own-herder.md),
+  [0012](../adr/0012-commands-go-to-the-home-of-a-task.md),
+  [0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md); AgentHerd's
+  [multi-device design](https://github.com/zszz3/AgentHerd/blob/main/docs/design/2026-12-18-one-herder-many-devices-design.md) and its ADRs
+  [0130](https://github.com/zszz3/AgentHerd/blob/main/docs/adr/0130-each-device-has-its-own-herder.md),
+  [0131](https://github.com/zszz3/AgentHerd/blob/main/docs/adr/0131-the-owner-chooses-the-sync-server.md) and
+  [0132](https://github.com/zszz3/AgentHerd/blob/main/docs/adr/0132-devices-pair-by-link-and-compared-digits.md).
 
 ## Principle
 
-**The Herders hand requests to each other. Neither calls the other device's tools.** The computer's
-guard list, rules and approvals decide about work on the computer. The phone's safety gate decides
-about actions on the phone.
+PokeBuddy is the official phone app of AgentHerd, and one more device of the owner's herd. It speaks
+AgentHerd's protocol and adds none of its own. AgentHerd's design is the source; this page says what
+the phone does with it.
+
+**A task has one home: the computer that runs it.** Other devices keep a copy to read and send
+commands. The home's guard list, rules and approvals decide about work there. The phone's safety gate
+decides about actions on the phone.
 
 ## From the phone to a computer
 
 1. The owner says "fix the 401 in shop-api".
 2. The phone's Herder picks the computer that has the project. With several, it asks.
-3. It sends a handover with the owner's own words, encrypted and signed.
+3. It sends that computer a start command with the owner's own words, encrypted and signed.
 4. The server passes it on, or keeps it while the computer is off. The owner is told it waits.
-5. The computer's Herder starts the task under its own rules.
-6. Progress, approvals and the result come back as shared records.
+5. The computer starts the task under its own rules. Its own Herder is not asked.
+6. Updates of the task come back: stage, latest report, open approvals.
 
-The other direction works the same: a computer asks the phone to set an alarm.
+The commands are start, prompt, stop, end and answer an approval. Each has an id and runs once. The
+home refuses one that no longer applies.
 
-## Shared records
+## Steps
 
-| Record | Content | Written by |
+| Step | The owner can | Needs in AgentHerd |
 | --- | --- | --- |
-| `device` | Name, protocol version, tool names | That device |
-| `project` | Projects on a computer | That computer |
-| `handover` | Request, from, to | The asking device |
-| `task` | Handover it answers, stage, result | The working device |
-| `approval` | The question | The working device |
-| `answer` | The owner's answer, signed | The answering device |
+| 1. Pairing | Join the herd; see which devices are online | Done: `packages/devices`, `packages/sync-server` |
+| 2. Tasks | Give work, follow it, answer approvals | Project ids (P1-b), shared tasks and commands (P1-c) |
+| 3. Results | Be told on the phone when a task ends or asks | Which device rings (P1-d) |
+| 4. Memory | Tell one Herder and have all know | Shared memory (P1-e) |
 
-Each has a globally unique id, the source device, a time and a protocol version. Records are only
-added. A record that arrives twice counts once. A device writes only its own records.
-
-An answer names the exact approval. The computer checks the signature, that the device is still
-paired and that the approval is still open; the first valid answer counts.
-
-## Changes in AgentHerd
-
-- `packages/protocol`: the record types and test samples that both repositories run.
-- An entrance for handovers, treated as a message from the owner's paired device.
-- Signature checks for answers, and which approvals a phone may answer.
-- A page to pair and remove devices.
-
-AgentHerd's rules ask for an approved feature issue before this work starts.
+New features in AgentHerd need an approved feature issue there.
 
 ## Open
 
-- Pairing, key exchange, key change after a device is removed, and the server (Q07).
 - How quickly an approval reaches a phone in the background without FCM (Q04, Q05).
-- Shared memory is not part of V2.
+- Whether a computer may ask the phone for a phone action. AgentHerd's commands do not cover it.

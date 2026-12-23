@@ -43,7 +43,7 @@ A tool that is off is not offered to the model, and the gate refuses it.
 ## Sources
 
 A source lists tools and runs them by name. V1 has two: phone tools (Kotlin) and memory (Node).
-Handover (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
+Commands to computers (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
 When the list grows too long for the prompt, the Herder gets search, show and call tools over the

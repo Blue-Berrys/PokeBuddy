@@ -3,7 +3,10 @@
 Applied ADRs: [0002](../adr/0002-a-separate-repository.md),
 [0003](../adr/0003-each-device-has-its-own-herder.md),
 [0006](../adr/0006-android-first-as-an-apk.md),
-[0009](../adr/0009-one-conversation-with-the-herder.md).
+[0009](../adr/0009-one-conversation-with-the-herder.md),
+[0012](../adr/0012-commands-go-to-the-home-of-a-task.md).
+
+PokeBuddy is the official phone app of AgentHerd.
 
 PokeBuddy is for developers who install an APK themselves and bring their own model key.
 It is useful with only a phone. With AgentHerd on a computer it also reaches the owner's code.
@@ -13,8 +16,8 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 | Version | What the owner can do |
 | --- | --- |
 | V1, alone | Set a model service and talk with the Herder in one conversation; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
-| V2, with AgentHerd | Pair a computer; hand it work; follow progress and results; answer its approvals. See the [design](../design/2026-12-22-working-with-agentherd.md) |
-| V3 | Shared memory, remote MCP servers, skills, screen actions, iOS |
+| V2, with AgentHerd | Join the owner's devices; give a computer work; follow progress and results; answer its approvals; share memory. See the [design](../design/2026-12-22-working-with-agentherd.md) |
+| V3 | Remote MCP servers, skills, screen actions, iOS |
 
 ## Pages in V1
 
