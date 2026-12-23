@@ -1,8 +1,10 @@
 package io.github.blueberrys.pokebuddy
 
 import android.content.Context
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.system.Os
 import android.util.Log
 import java.io.File
@@ -23,6 +25,9 @@ object NodeRuntime {
     private lateinit var gate: SafetyGate
     private lateinit var keys: KeyVault
 
+    /** The keys that prove to the owner's other devices who this phone is. */
+    private lateinit var secrets: SealedStore
+
     /** Who waits for the answer to an entry, by its id. */
     private val recording = ConcurrentHashMap<String, (ok: Boolean, text: String) -> Unit>()
 
@@ -36,6 +41,7 @@ object NodeRuntime {
         val tools = JSONArray(asset("runtime/tools.json").decodeToString())
         gate = SafetyGate(app, tools, MODULES)
         keys = KeyVault(app)
+        secrets = SealedStore(app, "secrets", "device-keys")
         val script = File(app.filesDir, "main.cjs").apply { writeBytes(asset("runtime/main.cjs")) }
         Os.setenv("HOME", app.filesDir.path, true)
         Os.setenv("TZ", TimeZone.getDefault().id, true)
@@ -82,6 +88,18 @@ object NodeRuntime {
                 reply(false, "The saved key cannot be read. Enter it again. ($error)")
             }
             "key.edit" -> keys.edit(message.getString("origin"), reply)
+            "secret.get" -> try {
+                reply(true, secrets.get("devices"))
+            } catch (error: Exception) {
+                reply(false, error.toString())
+            }
+            "secret.set" -> try {
+                secrets.set("devices", message.getString("value"))
+                reply(true, "")
+            } catch (error: Exception) {
+                reply(false, error.toString())
+            }
+            "device.name" -> reply(true, Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL)
             "update.install" -> Handler(Looper.getMainLooper()).post {
                 try {
                     AppInstaller.install(context)

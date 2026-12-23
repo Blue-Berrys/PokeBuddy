@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Chat } from "./chat.tsx";
 import "./main.css";
+import { DevicesPage } from "./devices.tsx";
 import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
 import { ModelService } from "./model.tsx";
 import { Memories } from "./memories.tsx";
@@ -12,7 +13,7 @@ import { Icon } from "./ui.tsx";
 
 const TRACKER = "#tracker/";
 /** Every page but the chat. */
-const PAGES = /^#(settings|model|tools|memories|trackers|tracker\/.*)$/;
+const PAGES = /^#(settings|model|tools|memories|devices|trackers|tracker\/.*)$/;
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -43,6 +44,8 @@ function App() {
         <Tools tools={state.tools} />
       ) : page === "#memories" ? (
         <Memories {...state.memories} />
+      ) : page === "#devices" ? (
+        <DevicesPage view={state.devices} opened={state.pairLink} />
       ) : page === "#trackers" ? (
         <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
       ) : page.startsWith(TRACKER) ? (

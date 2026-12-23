@@ -6,6 +6,7 @@ import { agentTools } from "./agent-tools.ts";
 import { promptMemories } from "./memory.ts";
 import { reviewMemories, reviewsOn } from "./memory-review.ts";
 import { MAX_MEMORY } from "./memory-rules.ts";
+import type { PhoneDevices } from "./devices.ts";
 import type { ConversationView, MessageView, PageCommand, PageEvent, Problem, ServiceAddress, ServiceView, ToolView } from "./page.ts";
 import { checkAddress, checkSettings, listModels, type ModelSettings, modelOf } from "./settings.ts";
 import { type ChatMessage, type Store, type StoredMessage, textOf } from "./store.ts";
@@ -34,6 +35,7 @@ export interface HerderOptions {
   /** Shows the app's page in the system settings. */
   openPermissions(): Promise<void>;
   trackers: Pick<Trackers, "command">;
+  devices: Pick<PhoneDevices, "command">;
   updates: Pick<Updater, "show" | "check" | "install">;
   /** Keeps the app alive while a turn runs. */
   setWorking(on: boolean): void;
@@ -153,6 +155,11 @@ export class Herder {
       case "memory.review":
         this.store.setMeta("memory.review", command.on ? "on" : "off");
         return this.postMemories();
+      case "devices":
+      case "device.join":
+      case "device.cancel":
+      case "device.leave":
+        return this.options.devices.command(command);
       case "update.check":
         return this.options.updates.check();
       case "update.install":

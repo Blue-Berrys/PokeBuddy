@@ -4,6 +4,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@agentherd/devices>@agentherd/core': '-'
+  '@agentherd/devices>@agentherd/sync-server': '-'
+
 importers:
 
   .:
@@ -54,23 +58,42 @@ importers:
 
   packages/runtime:
     dependencies:
+      '@agentherd/devices':
+        specifier: github:zszz3/AgentHerd#dda38c3eb0285671fa36e258fcefc7910f695732&path:/packages/devices
+        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/devices
       '@agentherd/herder-loop':
         specifier: github:zszz3/AgentHerd#ccab0e6361a7577dad04de7256e35664952531fa&path:/packages/herder-loop
-        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
+        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)
+      '@agentherd/sync-server':
+        specifier: github:zszz3/AgentHerd#dda38c3eb0285671fa36e258fcefc7910f695732&path:/packages/sync-server
+        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/sync-server
       '@earendil-works/pi-ai':
         specifier: 1.5.0
-        version: 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
+        version: 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)
       '@pokebuddy/tools':
         specifier: workspace:*
         version: link:../tools
+    devDependencies:
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
 
   packages/tools: {}
 
 packages:
 
+  '@agentherd/devices@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/devices':
+    resolution: {gitHosted: true, integrity: sha512-dy9SgdV0Pi3MDsrb92O4SzuUhtPF1afIIDMTuoWteKqZNjzlZfDtS3mGaHlx19qpXXkTvJ3qRqtudm6pBc6rJg==, path: /packages/devices, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732}
+    version: 0.0.0
+
   '@agentherd/herder-loop@https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop':
     resolution: {gitHosted: true, integrity: sha512-fu27/umzlVnlBhSpB53IQJ0k8Yk0K8/aqSXjO/bvL9s+AiLl002vVeNf9wefNtie3n+tvhLdozEDBlxASfG5RA==, path: /packages/herder-loop, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa}
     version: 0.0.0
+
+  '@agentherd/sync-server@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/sync-server':
+    resolution: {gitHosted: true, integrity: sha512-dy9SgdV0Pi3MDsrb92O4SzuUhtPF1afIIDMTuoWteKqZNjzlZfDtS3mGaHlx19qpXXkTvJ3qRqtudm6pBc6rJg==, path: /packages/sync-server, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732}
+    version: 0.0.0
+    hasBin: true
 
   '@anthropic-ai/sdk@0.129.0':
     resolution: {integrity: sha512-MH7LB20kNpGLUpPTe2OG5XvL/KhX8HUO9XyBaFjgFk6TLS4Xjt0VPIuMKywe7POKKPslX+QxSlVok9e+8kG5Nw==}
@@ -489,6 +512,9 @@ packages:
 
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
+
+  '@types/ws@8.18.2':
+    resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
 
   '@typescript/typescript-aix-ppc64@7.1.2':
     resolution: {integrity: sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg==}
@@ -1293,6 +1319,10 @@ packages:
   undici-types@7.24.6:
     resolution: {integrity: sha512-WRNW+sJgj5OBN4/0JpHFqtqzhpbnV0GuB+OozA9gCL7a993SmU+1JBZCzLNxYsbMfIeDL+lTsphD5jN5N+n0zg==}
 
+  undici@7.30.1:
+    resolution: {integrity: sha512-03KrMbjIFDWQR5RNPrSw3bd1r12JpyFQl9/yxjUbJtqkjmllqC5lFjZh6ujeuJCKr8EOQvRW872Oy/az+nLYxg==}
+    engines: {node: '>=20.18.1'}
+
   unified@11.0.5:
     resolution: {integrity: sha512-xKvGhPWw3k84Qjh8bI3ZeJjqnyadK+GEFtazSfZv/rKeTkTjOJho6mFqh2SM96iIcZokxiOpg78GazTSg8+KHA==}
 
@@ -1341,6 +1371,18 @@ packages:
     resolution: {integrity: sha512-YVGIj2kamLSTxw6NsZjoBxfSwsn0ycdesmc4p+Q21c5zPuZ1pl+NfxVdxPtdHvmNVOQ6XSYG4AUtyt/Fi7D16Q==}
     engines: {node: '>=10'}
 
+  ws@8.22.1:
+    resolution: {integrity: sha512-oyL6OPYme/CmiFvNuGzeoxCJ4nOrZE2O1FwM9MWM1AsGri6nLXB2pg+lNA8aLeXMSav0J6eIVS1j6vUPzUtK9g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   ws@8.23.4:
     resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
@@ -1377,9 +1419,13 @@ packages:
 
 snapshots:
 
-  '@agentherd/herder-loop@https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)':
+  '@agentherd/devices@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/devices':
     dependencies:
-      '@earendil-works/pi-ai': 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
+      undici: 7.30.1
+
+  '@agentherd/herder-loop@https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)':
+    dependencies:
+      '@earendil-works/pi-ai': 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)
       '@earendil-works/pi-schema': 1.5.0
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -1393,6 +1439,13 @@ snapshots:
       - utf-8-validate
       - ws
       - zod
+
+  '@agentherd/sync-server@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/sync-server':
+    dependencies:
+      ws: 8.22.1
+    transitivePeerDependencies:
+      - bufferutil
+      - utf-8-validate
 
   '@anthropic-ai/sdk@0.129.0':
     dependencies:
@@ -1616,7 +1669,7 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  '@earendil-works/pi-ai@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)':
+  '@earendil-works/pi-ai@1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)':
     dependencies:
       '@anthropic-ai/sdk': 0.129.0
       '@aws-sdk/client-bedrock-runtime': 3.1127.0
@@ -1626,7 +1679,7 @@ snapshots:
       '@smithy/node-http-handler': 4.12.1
       http-proxy-agent: 9.1.0
       https-proxy-agent: 9.1.0
-      openai: 7.19.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4)
+      openai: 7.19.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)
       partial-json: 0.1.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -1914,6 +1967,10 @@ snapshots:
   '@types/unist@2.0.11': {}
 
   '@types/unist@3.0.3': {}
+
+  '@types/ws@8.18.2':
+    dependencies:
+      '@types/node': 24.19.5
 
   '@typescript/typescript-aix-ppc64@7.1.2':
     optional: true
@@ -2692,10 +2749,11 @@ snapshots:
       is-docker: 2.2.1
       is-wsl: 2.2.0
 
-  openai@7.19.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(ws@8.23.4):
+  openai@7.19.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4):
     optionalDependencies:
       '@aws-sdk/credential-provider-node': 3.973.2
       '@smithy/signature-v4': 5.7.6
+      undici: 7.30.1
       ws: 8.23.4
 
   p-retry@4.6.2:
@@ -2929,6 +2987,8 @@ snapshots:
 
   undici-types@7.24.6: {}
 
+  undici@7.30.1: {}
+
   unified@11.0.5:
     dependencies:
       '@types/unist': 3.0.3
@@ -2989,6 +3049,8 @@ snapshots:
       ansi-styles: 4.3.0
       string-width: 4.2.3
       strip-ansi: 6.0.1
+
+  ws@8.22.1: {}
 
   ws@8.23.4: {}
 

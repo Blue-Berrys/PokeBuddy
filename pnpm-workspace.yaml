@@ -5,3 +5,7 @@ allowBuilds:
   esbuild: true
   "@google/genai": false
   protobufjs: false
+# pnpm refuses Git packages that bring Git packages, so the runtime names sync-server itself (ADR 0013).
+overrides:
+  "@agentherd/devices>@agentherd/core": "-"
+  "@agentherd/devices>@agentherd/sync-server": "-"

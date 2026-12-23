@@ -6,6 +6,7 @@ import { validateToolArguments } from "@earendil-works/pi-ai";
 import { streamSimple as anthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
 import { streamSimple as openai } from "@earendil-works/pi-ai/api/openai-completions";
 import { type ToolCall, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
+import { PhoneDevices } from "./devices.ts";
 import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
 import { MemorySource } from "./memory.ts";
@@ -63,6 +64,18 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
     showWidgets: (items) => host.post({ type: "widgets", trackers: items }),
     pin: (tracker) => host.post({ type: "widget.pin", tracker }),
   });
+  const devices = new PhoneDevices({
+    store,
+    about: { name: await request({ type: "device.name" }), system: "Android", version: APP_VERSION },
+    keys: await request({ type: "secret.get" }).then((keys) => keys || undefined, () => undefined),
+    saveKeys: (keys = "") =>
+      void request({ type: "secret.set", value: keys }).catch((error: Error) =>
+        post({ type: "problem", problem: "unexpected", detail: error.message }),
+      ),
+    post,
+  });
+  // The chat works without the other devices.
+  devices.start().catch((error: Error) => post({ type: "problem", problem: "unexpected", detail: error.message }));
   // The app may have ended before the widgets got the last change.
   trackers.changed();
   const herder = new Herder({
@@ -84,6 +97,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
       ((model.api === "anthropic-messages" ? anthropic : openai) as StreamFn)(model, context, options)) as StreamFn,
     post,
     trackers,
+    devices,
     getKey: (origin) => request({ type: "key.get", origin }),
     editKey: async (origin) => void (await request({ type: "key.edit", origin })),
     toolViews: async () => {

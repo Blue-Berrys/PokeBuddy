@@ -14,8 +14,18 @@ export type TrackerCommand =
   | { name: "entry.save"; trackerId: string; id: string | null; at: number; values: EntryValues }
   | { name: "entry.delete"; id: string };
 
+/** Handled by PhoneDevices. */
+export type DeviceCommand =
+  | { name: "devices" }
+  /** With the link a paired computer made. */
+  | { name: "device.join"; link: string }
+  /** Ends a pairing, or puts a failed one away. */
+  | { name: "device.cancel" }
+  | { name: "device.leave" };
+
 export type PageCommand =
   | TrackerCommand
+  | DeviceCommand
   | { name: "load" }
   | { name: "send"; text: string }
   | { name: "stop" }
@@ -129,6 +139,26 @@ export interface TrackerView extends TrackerShape {
   latest: EntryView | null;
 }
 
+/** A part of the view of AgentHerd's packages/devices. */
+export interface DevicesView {
+  /** "off": not paired. */
+  state: "off" | "connecting" | "online" | "offline";
+  /** A code; the page has the words. */
+  problem?: string;
+  /** Host name of the sync server. */
+  server?: string;
+  self: { name: string };
+  /** `seen`: when it was last connected, in ms; 0 when never. */
+  devices: { id: string; name: string; system: string; online: boolean; seen: number }[];
+  pairing?: {
+    step: "link" | "compare" | "joining" | "failed";
+    digits?: string;
+    /** The computer's name. */
+    name?: string;
+    problem?: string;
+  };
+}
+
 export interface UpdateView {
   /** The version of this app. */
   version: string;
@@ -139,7 +169,7 @@ export interface UpdateView {
   error: string;
 }
 
-export type Problem = "busy" | "no-settings" | "bad-url" | "insecure-url" | "no-model" | "unexpected";
+export type Problem = "busy" | "no-settings" | "bad-url" | "insecure-url" | "no-model" | "bad-link" | "unexpected";
 
 export type PageEvent =
   | { type: "settings"; settings: SettingsView }
@@ -152,5 +182,6 @@ export type PageEvent =
   | { type: "trackers"; items: TrackerView[] }
   /** Newest first; `more` when older ones are not sent. */
   | { type: "entries"; trackerId: string; entries: EntryView[]; more: boolean }
+  | { type: "devices"; devices: DevicesView }
   | { type: "update"; update: UpdateView }
   | { type: "problem"; problem: Problem; detail: string };

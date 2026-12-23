@@ -68,6 +68,17 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
             <span>清空对话</span>
           </button>
         </div>
+        <h2>AgentHerd</h2>
+        <div className="group">
+          <a className="line" href="#devices">
+            <Tile name="device" />
+            <span>
+              设备
+              <small>和电脑上的 AgentHerd 连在一起</small>
+            </span>
+            <Icon name="next" />
+          </a>
+        </div>
         {clearing && (
           <DeleteSheet
             title="清空对话？"

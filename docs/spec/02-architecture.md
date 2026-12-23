@@ -3,7 +3,8 @@
 Applied ADRs: [0003](../adr/0003-each-device-has-its-own-herder.md),
 [0004](../adr/0004-node-in-the-app-with-capacitor.md),
 [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
-[0008](../adr/0008-widgets-draw-from-a-copy.md).
+[0008](../adr/0008-widgets-draw-from-a-copy.md),
+[0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md).
 
 ```
 React UI (Capacitor web view)
@@ -37,10 +38,18 @@ Dependencies point down. The UI and the Herder never call a capability module di
 | Conversations, memories, trackers, action records | SQLite in the app's private folder |
 | What the widgets show: each tracker with its newest entry | A copy in Kotlin's private preferences |
 | The owner's choice for each tool | Kotlin's private preferences, so Node and the page cannot change it alone |
-| Model keys | Encrypted with a key from Android Keystore; never in SQLite |
+| The paired devices, the sync server's address, messages on their way | SQLite |
+| Model keys, and the keys of this device and the herd | Encrypted with keys from Android Keystore; never in SQLite |
 
 Every conversation, message, action and memory has a globally unique id, a time and the `deviceId`
-made at first start. This is all V1 prepares for sync; no sync code is written before V2.
+made at first start.
+
+## Other devices (V2)
+
+The runtime joins the owner's herd with AgentHerd's `packages/devices`. While the app runs it stays
+connected to the sync server and tries again after a break. Nothing keeps it connected in the
+background yet (Q05). So far the devices only tell each other their name, system, version and
+whether they are online.
 
 ## Interruptions
 

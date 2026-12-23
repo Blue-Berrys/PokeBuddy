@@ -42,8 +42,12 @@ class RuntimePlugin : Plugin() {
 
     override fun handleOnNewIntent(intent: Intent) = open(intent)
 
-    /** A widget was tapped. The event waits until the page listens. */
+    /** A widget was tapped, or a link to pair was opened. The event waits until the page listens. */
     private fun open(intent: Intent) {
+        if (intent.action == Intent.ACTION_VIEW) {
+            notifyListeners("pair", JSObject().put("link", intent.dataString ?: ""), true)
+            return
+        }
         val tracker = intent.getStringExtra(TrackerWidget.TRACKER) ?: return
         notifyListeners("tracker", JSObject().put("id", tracker), true)
     }
