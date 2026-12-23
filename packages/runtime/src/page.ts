@@ -33,6 +33,9 @@ export type PageCommand =
   | { name: "memories" }
   | { name: "memory.save"; id: string; text: string }
   | { name: "memory.delete"; id: string }
+  /** Takes back the newest change. */
+  | { name: "memory.undo" }
+  | { name: "memory.review"; on: boolean }
   | { name: "update.check" }
   | { name: "update.install" };
 
@@ -85,9 +88,15 @@ export interface ToolView {
   permission: "none" | "granted" | "missing";
 }
 
+/** The names are AgentHerd's (ADR 0010). */
+export type MemoryKind = "profile" | "owner" | "decision" | "person";
+
 export interface MemoryView {
   id: string;
+  kind: MemoryKind;
   text: string;
+  /** What the owner said; "" for memories from before quotes were kept. */
+  evidence: string;
   updatedAt: number;
 }
 
@@ -138,7 +147,8 @@ export type PageEvent =
   | { type: "conversation"; conversation: ConversationView | null }
   | { type: "delta"; conversationId: string; text: string }
   | { type: "tools"; tools: ToolView[] }
-  | { type: "memories"; items: MemoryView[] }
+  /** `reviews`: whether the conversation is read again for memories. */
+  | { type: "memories"; items: MemoryView[]; canUndo: boolean; reviews: boolean }
   | { type: "trackers"; items: TrackerView[] }
   /** Newest first; `more` when older ones are not sent. */
   | { type: "entries"; trackerId: string; entries: EntryView[]; more: boolean }

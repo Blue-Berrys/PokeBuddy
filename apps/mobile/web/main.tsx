@@ -42,7 +42,7 @@ function App() {
       ) : page === "#tools" ? (
         <Tools tools={state.tools} />
       ) : page === "#memories" ? (
-        <Memories items={state.memories} />
+        <Memories {...state.memories} />
       ) : page === "#trackers" ? (
         <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
       ) : page.startsWith(TRACKER) ? (

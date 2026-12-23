@@ -10,7 +10,7 @@ const CALLS = {
   clip: ["clipboard_write", { text: "copied by the Herder" }],
   notify: ["notify_show", { title: "Tea is ready", text: "From the Herder" }],
   mapnav: ["map_navigate", { destination: "Main Station" }],
-  remember: ["memory_write", { text: "The owner likes tea" }],
+  remember: ["memory_write", { kind: "owner", text: "The owner likes tea", evidence: "remember" }],
   recall: ["memory_search", { query: "tea" }],
   forget: ["memory_remove", {}],
   trnew: ["tracker_create", { name: "体重", fields: [{ name: "体重", type: "number", unit: "kg" }, { name: "备注", type: "text" }], view: "line" }],
@@ -34,7 +34,9 @@ createServer(async (request, response) => {
   const result = (m) => (m.role === "tool" ? m : Array.isArray(m.content) && m.content.find((part) => part.type === "tool_result"));
   const answered = result(messages.at(-1));
   const last = answered ? { role: "tool", content: Array.isArray(answered.content) ? answered.content.map((part) => part.text).join("") : answered.content } : messages.at(-1);
-  const words = JSON.stringify(messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "");
+  // A review of the memory finds one fact, when the owner said "I live in Berlin".
+  const review = body.includes("You keep the long-term memory of the Herder");
+  const words = review ? "review" : JSON.stringify(messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "");
   const has = (word) => words.includes(word);
   const log = (what) => console.log(new Date().toISOString(), words, `after ${last.role}:`, what);
   let open = true;
@@ -81,7 +83,9 @@ createServer(async (request, response) => {
     send({}, "tool_calls");
     return end();
   }
-  const answer = last.role === "tool" ? `The tool said **${last.content}**`.split(/(?<= )/) : undefined;
+  const evidence = "I live in Berlin";
+  const changes = body.includes(evidence) ? [{ action: "add", kind: "profile", text: "The owner lives in Berlin", evidence }] : [];
+  const answer = review ? [JSON.stringify({ changes })] : last.role === "tool" ? `The tool said **${last.content}**`.split(/(?<= )/) : undefined;
   const [count, pause] = answer ? [answer.length, 50] : has("minutes") ? [32, 60_000] : has("slow") ? [20, 1_000] : [8, 200];
   const breaks = has("dead") || (has("break") && !broken.has(words));
   broken.add(words);

@@ -71,11 +71,31 @@ catalog, as in AgentHerd ADR 0110. V1 lists its few tools directly.
 | `map.navigate` | write | Opens another app; needs the app on screen, and learns no position |
 | `memory.search`, `memory.write`, `memory.remove` | read, write, write | A source without Kotlin |
 
-The newest memories, up to 4000 characters, are in every prompt as data. The rest is found with
-`memory.search`, which matches words. The owner reads, edits and deletes memories in Settings.
+Memory has its own section below.
 
 **Acceptance:** a new phone tool needs one declaration and one Kotlin module, with no change to the
 Herder, the pipeline or the chat UI.
+
+## Memory
+
+Applied ADR: [0010](../adr/0010-memory-follows-agentherds-rules.md).
+
+| Kind | Holds |
+| --- | --- |
+| `profile` | Who the owner is and how to call them |
+| `owner` | Preferences, habits and facts of their life |
+| `decision` | What they settled for good; only written in a turn |
+| `person` | People they know |
+
+- `memory.write` needs the owner's words as `evidence`. Code refuses a quote the owner did not type, a
+  question, an "if", and text that looks like a password, key or code.
+- The newest memories, up to 4000 characters, are in every prompt as data. The rest is found with
+  `memory.search`, which compares pairs of characters for Chinese and words for the rest.
+- After a turn, when 10 messages of the owner or 6000 characters are unread, one more request reads them, at
+  most 24,000 characters, and proposes up to 10 changes. A failed review changes nothing and shows nothing.
+  The next turn tries again. Messages that hold a secret are left out.
+- In Settings the owner reads, edits and deletes memories, takes back the last 20 changes one by one, and
+  turns reviews off. A deleted memory cannot be brought back.
 
 ## Trackers
 
