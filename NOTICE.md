@@ -1,7 +1,8 @@
 # Notices
 
 The figure in the app icon and in `apps/mobile/web/ui.tsx` is the lead pet of the
-[AgentHerd](https://github.com/zszz3/AgentHerd) mark, used under its license:
+[AgentHerd](https://github.com/zszz3/AgentHerd) mark, and the page parsers in
+`packages/runtime/src/web-page.ts` are adapted from its code. Both are used under its license:
 
 ```text
 MIT License

@@ -14,6 +14,7 @@ import type { PageEvent } from "./page.ts";
 import { Store } from "./store.ts";
 import { Trackers } from "./trackers.ts";
 import { Updater } from "./updater.ts";
+import { WebSource } from "./web.ts";
 
 // Set by apps/mobile/scripts/build.mjs.
 declare const APP_VERSION: string;
@@ -84,6 +85,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
         [
           new PhoneSource(host, states.declarations(true)),
           new MemorySource(store, inNode("memory"), ask),
+          new WebSource(store, inNode("web"), ask),
           trackers,
         ],
         "android",

@@ -30,8 +30,12 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - Pictures in answers are not loaded: their address could carry the owner's words away.
 - Model keys are entered in the app, encrypted with Android Keystore, and handed to the runtime in
   memory only. They are not in backups, logs, prompts or the database.
-- Conversations go to the model service the owner chose, and nowhere else. A memory review sends a part of
-  the conversation there once more, without messages that look like they hold a secret.
+- Web tools send no cookies and reach public addresses only, checked on the address in use and after every
+  redirect. Only links from a search or from the owner are read, so a page cannot make the Herder open a link
+  that carries the owner's words.
+- Conversations go to the model service the owner chose. Only the words of a web search go elsewhere: to Bing
+  and 360, or to DuckDuckGo. A memory review sends a part of the conversation to the model service once more,
+  without messages that look like they hold a secret.
 - Text that looks like a password, key or code is not kept as a memory. The check knows common forms, not all.
 - A widget shows the newest entry to anyone who sees the home screen. The page says so next to the button.
 - Logs hold tool names and results codes, not message text or tool input.

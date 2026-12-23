@@ -2,7 +2,7 @@
   "name": "calendar.create",
   "version": 1,
   "title": "新建日程",
-  "description": "Add an event to the phone's calendar.",
+  "description": "Add an event to the phone's calendar. Only when the owner asked for a calendar event or agreed to your offer, not because they asked for a plan.",
   "input": {
     "type": "object",
     "properties": {

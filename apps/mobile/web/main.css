@@ -37,7 +37,7 @@ button:disabled { opacity: 0.4; }
 .tile { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-style: normal; font-weight: 600; color: var(--hue, var(--dim)); background: color-mix(in srgb, var(--hue, var(--dim)) 14%, transparent); }
 .tile .icon { width: 20px; height: 20px; }
 .tile[data-icon="alarm"], .tile[data-icon="key"] { --hue: light-dark(#a8640c, #f0bd74); }
-.tile[data-icon="calendar"], .tile[data-icon="model"], .tile[data-icon="device"] { --hue: light-dark(#2f62b5, #94b9f5); }
+.tile[data-icon="calendar"], .tile[data-icon="web"], .tile[data-icon="model"], .tile[data-icon="device"] { --hue: light-dark(#2f62b5, #94b9f5); }
 .tile[data-icon="memory"], .tile[data-icon="clipboard"] { --hue: light-dark(#7350ab, #c6aef0); }
 .tile[data-icon="map"], .tile[data-icon="tracker"] { --hue: light-dark(#1f7a57, #86d3ae); }
 .tile[data-icon="notify"], .tile[data-icon="trash"] { --hue: light-dark(#b3403f, #f5a29b); }
