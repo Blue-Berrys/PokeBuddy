@@ -61,6 +61,17 @@ catalog, as in AgentHerd ADR 0110. V1 lists its few tools directly.
    the owner agreed to; the run names only the call's id, and works once.
 6. **Record** the end: done, failed or unsure. The Herder gets the same answer.
 
+## When the Herder acts
+
+- The Herder changes something on the phone only when the owner asked for that very thing, or agreed
+  to an offer. "Plan a trip" is not a request for calendar events.
+- For a plan, a list or advice it answers in full first. Then it may make one short offer, such as
+  adding the plan to the calendar, and waits.
+- After a refusal it does not try the tool again unless the owner asks.
+
+These are instructions to the model, not a safety rule. The confirmation card still guards every call
+that is set to ask.
+
 ## First tools
 
 | Tool | Effect | What it proves |
