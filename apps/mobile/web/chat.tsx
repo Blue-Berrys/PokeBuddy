@@ -1,7 +1,8 @@
-import type { ConversationView, MessageView, SettingsView, ToolView } from "@pokebuddy/runtime/page";
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import type { ConversationView, MessageView, SettingsView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
+import { Fragment, memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { TrackerCard } from "./cards.tsx";
 import { send } from "./runtime.ts";
 import { Figure, Icon, type IconName, Tile, toolIcon } from "./ui.tsx";
 
@@ -41,7 +42,8 @@ function Message({ message, tools }: { message: MessageView; tools: ToolView[] }
   return (
     <details className={`tool ${message.state}`}>
       <summary>
-        <Tile name={toolIcon(message.tool)} />
+        {/* What went well is a quiet line. */}
+        {message.state !== "done" && <Tile name={toolIcon(message.tool)} />}
         <span>{tools.find((tool) => tool.name === message.tool)?.title ?? message.tool}</span>
         <small>{STATES[message.state] ?? message.state}</small>
         {MARKS[message.state] === undefined ? <i className="spinner" /> : <Icon name={MARKS[message.state] as IconName} />}
@@ -49,6 +51,26 @@ function Message({ message, tools }: { message: MessageView; tools: ToolView[] }
       <p>{message.text}</p>
     </details>
   );
+}
+
+/** The messages that show something. Within one turn the same thing is shown once, at its last tool. */
+function viewsIn(messages: MessageView[]): Set<string> {
+  const shown = new Map<string, string>();
+  let turn = 0;
+  for (const message of messages) {
+    if (message.kind === "owner") turn += 1;
+    if (message.kind === "tool" && message.shows !== undefined) shown.set(`${turn}/${message.shows.kind}/${message.shows.id}`, message.id);
+  }
+  return new Set(shown.values());
+}
+
+/** The piece of the app that a tool put into the chat. A new kind is one more case here. */
+function viewOf(message: MessageView, trackers: TrackerView[]): ReactNode {
+  if (message.kind !== "tool" || message.state !== "done" || message.shows?.kind !== "tracker") return null;
+  const { id } = message.shows;
+  const tracker = trackers.find((candidate) => candidate.id === id);
+  // The owner may have deleted it.
+  return tracker === undefined ? null : <TrackerCard tracker={tracker} />;
 }
 
 const Thinking = ({ text }: { text: string }) => (
@@ -79,19 +101,22 @@ interface ChatProps {
   settings: SettingsView;
   conversation: ConversationView | null;
   tools: ToolView[];
+  trackers: TrackerView[];
 }
 
-export function Chat({ settings, conversation, tools }: ChatProps) {
+export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const atEnd = useRef(true);
   const [away, setAway] = useState(false);
   const running = conversation?.turn === "running";
+  const views = viewsIn(conversation?.messages ?? []);
 
   useLayoutEffect(() => {
     const element = list.current;
-    if (element !== null && atEnd.current) element.scrollTop = element.scrollHeight;
+    // An answer that still arrives must not move a form the owner is filling in.
+    if (element !== null && atEnd.current && element.querySelector(".form") === null) element.scrollTop = element.scrollHeight;
   });
 
   const submit = () => {
@@ -104,12 +129,9 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
   return (
     <>
       <header>
-        <a className="capsule" href="#model">
-          <Figure />
-          <span>
-            <b>主管</b>
-            <small>{settings.model === "" ? "还没有模型" : settings.model}</small>
-          </span>
+        <a className="who" href="#model">
+          <b>主管</b>
+          <small>{settings.model === "" ? "还没有模型" : settings.model}</small>
         </a>
         <a className="round" href="#trackers" aria-label="组件">
           <Icon name="tracker" />
@@ -161,7 +183,12 @@ export function Chat({ settings, conversation, tools }: ChatProps) {
             )}
           </div>
         )}
-        {conversation?.messages.map((message) => <Message key={message.id} message={message} tools={tools} />)}
+        {conversation?.messages.map((message) => {
+          const view = viewOf(message, trackers);
+          // The view says more than "done".
+          if (view === null) return <Message key={message.id} message={message} tools={tools} />;
+          return views.has(message.id) && <Fragment key={message.id}>{view}</Fragment>;
+        })}
         {conversation !== null && conversation.partial !== "" && <Answer text={conversation.partial} />}
         {conversation !== null && <Status conversation={conversation} />}
       </main>

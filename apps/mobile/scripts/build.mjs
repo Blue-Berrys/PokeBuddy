@@ -18,6 +18,7 @@ await build({
   bundle: true,
   format: "esm",
   jsx: "automatic",
+  loader: { ".woff2": "file" },
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
   target: "es2022",
@@ -42,7 +43,7 @@ await build({
   logLevel: "warning",
 });
 
-const tools = ["phone", "web", "memory", "tracker"].flatMap((name) => {
+const tools = ["phone", "web", "memory", "tracker", "ui"].flatMap((name) => {
   const folder = join(packages, "tools", name);
   return readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")));
 });

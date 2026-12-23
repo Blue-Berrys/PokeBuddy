@@ -207,6 +207,23 @@ test("a memory is in the next prompt until the owner agrees to forget it", async
   assert.doesNotMatch(after.prompts[0] ?? "", /likes tea/);
 });
 
+test("a page that starts gets the trackers, because the chat may show one", async (t) => {
+  const { herder, events } = setup(phone(t)(), []);
+  await herder.command({ name: "load" });
+  assert.deepEqual(events.filter(({ type }) => type === "trackers" || type === "conversation").map(({ type }) => type), ["trackers", "conversation"]);
+});
+
+test("a tracker a widget opened stays open while the page starts", async (t) => {
+  const store = phone(t)();
+  const id = store.addTracker({ name: "体重", fields: [{ name: "体重", type: "number" }], view: "line" });
+  const { herder, events } = setup(store, []);
+  await herder.command({ name: "tracker.open", id });
+  await herder.command({ name: "load" });
+  await herder.command({ name: "entry.save", trackerId: id, id: null, at: 1_000, values: { 体重: 73 } });
+  const last = events.findLast((event) => event.type === "entries");
+  assert(last?.type === "entries" && last.entries.length === 1);
+});
+
 test("the prompt describes trackers but holds none of their entries", async (t) => {
   const store = phone(t)();
   const id = store.addTracker({ name: "体重", fields: [{ name: "体重", type: "number", unit: "kg" }], view: "line" });

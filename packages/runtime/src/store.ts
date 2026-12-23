@@ -285,6 +285,10 @@ export class Store {
     return id;
   }
 
+  updateTracker(id: string, shape: TrackerShape): void {
+    this.db.prepare("UPDATE trackers SET shape = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(shape), Date.now(), id);
+  }
+
   setReadable(id: string, on: boolean): void {
     this.db.prepare("UPDATE trackers SET readable = ?, updated_at = ? WHERE id = ?").run(on ? 1 : 0, Date.now(), id);
   }

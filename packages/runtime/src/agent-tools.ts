@@ -15,10 +15,11 @@ export function agentTools(
     description: declaration.description,
     parameters: declaration.input,
     execute: async (toolCallId: string, input: unknown) => {
-      const { state, text } = await runTool({ ...options, log: logFor(toolCallId) }, declaration.name, input);
+      const { state, text, shows } = await runTool({ ...options, log: logFor(toolCallId) }, declaration.name, input);
       return {
         content: [{ type: "text" as const, text: `${state}: ${text}` }],
-        details: { state },
+        // Saved with the message, but not sent to the model.
+        details: { state, ...(shows === undefined ? {} : { shows }) },
         isError: state !== "done",
       };
     },

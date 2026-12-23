@@ -17,3 +17,6 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0011](0011-the-herder-looks-things-up-on-the-web.md) | The Herder looks things up on the web | Accepted |
 | [0012](0012-commands-go-to-the-home-of-a-task.md) | Work for a computer is a command to the task's home | Accepted |
 | [0013](0013-the-phone-pairs-with-agentherds-own-code.md) | The phone pairs with AgentHerd's own code | Accepted |
+| [0014](0014-the-herder-shows-pieces-of-the-app.md) | The Herder shows pieces of the app, and the app draws them | Proposed |
+| [0015](0015-a-tracker-can-change-and-calculate.md) | A tracker can change, and can calculate a field | Proposed |
+| [0016](0016-trackers-are-drawn-from-templates.md) | Trackers are drawn from templates | Proposed |

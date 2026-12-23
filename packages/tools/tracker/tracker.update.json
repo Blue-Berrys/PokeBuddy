@@ -1,0 +1,118 @@
+{
+  "name": "tracker.update",
+  "version": 1,
+  "title": "修改组件",
+  "description": "Change a tracker that exists: its name, its view, or its fields. Its entries stay. Use this instead of making a second tracker. A calculated field, such as BMI from the weight, is filled in for old entries too.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "tracker": {
+        "type": "string",
+        "description": "The id of the tracker"
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 40,
+        "description": "The new name, in the owner's language"
+      },
+      "view": {
+        "type": "string",
+        "enum": [
+          "line",
+          "goal",
+          "streak",
+          "list"
+        ],
+        "description": "How the app draws it. line: a number that goes up and down, such as weight. goal: amounts that add up over a day, such as water; needs goal. streak: done or not on each day, such as exercise; needs a check field. list: words and everything else"
+      },
+      "goal": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "Only for the view goal: the amount for one day. Take a usual one when the owner gave none; they see it before they agree"
+      },
+      "quick": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "description": "Only for the view goal: usual amounts the owner records with one tap, such as 200, 300 and 500"
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "indigo",
+          "blue",
+          "teal",
+          "green",
+          "orange",
+          "pink"
+        ],
+        "description": "Leave it out unless the owner asks for a color"
+      },
+      "add": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "description": "New fields. A calculated field with the name of an old calculated one replaces it",
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "In the owner's language"
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "number",
+                "text",
+                "check",
+                "date"
+              ]
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 12,
+              "description": "Only for numbers"
+            },
+            "formula": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Only for a number the app calculates, so the owner does not type it. Numbers, {names of number fields}, + - * / and ( ). BMI for a height of 1.77 m: {体重} / (1.77 * 1.77)"
+            }
+          },
+          "required": [
+            "name",
+            "type"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "remove": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "description": "Names of calculated fields to take away. Other fields hold what the owner recorded and cannot be removed",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "tracker"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "ask",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

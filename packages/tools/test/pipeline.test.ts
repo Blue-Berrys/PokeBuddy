@@ -55,6 +55,14 @@ test("bad input, an unknown tool and another platform never reach the source", a
   assert.deepEqual([...here.steps, ...ios.steps], []);
 });
 
+test("only a finished action shows something", async () => {
+  const shows = { kind: "tracker", id: "1" };
+  const done = setup({ ok: true }, async () => ({ ok: true, text: "ok", shows }));
+  assert.deepEqual(await runTool(done.options, "test.write", {}), { state: "done", text: "ok", shows });
+  const failed = setup({ ok: true }, async () => ({ ok: false, text: "no", shows }));
+  assert.deepEqual(await runTool(failed.options, "test.write", {}), { state: "failed", text: "no" });
+});
+
 test("a run that throws is unsure, a reported failure is failed", async () => {
   const lost = setup({ ok: true }, async () => { throw new Error("lost"); });
   assert.equal((await runTool(lost.options, "test.write", {})).state, "unsure");

@@ -64,8 +64,8 @@ class TrackerActivity : Activity() {
             val margin = (24 * resources.displayMetrics.density).toInt()
             setPadding(margin, margin / 3, margin, 0)
         }
-        val inputs = (0 until fields.length()).map { index ->
-            val field = fields.getJSONObject(index)
+        // Node fills in the calculated ones.
+        val inputs = (0 until fields.length()).map(fields::getJSONObject).filter { !it.has("formula") }.map { field ->
             val name = field.getString("name")
             val label = if (field.has("unit")) "$name（${field.getString("unit")}）" else name
             val (view, read) = input(field.getString("type"))
