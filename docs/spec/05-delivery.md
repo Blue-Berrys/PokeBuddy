@@ -13,6 +13,7 @@
 | E2E-RESUME | The app is killed during a turn; after a restart the turn can continue and no write runs twice | V1 |
 | E2E-TRACKER | One sentence makes a tracker after a card; the owner records by hand; the Herder answers from the entries, and is refused when reading is off | V1 |
 | E2E-WIDGET | A widget shows the newest entry; the owner records from it while the app is not running; it survives a restart of the phone | V1 |
+| E2E-MEMORY | After some talk, a fact the Herder did not write down is in the memories with the owner's words; the owner takes it back | V1 |
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
 | E2E-NEW-TOOL | A test tool is added by a declaration and a module only | V1 |
 

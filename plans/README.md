@@ -13,5 +13,6 @@ States: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <reason>`, `REJECTED: <reason>`
 | [004](004-a-signed-apk-updates-itself.md) | A signed APK is ready to publish and updates itself | V1 | M | 003 | DONE (emulator only; real phone pending) |
 | [005](005-the-herder-makes-trackers.md) | The Herder makes a tracker, and the owner records with it | V1 | L | 004 | DONE (emulator only; real phone pending) |
 | [006](006-a-tracker-on-the-home-screen.md) | A tracker is on the home screen, and one tap records | V1 | M | 005 | DONE (emulator only; real phone pending) |
+| [007](007-the-herder-keeps-what-the-owner-said.md) | The Herder keeps what the owner said, with proof and undo | V1 | L | 003 | DONE (emulator only; real phone pending) |
 
 Next: the first public release. What it still needs is in [05](../docs/spec/05-delivery.md).

@@ -2,10 +2,17 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
-import type { EntryValues, EntryView, MemoryView, TrackerShape, TurnState } from "./page.ts";
+import type { EntryValues, EntryView, MemoryKind, MemoryView, TrackerShape, TurnState } from "./page.ts";
 
 /** More would make the page and every turn slow. */
 const MAX_MESSAGES = 500;
+/** How many changes of the memory can be taken back. */
+const MAX_UNDO = 20;
+
+export type MemoryChange =
+  | { action: "add"; kind: MemoryKind; text: string; evidence: string }
+  | { action: "replace"; id: string; text: string; evidence: string }
+  | { action: "remove"; id: string };
 
 export type ChatMessage = UserMessage | AssistantMessage | ToolResultMessage;
 
@@ -66,7 +73,12 @@ export class Store {
       );
       CREATE TABLE IF NOT EXISTS memories (
         id TEXT PRIMARY KEY, device_id TEXT NOT NULL, text TEXT NOT NULL,
-        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'owner', evidence TEXT NOT NULL DEFAULT ''
+      );
+      -- before: the row as JSON, or NULL when the change added it.
+      CREATE TABLE IF NOT EXISTS memory_revisions (
+        seq INTEGER PRIMARY KEY, batch TEXT NOT NULL, memory_id TEXT NOT NULL, before TEXT, at INTEGER NOT NULL
       );
       CREATE TABLE IF NOT EXISTS trackers (
         id TEXT PRIMARY KEY, device_id TEXT NOT NULL, shape TEXT NOT NULL,
@@ -80,6 +92,13 @@ export class Store {
       CREATE INDEX IF NOT EXISTS entries_by_tracker ON entries (tracker_id, at);
       CREATE INDEX IF NOT EXISTS actions_by_conversation ON actions (conversation_id, started_at);
     `);
+    // Test builds up to 2026-12-23 kept only the text.
+    if (!this.db.prepare("PRAGMA table_info(memories)").all().some((column) => column.name === "kind")) {
+      this.db.exec(`
+        ALTER TABLE memories ADD COLUMN kind TEXT NOT NULL DEFAULT 'owner';
+        ALTER TABLE memories ADD COLUMN evidence TEXT NOT NULL DEFAULT '';
+      `);
+    }
     this.db.prepare("INSERT OR IGNORE INTO meta VALUES ('deviceId', ?)").run(randomUUID());
     this.deviceId = this.meta("deviceId") as string;
     // Whoever ran these is gone, and nobody saw how they ended.
@@ -126,7 +145,8 @@ export class Store {
   }
 
   deleteConversations(): void {
-    this.db.exec("DELETE FROM conversations");
+    // Message numbers start again, so the place a review reached means nothing any more.
+    this.db.exec("DELETE FROM conversations; DELETE FROM meta WHERE key = 'memory.reviewed'");
   }
 
   addMessage(conversationId: string, message: ChatMessage): void {
@@ -152,7 +172,7 @@ export class Store {
   /** Newest first. */
   memories(): MemoryView[] {
     return this.db
-      .prepare("SELECT id, text, updated_at AS updatedAt FROM memories ORDER BY updated_at DESC, rowid DESC")
+      .prepare("SELECT id, kind, text, evidence, updated_at AS updatedAt FROM memories ORDER BY updated_at DESC, rowid DESC")
       .all() as unknown as MemoryView[];
   }
 
@@ -160,19 +180,92 @@ export class Store {
     return this.memories().find((memory) => memory.id === id);
   }
 
-  addMemory(text: string): string {
-    const id = randomUUID();
+  /** All or nothing, and taken back together. Returns the id of each memory. */
+  changeMemories(changes: readonly MemoryChange[]): string[] {
+    const batch = randomUUID();
     const now = Date.now();
-    this.db.prepare("INSERT INTO memories VALUES (?, ?, ?, ?, ?)").run(id, this.deviceId, text, now, now);
-    return id;
+    return this.transaction(() => {
+      const ids = changes.map((change) => {
+        const id = change.action === "add" ? randomUUID() : change.id;
+        const before = this.db.prepare("SELECT * FROM memories WHERE id = ?").get(id);
+        if (change.action !== "add" && before === undefined) throw new Error(`There is no memory ${id}`);
+        this.db
+          .prepare("INSERT INTO memory_revisions (batch, memory_id, before, at) VALUES (?, ?, ?, ?)")
+          .run(batch, id, before === undefined ? null : JSON.stringify(before), now);
+        if (change.action === "add") {
+          this.db
+            .prepare("INSERT INTO memories (id, device_id, kind, text, evidence, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+            .run(id, this.deviceId, change.kind, change.text, change.evidence, now, now);
+        } else if (change.action === "replace") {
+          this.db.prepare("UPDATE memories SET text = ?, evidence = ?, updated_at = ? WHERE id = ?").run(change.text, change.evidence, now, id);
+        } else {
+          this.db.prepare("DELETE FROM memories WHERE id = ?").run(id);
+        }
+        return id;
+      });
+      this.db.exec(`DELETE FROM memory_revisions WHERE batch NOT IN (
+        SELECT batch FROM memory_revisions GROUP BY batch ORDER BY MAX(seq) DESC LIMIT ${MAX_UNDO}
+      )`);
+      return ids;
+    });
   }
 
-  updateMemory(id: string, text: string): void {
-    this.db.prepare("UPDATE memories SET text = ?, updated_at = ? WHERE id = ?").run(text, Date.now(), id);
+  /** For good: the owner asked for it, so no earlier state stays either. */
+  forgetMemory(id: string): void {
+    this.transaction(() => {
+      this.db.prepare("DELETE FROM memories WHERE id = ?").run(id);
+      this.db.prepare("DELETE FROM memory_revisions WHERE memory_id = ?").run(id);
+    });
   }
 
-  deleteMemory(id: string): void {
-    this.db.prepare("DELETE FROM memories WHERE id = ?").run(id);
+  canUndoMemory(): boolean {
+    return this.db.prepare("SELECT 1 FROM memory_revisions LIMIT 1").get() !== undefined;
+  }
+
+  undoMemory(): void {
+    this.transaction(() => {
+      const rows = this.db
+        .prepare(
+          `SELECT memory_id, before FROM memory_revisions
+           WHERE batch = (SELECT batch FROM memory_revisions ORDER BY seq DESC LIMIT 1) ORDER BY seq DESC`,
+        )
+        .all();
+      this.db.exec("DELETE FROM memory_revisions WHERE batch = (SELECT batch FROM memory_revisions ORDER BY seq DESC LIMIT 1)");
+      for (const { memory_id, before } of rows) {
+        this.db.prepare("DELETE FROM memories WHERE id = ?").run(memory_id as string);
+        if (before === null) continue;
+        const row = JSON.parse(before as string) as Record<string, string | number>;
+        this.db
+          .prepare(
+            `INSERT INTO memories (id, device_id, kind, text, evidence, created_at, updated_at)
+             VALUES (:id, :device_id, :kind, :text, :evidence, :created_at, :updated_at)`,
+          )
+          .run(row);
+      }
+    });
+  }
+
+  private transaction<T>(work: () => T): T {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = work();
+      this.db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  /** What the owner and the Herder said after a message, oldest first. */
+  wordsAfter(conversationId: string, seq: number): { seq: number; role: "owner" | "herder"; text: string }[] {
+    return this.db
+      .prepare(
+        `SELECT seq, text, json_extract(json, '$.role') AS role FROM messages
+         WHERE conversation_id = ? AND seq > ? AND text <> '' ORDER BY seq`,
+      )
+      .all(conversationId, seq)
+      .map((row) => ({ seq: row.seq as number, role: row.role === "user" ? "owner" : "herder", text: row.text as string }));
   }
 
   /** Oldest first, so that they keep their place on the page. */

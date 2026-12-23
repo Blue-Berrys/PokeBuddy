@@ -33,7 +33,7 @@ export interface State {
   service?: ServiceView;
   conversation: ConversationView | null;
   tools: ToolView[];
-  memories: MemoryView[];
+  memories: { items: MemoryView[]; canUndo: boolean; reviews: boolean };
   trackers: TrackerView[];
   /** Of the tracker that was opened last. */
   entries?: { trackerId: string; entries: EntryView[]; more: boolean };
@@ -41,7 +41,7 @@ export interface State {
   problem: string;
 }
 
-let state: State = { conversation: null, tools: [], memories: [], trackers: [], problem: "" };
+let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], problem: "" };
 const listeners = new Set<() => void>();
 
 export const getState = (): State => state;
@@ -83,7 +83,7 @@ function receive(event: PageEvent): void {
     case "tools":
       return update({ tools: event.tools });
     case "memories":
-      return update({ memories: event.items });
+      return update({ memories: event });
     case "trackers":
       return update({ trackers: event.items, problem: "" });
     case "entries":

@@ -190,7 +190,7 @@ test("stop keeps what was said, and the model does not see it again", async (t) 
 test("a memory is in the next prompt until the owner agrees to forget it", async (t) => {
   const store = phone(t)();
   const call = (name: string, input: Record<string, string>) => fauxAssistantMessage([fauxToolCall(name, input)], { stopReason: "toolUse" });
-  await send(setup(store, [call("memory_write", { text: "likes tea" }), say("ok")]).herder, "I like tea");
+  await send(setup(store, [call("memory_write", { kind: "owner", text: "likes tea", evidence: "I like tea" }), say("ok")]).herder, "I like tea");
   const id = store.memories()[0]?.id ?? "";
 
   const refused = setup(store, [call("memory_remove", { id }), say("ok")]);

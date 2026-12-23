@@ -1,27 +1,39 @@
 {
   "name": "memory.write",
-  "version": 1,
+  "version": 2,
   "title": "记住",
-  "description": "Remember one lasting fact about the owner for later conversations. Never store passwords, keys or codes.",
+  "description": "Remember one lasting fact the owner told you, for later conversations. To change what you remember on the same topic, give the id of that memory. Never store passwords, keys or codes.",
   "input": {
     "type": "object",
     "properties": {
+      "kind": {
+        "type": "string",
+        "enum": ["profile", "owner", "decision", "person"],
+        "description": "profile: who the owner is and how to call them. owner: a preference or habit. decision: something they settled for good. person: someone they know"
+      },
       "text": {
         "type": "string",
         "minLength": 1,
-        "maxLength": 500
+        "maxLength": 500,
+        "description": "One plain statement in the owner's language"
+      },
+      "evidence": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "description": "The owner's own words that say so, copied exactly from their message"
+      },
+      "id": {
+        "type": "string",
+        "description": "The id of the memory to replace"
       }
     },
-    "required": [
-      "text"
-    ],
+    "required": ["kind", "text", "evidence"],
     "additionalProperties": false
   },
   "effect": "write",
   "confirm": "allow",
   "permissions": [],
-  "platforms": [
-    "android"
-  ],
+  "platforms": ["android"],
   "retry": "never"
 }
