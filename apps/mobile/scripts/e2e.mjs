@@ -289,6 +289,8 @@ const SCENARIOS = {
     await see("定时汇报 · 早报");
   },
   "E2E-AWAY": async () => {
+    shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
+    launch();
     await say("hello away");
     shell("input keyevent HOME");
     await until("the notification", () => shell("dumpsys notification --noredact").includes("主管答完了"));

@@ -149,7 +149,7 @@ object NodeRuntime {
                 // The owner turned notifications off. A report is in the chat all the same.
                 Log.w(TAG, "No notification", error)
             }
-            "answered" -> Handler(Looper.getMainLooper()).post { Notices.answered(context, message) }
+            "answered" -> Notices.answered(context, message)
             "recorded" -> recording.remove(id)?.invoke(message.getBoolean("ok"), message.getString("text"))
             "widgets" -> TrackerWidget.show(context, message.getJSONArray("trackers"))
             "widget.pin" -> Handler(Looper.getMainLooper()).post { TrackerWidget.pin(context, message.getString("tracker")) }

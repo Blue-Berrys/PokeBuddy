@@ -8,6 +8,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import org.json.JSONObject
 
 /** The notifications of the Herder: its own, reminders, reports, and answers the owner did not wait for. */
@@ -15,6 +17,9 @@ object Notices {
     private const val HERDER = "herder"
     private const val REMINDERS = "reminders"
     private const val ANSWER = "answer"
+
+    /** The clock covers the app for a moment when it sets an alarm. That is not leaving. */
+    private const val AWAY_MS = 3_000L
 
     /** Whether to ask for the permission when the owner is back: "" (never needed), "ask" or "asked". */
     private const val PERMISSION = "permission"
@@ -49,9 +54,12 @@ object Notices {
 
     fun hide(context: Context, tag: String) = manager(context).cancel(tag, 1)
 
-    /** The Herder has finished. Main thread only. */
+    /** The Herder has finished. */
     fun answered(context: Context, message: JSONObject) {
-        if (MainActivity.visible != null) return
+        Handler(Looper.getMainLooper()).postDelayed({ if (MainActivity.visible == null) tell(context, message) }, AWAY_MS)
+    }
+
+    private fun tell(context: Context, message: JSONObject) {
         val title = context.getString(if (message.getBoolean("ok")) R.string.answered else R.string.not_answered)
         try {
             show(context, ANSWER, title, message.getString("text"))
