@@ -29,6 +29,8 @@ export function checkSettings(address: ServiceAddress, model: string): ModelSett
 
 const same = (a: ServiceAddress, b: ServiceAddress): boolean => a.api === b.api && a.baseUrl === b.baseUrl;
 
+const modelKey = ({ api, baseUrl, model }: ModelSettings): string => [api, baseUrl, model].join(" ");
+
 /** The services the owner saved, and the model in use. Addresses are checked before they come here. */
 export class Services {
   private readonly store: Store;
@@ -64,6 +66,21 @@ export class Services {
     this.add(settings, settings.model);
   }
 
+  /** Models that refused a picture. Services do not say it in their lists. */
+  private blind(): string[] {
+    return JSON.parse(this.store.meta("blind") ?? "[]") as string[];
+  }
+
+  sees(settings: ModelSettings): boolean {
+    return !this.blind().includes(modelKey(settings));
+  }
+
+  setSees(settings: ModelSettings, on: boolean): void {
+    if (on === this.sees(settings)) return;
+    const key = modelKey(settings);
+    this.store.setMeta("blind", JSON.stringify(on ? this.blind().filter((other) => other !== key) : [...this.blind(), key]));
+  }
+
   /** Without a model the whole service goes. When it was in use, the next one takes its place. */
   remove(address: ServiceAddress, model?: string): void {
     const services = this.list()
@@ -82,7 +99,8 @@ export class Services {
   }
 }
 
-export function modelOf(settings: ModelSettings): Model<ModelApi> {
+/** Without `sees`, words take the place of pictures. */
+export function modelOf(settings: ModelSettings, sees = true): Model<ModelApi> {
   return {
     id: settings.model,
     name: settings.model,
@@ -90,7 +108,7 @@ export function modelOf(settings: ModelSettings): Model<ModelApi> {
     provider: "owner",
     baseUrl: settings.baseUrl,
     reasoning: false,
-    input: ["text"],
+    input: sees ? ["text", "image"] : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     contextWindow: 128_000,
     maxTokens: 8_192,

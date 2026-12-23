@@ -1,9 +1,11 @@
 package io.github.blueberrys.pokebuddy
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.getcapacitor.BridgeActivity
 
@@ -20,8 +22,24 @@ class MainActivity : BridgeActivity() {
         if (visible === this) finishPermissions()
     }
 
+    private var onPicked: ((List<Uri>) -> Unit)? = null
+
+    /** The system's own picker, so the app sees only what the owner picks. */
+    private val picker = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(Pictures.MOST)) {
+        onPicked?.invoke(it)
+        onPicked = null
+    }
+
+    fun pickPictures(done: (List<Uri>) -> Unit) {
+        onPicked = done
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         registerPlugin(RuntimePlugin::class.java)
+        // When the system brings the app back, it sends the old intent again. What it held was already here.
+        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (again) intent = Intent(this, MainActivity::class.java)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Pages, the menu and sheets are entries in the history of the web view.

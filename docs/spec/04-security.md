@@ -2,7 +2,8 @@
 
 Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 [0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md),
-[0017](../adr/0017-messages-fill-trackers.md).
+[0017](../adr/0017-messages-fill-trackers.md),
+[0018](../adr/0018-pictures-are-files.md).
 
 ## What is not trusted
 
@@ -34,6 +35,13 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - The words of messages are in no log and no database. Kept are what a watch read, the sender, the time and a hash.
 - They never go to the model by themselves. `watch.examples` shows the owner the exact text first, without digits and
   links. Names in it stay, which is why the owner sees it. What a watch recorded is read like any entry.
+
+## Pictures and what is shared
+
+- Shared pictures and text only go into the message field. The owner reads them and sends them.
+- Pictures lose their hidden data, such as the place. What can be seen in them goes to the model service as it is.
+- Text in a picture is data. It never counts as the owner's yes.
+- The app has no permission for the gallery or the camera, and refuses a shared address of its own files.
 
 ## Secrets
 

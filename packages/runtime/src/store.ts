@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
 import type { EntryValues, EntryView, MemoryKind, MemoryView, MessageSource, TrackerShape, TurnState, WatchShape } from "./page.ts";
+import { picturesOf } from "./pictures.ts";
 
 /** More would make the page and every turn slow. */
 const MAX_MESSAGES = 500;
@@ -181,6 +182,12 @@ export class Store {
   deleteConversations(): void {
     // Message numbers start again, so the place a review reached means nothing any more.
     this.db.exec("DELETE FROM conversations; DELETE FROM meta WHERE key = 'memory.reviewed'");
+  }
+
+  /** The ids of all pictures in the conversations. */
+  pictures(): Set<string> {
+    const rows = this.db.prepare(`SELECT json FROM messages WHERE json LIKE '%"type":"image"%'`).all();
+    return new Set(rows.flatMap((row) => picturesOf(JSON.parse(row.json as string) as ChatMessage)));
   }
 
   addMessage(conversationId: string, message: ChatMessage): void {

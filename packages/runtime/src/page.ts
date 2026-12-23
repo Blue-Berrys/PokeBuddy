@@ -39,7 +39,8 @@ export type PageCommand =
   | WatchCommand
   | DeviceCommand
   | { name: "load" }
-  | { name: "send"; text: string }
+  /** With the ids of pictures that were picked or shared. */
+  | { name: "send"; text: string; pictures?: string[] }
   | { name: "stop" }
   | { name: "continue" }
   /** Deletes every message. */
@@ -69,8 +70,14 @@ export type PageCommand =
 
 export type TurnState = "idle" | "running" | "interrupted" | "failed";
 
+/** A picture of the owner, as a file in the app's private folder. */
+export interface PictureView {
+  id: string;
+  path: string;
+}
+
 export type MessageView =
-  | { id: string; kind: "owner" | "herder"; text: string }
+  | { id: string; kind: "owner" | "herder"; text: string; pictures?: PictureView[] }
   | { id: string; kind: "tool"; tool: string; state: string; text: string; shows?: Shown };
 
 export interface ConversationView {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
@@ -13,6 +13,7 @@ import memoryWrite from "../../tools/memory/memory.write.json" with { type: "jso
 import { Herder, recentMessages } from "../src/herder.ts";
 import { MemorySource } from "../src/memory.ts";
 import type { ConversationView, PageEvent } from "../src/page.ts";
+import { cannotSee, Pictures } from "../src/pictures.ts";
 import { checkSettings, listModels } from "../src/settings.ts";
 import { Store } from "../src/store.ts";
 import { Trackers } from "../src/trackers.ts";
@@ -52,12 +53,19 @@ function phone(t: TestContext): () => Store {
   };
 }
 
-function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: Herder) => void) {
+function setup(
+  store: Store,
+  responses: AssistantMessage[],
+  onDelta?: (herder: Herder) => void,
+  pictures = new Pictures(join(tmpdir(), "pokebuddy-no-pictures")),
+) {
   const core = createFauxCore({ tokensPerSecond: 500, tokenSize: { min: 1, max: 1 } });
   core.setResponses(responses);
   const events: PageEvent[] = [];
   const seen: string[][] = [];
   const prompts: string[] = [];
+  /** The pictures of each request, or "blind" when the model gets words for them. */
+  const shown: (string[] | "blind")[] = [];
   const state = { runs: 0, working: [] as boolean[], off: "", answer: { ok: true } as Prepared, asked: "", removed: [] as string[] };
   const memory = new MemorySource(store, [memoryWrite, memoryRemove] as ToolDeclaration[], async (_call, question) => {
     state.asked = question;
@@ -81,11 +89,14 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
   });
   const herder: Herder = new Herder({
     store,
+    pictures,
     trackers,
     devices: { command: async () => {} },
     watches: { command: async () => {}, changed: async () => {}, catchUp: async () => {} },
     tools: { catalog: new ToolCatalog([source, memory], "android", (tool) => tool !== state.off), validate: () => undefined },
-    streamFn: ((_model, context, options) => {
+    streamFn: ((model, context, options) => {
+      const parts = context.messages.flatMap((m) => (m.role === "user" && Array.isArray(m.content) ? m.content : []));
+      shown.push(model.input.includes("image") ? parts.flatMap((part) => (part.type === "image" ? [part.data] : [])) : "blind");
       seen.push(context.messages.map((m) => m.role));
       prompts.push(JSON.stringify(context.messages[0]));
       return core.streamSimple(core.getModel(), context, options);
@@ -110,7 +121,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     assert(last?.type === "conversation" && last.conversation !== null);
     return last.conversation;
   };
-  return { herder, events, seen, prompts, state, view, left: () => core.getPendingResponseCount() };
+  return { herder, events, seen, prompts, shown, state, view, left: () => core.getPendingResponseCount() };
 }
 const send = (herder: Herder, text: string) => herder.command({ name: "send", text });
 
@@ -345,4 +356,70 @@ test("a service stays when its key is entered before a model is chosen", async (
   assert.deepEqual(last.settings.services.map(({ baseUrl, models }) => [baseUrl, models]), [["https://example.com/v1", ["m"]], [address.baseUrl, []]]);
   assert.equal(last.settings.model, "m");
   assert.equal(events.findLast((event) => event.type === "service")?.service.state, "failed");
+});
+
+const [PAID, RECEIPT] = ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"] as const;
+
+function album(t: TestContext) {
+  const folder = mkdtempSync(join(tmpdir(), "pokebuddy-"));
+  t.after(() => rmSync(folder, { recursive: true }));
+  const pictures = new Pictures(folder);
+  for (const id of [PAID, RECEIPT]) writeFileSync(join(folder, `${id}.jpg`), id.slice(-1));
+  return { folder, pictures, data: (id: string) => Buffer.from(id.slice(-1)).toString("base64") };
+}
+
+test("a picture goes to the model and stays a file", async (t) => {
+  const { folder, pictures, data } = album(t);
+  const store = phone(t)();
+  const { herder, shown, view } = setup(store, [say("12 yuan"), say("yes"), say("a")], undefined, pictures);
+  // Without words, and with ids that are no pictures.
+  await herder.command({ name: "send", text: " ", pictures: ["../../pokebuddy", "00000000-0000-4000-8000-000000000009", PAID] });
+  assert.deepEqual(shown, [[data(PAID)]]);
+  assert.deepEqual(view().messages[0], { id: view().messages[0]?.id, kind: "owner", text: "", pictures: [{ id: PAID, path: join(folder, `${PAID}.jpg`) }] });
+  assert.doesNotMatch(JSON.stringify(store.db.prepare("SELECT json FROM messages").all()), new RegExp(data(PAID)));
+  await herder.command({ name: "send", text: "And this?", pictures: [RECEIPT] });
+  assert.deepEqual(shown[1], [data(PAID), data(RECEIPT)]);
+  // A file that is gone does not stop the conversation.
+  rmSync(join(folder, `${PAID}.jpg`));
+  await herder.command({ name: "send", text: "Go on" });
+  assert.deepEqual(shown[2], [data(RECEIPT)]);
+  await herder.command({ name: "clear" });
+  assert.equal(existsSync(join(folder, `${RECEIPT}.jpg`)), false);
+});
+
+test("a model that cannot see says so once, and another one goes on", async (t) => {
+  const { pictures, data } = album(t);
+  const refusal = "400 messages[1]: unknown variant `image_url`, expected `text`";
+  const { herder, shown, view } = setup(phone(t)(), [fail(refusal), say("words"), say("12 yuan"), fail(refusal), say("later")], undefined, pictures);
+  await herder.command({ name: "send", text: "How much?", pictures: [PAID] });
+  assert.equal(view().turn, "failed");
+  assert.match(view().error, /看不了图片/);
+  // It is not asked again, and other questions work.
+  await herder.command({ name: "continue" });
+  assert.deepEqual(shown, [[data(PAID)]]);
+  await herder.command({ name: "send", text: "Never mind" });
+  assert.deepEqual([view().turn, shown[1]], ["idle", "blind"]);
+  const address = { api: "openai-completions", baseUrl: "https://example.com/v1" } as const;
+  await herder.command({ name: "model.use", ...address, model: "sees" });
+  await herder.command({ name: "send", text: "How much was it?" });
+  assert.deepEqual(shown[2], [data(PAID)]);
+  // The choice is another try. An old picture does not fail the turn.
+  await herder.command({ name: "model.use", ...address, model: "m" });
+  await herder.command({ name: "send", text: "Thanks" });
+  assert.deepEqual([view().turn, shown[3], shown[4]], ["idle", [data(PAID)], "blind"]);
+});
+
+test("only a refusal to see counts as one", () => {
+  for (const reason of ["No endpoints found that support image input", "image_url is only supported by certain models", "该模型不支持图片输入"]) assert.ok(cannotSee(reason), reason);
+  for (const reason of ["401 Incorrect API key", "The image is too large", "Image exceeds 5 MB", "429 rate limit"]) assert.ok(!cannotSee(reason), reason);
+});
+
+test("pictures that were never sent go after a day", (t) => {
+  const { folder, pictures } = album(t);
+  const old = new Date(Date.now() - 2 * 86_400_000);
+  utimesSync(join(folder, `${PAID}.jpg`), old, old);
+  pictures.tidy(new Set([PAID]));
+  assert.ok(pictures.has(PAID) && pictures.has(RECEIPT));
+  pictures.tidy(new Set());
+  assert.deepEqual([pictures.has(PAID), pictures.has(RECEIPT)], [false, true]);
 });

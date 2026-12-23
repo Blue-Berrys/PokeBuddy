@@ -19,6 +19,7 @@
 | E2E-TEMPLATES | A goal adds up what the owner records with one tap; a streak counts today after one tap | V1 |
 | E2E-SMS | After two cards and the system's question, a bank's text message fills the spending; one with a code does not; those that arrive while the app is not running are there at the next start | V1 |
 | E2E-NOTIFICATION | A notification fills the same tracker; when the bank reports the same payment, it counts once | V1 |
+| E2E-SHARE | A picture and words shared from other apps wait in the message field; after the owner sends them the model sees the picture; it is still in the chat after a restart | V1 |
 | E2E-WIDGET | A widget shows the newest entry; the owner records from it while the app is not running; it survives a restart of the phone | V1 |
 | E2E-MEMORY | After some talk, a fact the Herder did not write down is in the memories with the owner's words; the owner takes it back | V1 |
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
@@ -28,7 +29,7 @@
 E2E-CHAT, E2E-ALARM, E2E-DENY and
 E2E-PERMISSION ([plan 003](../../plans/003-the-herder-uses-the-calendar-and-remembers.md)) were run by script on the emulator, and E2E-RESUME for a kill in an
 answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). `apps/mobile/scripts/e2e.mjs`
-runs ten of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
+runs eleven of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
 
 ## Test levels
 
@@ -53,7 +54,7 @@ publishes nothing. The version is the one in `apps/mobile/package.json`, and the
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION and -RESUME |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION, -SHARE and -RESUME |
 | `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
 
 The maintainer publishes the draft; until then the app does not find it. The other scenarios

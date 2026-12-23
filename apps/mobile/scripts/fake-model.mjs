@@ -1,5 +1,6 @@
 // A fake service for checks on the emulator. It speaks the OpenAI and the Anthropic API. The owner's last words choose the answer:
 // a word of CALLS calls that tool, "break" loses the connection once, "dead" always, "slow" takes 20 seconds,
+// A message with pictures gets their number.
 // "refuse" is a refused key, "minutes" sends 32 pieces, one a minute.
 import { createServer } from "node:http";
 
@@ -46,7 +47,10 @@ createServer(async (request, response) => {
   const last = answered ? { role: "tool", content: Array.isArray(answered.content) ? answered.content.map((part) => part.text).join("") : answered.content } : messages.at(-1);
   // A review of the memory finds one fact, when the owner said "I live in Berlin".
   const review = body.includes("You keep the long-term memory of the Herder");
-  const words = review ? "review" : JSON.stringify(messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "");
+  const said = messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "";
+  // Pictures are long, and any word could be in them.
+  const words = review ? "review" : JSON.stringify(Array.isArray(said) ? said.filter((part) => part.type === "text") : said);
+  const pictures = Array.isArray(said) ? said.filter((part) => part.type === "image" || part.type === "image_url").length : 0;
   const has = (word) => words.includes(word);
   const log = (what) => console.log(new Date().toISOString(), words, `after ${last.role}:`, what);
   let open = true;
@@ -98,7 +102,7 @@ createServer(async (request, response) => {
   }
   const evidence = "I live in Berlin";
   const changes = body.includes(evidence) ? [{ action: "add", kind: "profile", text: "The owner lives in Berlin", evidence }] : [];
-  const answer = review ? [JSON.stringify({ changes })] : last.role === "tool" ? `The tool said **${last.content}**`.split(/(?<= )/) : undefined;
+  const answer = review ? [JSON.stringify({ changes })] : last.role === "tool" ? `The tool said **${last.content}**`.split(/(?<= )/) : pictures > 0 ? [`Saw pictures: ${pictures}`] : undefined;
   const [count, pause] = answer ? [answer.length, 50] : has("minutes") ? [32, 60_000] : has("slow") ? [20, 1_000] : [8, 200];
   const breaks = has("dead") || (has("break") && !broken.has(words));
   broken.add(words);

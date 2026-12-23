@@ -15,7 +15,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 
 | Version | What the owner can do |
 | --- | --- |
-| V1, alone | Set one or more model services and talk with the Herder about anything in one conversation; let it search and read the web; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen, or filled from text messages and notifications; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
+| V1, alone | Set one or more model services and talk with the Herder about anything in one conversation; let it search and read the web; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen, or filled from text messages and notifications; send pictures, such as a receipt, and share pictures and text from other apps; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
 | V2, with AgentHerd | Join the owner's devices; give a computer work; follow progress and results; answer its approvals; share memory. See the [design](../design/2026-12-22-working-with-agentherd.md) |
 | V3 | Remote MCP servers, skills, screen actions, iOS |
 
@@ -23,7 +23,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 
 | Page | Content |
 | --- | --- |
-| Chat | Messages, tool steps and their results; the model in use, and a sheet to switch to another model of any saved service |
+| Chat | Messages, tool steps and their results; up to 4 pictures with a message, picked or shared from another app; the model in use, and a sheet to switch to another model of any saved service |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
 | Model services | Save several: a provider or a custom address with the OpenAI or the Anthropic API, its API key, and the models to choose from in the chat, typed or from the list of the service; remove one with its key |
