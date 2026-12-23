@@ -1,0 +1,28 @@
+{
+  "name": "web.search",
+  "version": 1,
+  "title": "上网搜索",
+  "description": "Search the web. Lists titles, links and snippets. Use it for news, prices, facts and anything that may have changed.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "query": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "A few key words a page would use. Never private details of the owner"
+      }
+    },
+    "required": [
+      "query"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "confirm": "allow",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "safe"
+}

@@ -1,0 +1,28 @@
+{
+  "name": "web.read",
+  "version": 1,
+  "title": "读取网页",
+  "description": "Read a public web page as text, at most 8000 characters. Takes a link from web_search or one the owner sent.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000,
+        "description": "The whole link, exactly as it was given"
+      }
+    },
+    "required": [
+      "url"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "confirm": "allow",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "safe"
+}

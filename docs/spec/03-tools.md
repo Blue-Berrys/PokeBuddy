@@ -42,7 +42,8 @@ A tool that is off is not offered to the model, and the gate refuses it.
 
 ## Sources
 
-A source lists tools and runs them by name. V1 has two: phone tools (Kotlin) and memory (Node).
+A source lists tools and runs them by name. V1 has four: phone tools (Kotlin), and the web, memory and
+trackers (Node).
 Commands to computers (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
@@ -60,6 +61,17 @@ catalog, as in AgentHerd ADR 0110. V1 lists its few tools directly.
    the owner agreed to; the run names only the call's id, and works once.
 6. **Record** the end: done, failed or unsure. The Herder gets the same answer.
 
+## When the Herder acts
+
+- The Herder changes something on the phone only when the owner asked for that very thing, or agreed
+  to an offer. "Plan a trip" is not a request for calendar events.
+- For a plan, a list or advice it answers in full first. Then it may make one short offer, such as
+  adding the plan to the calendar, and waits.
+- After a refusal it does not try the tool again unless the owner asks.
+
+These are instructions to the model, not a safety rule. The confirmation card still guards every call
+that is set to ask.
+
 ## First tools
 
 | Tool | Effect | What it proves |
@@ -75,6 +87,20 @@ Memory has its own section below.
 
 **Acceptance:** a new phone tool needs one declaration and one Kotlin module, with no change to the
 Herder, the pipeline or the chat UI.
+
+## Web
+
+Applied ADR: [0011](../adr/0011-the-herder-looks-things-up-on-the-web.md).
+
+| Tool | Default |
+| --- | --- |
+| `web.search` | Runs without asking; at most 10 results from Bing and 360, or from DuckDuckGo when both find nothing |
+| `web.read` | Runs without asking; at most 8000 characters of one page |
+
+- The Herder helps with any topic. For news, prices and facts that may have changed it searches first, and
+  ends its answer with the links it used.
+- `web.read` refuses a link that no search found since the app started and that the owner did not type.
+- One request takes at most 12 seconds, 2 MB and 5 redirects. Files that are not text are refused.
 
 ## Memory
 
