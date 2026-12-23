@@ -20,6 +20,12 @@ class RuntimePlugin : Plugin() {
         if (activity.intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) open(activity.intent)
     }
 
+    /**
+     * Capacitor calls it when a page starts to load, but sometimes only after the page has added its listeners.
+     * Then no event arrives and the page waits forever. This app loads its page once, so nothing has to go.
+     */
+    override fun removeAllListeners() = Unit
+
     /** The page draws under the system bars, in every version of the web view. Only the keyboard makes it smaller. */
     private fun passInsets() {
         val bars = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
