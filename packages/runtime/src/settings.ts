@@ -1,5 +1,6 @@
 import type { Model } from "@earendil-works/pi-ai";
-import type { ModelApi, Problem, ServiceAddress } from "./page.ts";
+import type { ModelApi, Problem, SavedService, ServiceAddress } from "./page.ts";
+import type { Store } from "./store.ts";
 
 export interface ModelSettings extends ServiceAddress {
   model: string;
@@ -24,6 +25,81 @@ export function checkSettings(address: ServiceAddress, model: string): ModelSett
   if (typeof checked === "string") return checked;
   if (model.trim() === "") return "no-model";
   return { ...checked, model: model.trim() };
+}
+
+const same = (a: ServiceAddress, b: ServiceAddress): boolean => a.api === b.api && a.baseUrl === b.baseUrl;
+
+/** The service in its other API. OpenAI addresses mostly end in /v1, and Anthropic ones never do. */
+export function switched({ api, baseUrl, other }: SavedService): ServiceAddress {
+  return api === "anthropic-messages"
+    ? { api: "openai-completions", baseUrl: other ?? `${baseUrl}/v1` }
+    : { api: "anthropic-messages", baseUrl: other ?? baseUrl.replace(/\/v1$/, "") };
+}
+
+/** The services the owner saved, and the model in use. Addresses are checked before they come here. */
+export class Services {
+  private readonly store: Store;
+
+  constructor(store: Store) {
+    this.store = store;
+  }
+
+  current(): ModelSettings | undefined {
+    const json = this.store.meta("model");
+    return json ? ({ api: "openai-completions", ...JSON.parse(json) } as ModelSettings) : undefined;
+  }
+
+  list(): SavedService[] {
+    const json = this.store.meta("services");
+    if (json !== undefined) return JSON.parse(json) as SavedService[];
+    // Before there could be several.
+    const current = this.current();
+    return current === undefined ? [] : [{ api: current.api, baseUrl: current.baseUrl, models: [current.model] }];
+  }
+
+  add({ api, baseUrl }: ServiceAddress, model?: string): void {
+    const services = this.list();
+    let service = services.find((saved) => same(saved, { api, baseUrl }));
+    if (service === undefined) services.push((service = { api, baseUrl, models: [] }));
+    if (model !== undefined && !service.models.includes(model)) service.models.push(model);
+    this.save(services);
+    if (model !== undefined && this.current() === undefined) this.use({ api, baseUrl, model });
+  }
+
+  use(settings: ModelSettings): void {
+    this.store.setMeta("model", JSON.stringify(settings));
+    this.add(settings, settings.model);
+  }
+
+  /** Its models stay, and so does its use. When the owner saved it in both APIs, both stay as they are. */
+  switch(address: ServiceAddress): ServiceAddress {
+    const services = this.list();
+    const service = services.find((saved) => same(saved, address));
+    if (service === undefined) return address;
+    const next = switched(service);
+    if (services.some((saved) => same(saved, next))) return next;
+    this.save(services.map((saved) => (saved === service ? { ...next, models: service.models, other: service.baseUrl } : saved)));
+    const current = this.current();
+    if (current !== undefined && same(current, address)) this.store.setMeta("model", JSON.stringify({ ...next, model: current.model }));
+    return next;
+  }
+
+  /** Without a model the whole service goes. When it was in use, the next one takes its place. */
+  remove(address: ServiceAddress, model?: string): void {
+    const services = this.list()
+      .filter((saved) => model !== undefined || !same(saved, address))
+      .map((saved) => (same(saved, address) ? { ...saved, models: saved.models.filter((name) => name !== model) } : saved));
+    this.save(services);
+    const current = this.current();
+    if (current === undefined || !same(current, address) || (model !== undefined && model !== current.model)) return;
+    const next = services.find((saved) => same(saved, address) && saved.models.length > 0) ?? services.find((saved) => saved.models.length > 0);
+    const name = next?.models[0];
+    this.store.setMeta("model", next === undefined || name === undefined ? "" : JSON.stringify({ api: next.api, baseUrl: next.baseUrl, model: name }));
+  }
+
+  private save(services: SavedService[]): void {
+    this.store.setMeta("services", JSON.stringify(services));
+  }
 }
 
 export function modelOf(settings: ModelSettings): Model<ModelApi> {

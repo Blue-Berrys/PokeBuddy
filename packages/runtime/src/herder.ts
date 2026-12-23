@@ -8,7 +8,7 @@ import { reviewMemories, reviewsOn } from "./memory-review.ts";
 import { MAX_MEMORY } from "./memory-rules.ts";
 import type { PhoneDevices } from "./devices.ts";
 import type { ConversationView, MessageView, PageCommand, PageEvent, Problem, ServiceAddress, ServiceView, ToolView } from "./page.ts";
-import { checkAddress, checkSettings, listModels, type ModelSettings, modelOf } from "./settings.ts";
+import { checkAddress, checkSettings, listModels, type ModelSettings, modelOf, Services, switched } from "./settings.ts";
 import { type ChatMessage, type Store, type StoredMessage, textOf } from "./store.ts";
 import { promptTrackers, type Trackers } from "./trackers.ts";
 import type { Updater } from "./updater.ts";
@@ -29,6 +29,7 @@ export interface HerderOptions {
   getKey(origin: string): Promise<string>;
   /** Shows the native key dialog. */
   editKey(origin: string): Promise<void>;
+  removeKey(origin: string): Promise<void>;
   /** Every tool with the owner's choice, read again from Kotlin. */
   toolViews(): Promise<ToolView[]>;
   /** Kotlin may ask the owner first. */
@@ -74,6 +75,7 @@ export function recentMessages(messages: ChatMessage[]): ChatMessage[] {
 export class Herder {
   private readonly options: HerderOptions;
   private readonly store: Store;
+  private readonly services: Services;
   /** The one conversation, once there is one. */
   private conversationId: string | null;
   private run: Run | undefined;
@@ -82,6 +84,7 @@ export class Herder {
   constructor(options: HerderOptions) {
     this.options = options;
     this.store = options.store;
+    this.services = new Services(options.store);
     for (const id of this.store.interrupted()) {
       this.settleTools(id);
       // The answer was complete; only the last note was lost.
@@ -125,11 +128,30 @@ export class Herder {
         this.store.deleteConversations();
         this.conversationId = null;
         return this.show();
-      case "settings.save": {
+      case "model.use":
+      case "model.add":
+      case "model.remove": {
         const settings = checkSettings({ api: command.api, baseUrl: command.baseUrl }, command.model);
         if (typeof settings === "string") return this.problem(settings);
-        this.store.setMeta("model", JSON.stringify(settings));
+        if (command.name === "model.use") this.services.use(settings);
+        else if (command.name === "model.add") this.services.add(settings, settings.model);
+        else this.services.remove(settings, settings.model);
         return this.postSettings();
+      }
+      case "service.remove": {
+        const address = checkAddress({ api: command.api, baseUrl: command.baseUrl });
+        if (typeof address === "string") return this.problem(address);
+        this.services.remove(address);
+        const { origin } = new URL(address.baseUrl);
+        if (!this.services.list().some(({ baseUrl }) => new URL(baseUrl).origin === origin)) await this.options.removeKey(origin);
+        return this.postSettings();
+      }
+      case "service.switch": {
+        const address = checkAddress({ api: command.api, baseUrl: command.baseUrl });
+        if (typeof address === "string") return this.problem(address);
+        const next = this.services.switch(address);
+        await this.postSettings();
+        return this.service("service.open", next);
       }
       case "service.open":
       case "key.edit":
@@ -183,15 +205,15 @@ export class Herder {
     }
   }
 
-  private settings(): ModelSettings | undefined {
-    const json = this.store.meta("model");
-    return json === undefined ? undefined : ({ api: "openai-completions", ...JSON.parse(json) } as ModelSettings);
-  }
-
   private async postSettings(): Promise<void> {
-    const settings = this.settings();
-    const hasKey = settings !== undefined && (await this.options.getKey(new URL(settings.baseUrl).origin)) !== "";
-    this.options.post({ type: "settings", settings: { api: "openai-completions", baseUrl: "", model: "", ...settings, hasKey } });
+    // A key that cannot be read must be entered again, like one that is missing.
+    const hasKey = (baseUrl: string) => this.options.getKey(new URL(baseUrl).origin).then((key) => key !== "", () => false);
+    const services = await Promise.all(
+      this.services.list().map(async (service) => ({ ...service, hasKey: await hasKey(service.baseUrl), switched: switched(service) })),
+    );
+    const current = this.services.current();
+    const used = current !== undefined && (await hasKey(current.baseUrl));
+    this.options.post({ type: "settings", settings: { api: "openai-completions", baseUrl: "", model: "", ...current, hasKey: used, services } });
   }
 
   /** Shows a service the owner is setting up, with its models once there is a key. */
@@ -201,12 +223,14 @@ export class Herder {
     const { origin } = new URL(checked.baseUrl);
     if (command === "key.edit") {
       await this.options.editKey(origin);
+      // So it is not lost when the owner leaves before they choose a model.
+      if ((await this.options.getKey(origin)) !== "") this.services.add(checked);
       await this.postSettings();
     }
     const key = await this.options.getKey(origin);
     const post = (change: Partial<ServiceView>) =>
-      this.options.post({ type: "service", service: { address, hasKey: key !== "", state: "idle", models: [], error: "", ...change } });
-    if (command === "service.open" || (command === "key.edit" && key === "")) return post({});
+      this.options.post({ type: "service", service: { address, tidy: checked, hasKey: key !== "", state: "idle", models: [], error: "", ...change } });
+    if (command !== "models.list" && key === "") return post({});
     post({ state: "listing" });
     try {
       post({ state: "listed", models: await listModels(checked, key) });
@@ -259,7 +283,7 @@ export class Herder {
 
   private async send(text: string): Promise<void> {
     if (this.run !== undefined) return this.problem("busy");
-    if (this.settings() === undefined) return this.problem("no-settings");
+    if (this.services.current() === undefined) return this.problem("no-settings");
     const words = text.trim();
     if (words === "") return;
     const id = this.conversationId ?? this.store.createConversation();
@@ -270,7 +294,7 @@ export class Herder {
   }
 
   private async turn(id: string): Promise<void> {
-    const settings = this.settings();
+    const settings = this.services.current();
     if (settings === undefined) return this.problem("no-settings");
     const run: Run = { id, abort: new AbortController(), retries: 0, error: "", partial: "" };
     this.run = run;

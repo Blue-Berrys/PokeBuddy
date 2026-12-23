@@ -117,6 +117,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
     devices,
     getKey: (origin) => request({ type: "key.get", origin }),
     editKey: async (origin) => void (await request({ type: "key.edit", origin })),
+    removeKey: async (origin) => void (await request({ type: "key.remove", origin })),
     toolViews: async () => {
       await states.load();
       return states.views();

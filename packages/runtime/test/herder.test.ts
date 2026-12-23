@@ -58,7 +58,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
   const events: PageEvent[] = [];
   const seen: string[][] = [];
   const prompts: string[] = [];
-  const state = { runs: 0, working: [] as boolean[], off: "", answer: { ok: true } as Prepared, asked: "" };
+  const state = { runs: 0, working: [] as boolean[], off: "", answer: { ok: true } as Prepared, asked: "", removed: [] as string[] };
   const memory = new MemorySource(store, [memoryWrite, memoryRemove] as ToolDeclaration[], async (_call, question) => {
     state.asked = question;
     return state.answer;
@@ -96,6 +96,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     },
     getKey: async () => KEY,
     editKey: async () => {},
+    removeKey: async (origin) => void state.removed.push(origin),
     toolViews: async () => [],
     setToolMode: async () => {},
     openPermissions: async () => {},
@@ -298,4 +299,82 @@ test("the models of a service are listed in its own API, and a redirect does not
   assert.deepEqual(await listModels({ api: "anthropic-messages", baseUrl: base }, "k"), ["a", "b"]);
   await assert.rejects(listModels({ api: "openai-completions", baseUrl: `${base}/moved` }, "k"));
   assert.deepEqual(asked, [["/v1/models", "Bearer k"], ["/v1/models?limit=1000", "k"], ["/moved/models", "Bearer k"]]);
+});
+
+test("the owner keeps several services, switches between them, and a removed one takes its key along", async (t) => {
+  const store = phone(t)();
+  // Saved by a version that knew only one.
+  const { herder, events, state } = setup(store, [say("a")]);
+  const [A, B] = [
+    { api: "openai-completions", baseUrl: "https://example.com/v1" },
+    { api: "anthropic-messages", baseUrl: "https://other.example" },
+  ] as const;
+  const view = () => {
+    const last = events.findLast((event) => event.type === "settings");
+    assert(last?.type === "settings");
+    const { baseUrl, model, services } = last.settings;
+    return [baseUrl, model, ...services.map((service) => [service.baseUrl, service.models, service.hasKey])];
+  };
+  await herder.command({ name: "model.add", ...A, model: " n " });
+  assert.deepEqual(view(), [A.baseUrl, "m", [A.baseUrl, ["m", "n"], true]]);
+  await herder.command({ name: "model.use", ...B, baseUrl: "https://other.example/v1/", model: "x" });
+  assert.deepEqual(view(), [B.baseUrl, "x", [A.baseUrl, ["m", "n"], true], [B.baseUrl, ["x"], true]]);
+  await herder.command({ name: "model.remove", ...B, model: "x" });
+  assert.deepEqual(view(), [A.baseUrl, "m", [A.baseUrl, ["m", "n"], true], [B.baseUrl, [], true]]);
+  await herder.command({ name: "model.add", api: B.api, baseUrl: "https://example.com", model: "y" });
+  await herder.command({ name: "service.remove", ...A });
+  assert.deepEqual(view().slice(0, 2), ["https://example.com", "y"]);
+  // The other service at this address still needs the key.
+  assert.deepEqual(state.removed, []);
+  await herder.command({ name: "service.remove", api: B.api, baseUrl: "https://example.com" });
+  await herder.command({ name: "service.remove", ...B });
+  assert.deepEqual(state.removed, ["https://example.com", "https://other.example"]);
+  assert.deepEqual(view(), ["", ""]);
+  await herder.command({ name: "send", text: "hi" });
+  assert.equal(events.findLast((event) => event.type === "problem")?.problem, "no-settings");
+});
+
+test("a service switches to its other API and back with its models, and one saved in both stays as it is", async (t) => {
+  const { herder, events, state } = setup(phone(t)(), []);
+  const view = () => {
+    const last = events.findLast((event) => event.type === "settings");
+    assert(last?.type === "settings");
+    const { api, baseUrl, model, services } = last.settings;
+    return [api, baseUrl, model, ...services.map((service) => [service.api, service.baseUrl, service.models])];
+  };
+  // Nothing answers there, so the list fails at once.
+  const [openai, anthropic] = ["openai-completions", "anthropic-messages"] as const;
+  const [plain, v1] = ["http://127.0.0.1:9", "http://127.0.0.1:9/v1"];
+  await herder.command({ name: "service.remove", api: openai, baseUrl: "https://example.com/v1" });
+  state.removed.length = 0;
+  for (const base of [v1, plain]) {
+    await herder.command({ name: "model.use", api: openai, baseUrl: base, model: "a" });
+    await herder.command({ name: "model.add", api: openai, baseUrl: base, model: "b" });
+    await herder.command({ name: "service.switch", api: openai, baseUrl: base });
+    assert.deepEqual(view(), [anthropic, plain, "a", [anthropic, plain, ["a", "b"]]]);
+    const shown = events.findLast((event) => event.type === "service")?.service;
+    assert.deepEqual([shown?.address, shown?.state], [{ api: anthropic, baseUrl: plain }, "failed"]);
+    await herder.command({ name: "service.switch", api: anthropic, baseUrl: plain });
+    assert.deepEqual(view(), [openai, base, "a", [openai, base, ["a", "b"]]]);
+    await herder.command({ name: "service.remove", api: openai, baseUrl: base });
+  }
+  await herder.command({ name: "model.use", api: anthropic, baseUrl: plain, model: "c" });
+  await herder.command({ name: "service.switch", api: anthropic, baseUrl: plain });
+  assert.deepEqual(view(), [openai, v1, "c", [openai, v1, ["c"]]]);
+  await herder.command({ name: "model.add", api: anthropic, baseUrl: plain, model: "d" });
+  await herder.command({ name: "service.switch", api: openai, baseUrl: v1 });
+  assert.deepEqual(view(), [openai, v1, "c", [openai, v1, ["c"]], [anthropic, plain, ["d"]]]);
+});
+
+test("a service stays when its key is entered before a model is chosen", async (t) => {
+  const store = phone(t)();
+  const { herder, events } = setup(store, []);
+  // Nothing answers there, so the list fails at once.
+  const address = { api: "openai-completions", baseUrl: "http://127.0.0.1:9" } as const;
+  await herder.command({ name: "key.edit", ...address });
+  const last = events.findLast((event) => event.type === "settings");
+  assert(last?.type === "settings");
+  assert.deepEqual(last.settings.services.map(({ baseUrl, models }) => [baseUrl, models]), [["https://example.com/v1", ["m"]], [address.baseUrl, []]]);
+  assert.equal(last.settings.model, "m");
+  assert.equal(events.findLast((event) => event.type === "service")?.service.state, "failed");
 });

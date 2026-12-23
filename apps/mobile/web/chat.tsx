@@ -3,6 +3,7 @@ import { Fragment, memo, type ReactNode, useLayoutEffect, useRef, useState } fro
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { TrackerCard } from "./cards.tsx";
+import { ModelPicker } from "./model.tsx";
 import { send } from "./runtime.ts";
 import { Figure, Icon, type IconName, Tile, toolIcon } from "./ui.tsx";
 
@@ -111,6 +112,7 @@ export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
   const input = useRef<HTMLTextAreaElement>(null);
   const atEnd = useRef(true);
   const [away, setAway] = useState(false);
+  const [picking, setPicking] = useState(false);
   const running = conversation?.turn === "running";
   const views = viewsIn(conversation?.messages ?? []);
 
@@ -130,10 +132,13 @@ export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
   return (
     <>
       <header>
-        <a className="who" href="#model">
+        <button type="button" className="who" aria-label={`主管，模型 ${settings.model || "还没有设置"}`} onClick={() => (settings.model === "" ? (location.hash = "model") : setPicking(true))}>
           <b>主管</b>
-          <small>{settings.model === "" ? "还没有模型" : settings.model}</small>
-        </a>
+          <small>
+            {settings.model === "" ? "还没有模型" : settings.model}
+            <Icon name="more" />
+          </small>
+        </button>
         <a className="round" href="#trackers" aria-label="组件">
           <Icon name="tracker" />
         </a>
@@ -229,6 +234,7 @@ export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
           </button>
         )}
       </form>
+      {picking && <ModelPicker settings={settings} onClose={() => setPicking(false)} />}
     </>
   );
 }

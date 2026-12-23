@@ -69,7 +69,7 @@ export const clearPairLink = (): void => update({ pairLink: "" });
 
 const PROBLEMS: Record<Problem, string> = {
   busy: "主管还在回答，请先等它完成或点停止。",
-  "no-settings": "请先保存模型服务。",
+  "no-settings": "请先添加模型服务，并选一个模型。",
   "bad-url": "服务地址不对，应类似 https://api.example.com/v1",
   "insecure-url": "公网地址必须用 https，否则密钥会泄露。",
   "no-model": "请填写模型名。",

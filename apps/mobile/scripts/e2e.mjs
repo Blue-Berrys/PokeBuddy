@@ -41,8 +41,14 @@ async function until(what, find, seconds = 40) {
 
 const see = (part) => until(part, () => screen().some((node) => node.includes(part)));
 
+/** What the keyboard or the edge of the screen covers is listed with no height. */
+const isVisible = (node) => {
+  const [left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
+  return right > left && bottom > top;
+};
+
 async function tapNode(what, matches) {
-  const node = await until(what, () => screen().findLast(matches));
+  const node = await until(what, () => screen().findLast((node) => matches(node) && isVisible(node)));
   const [left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
   shell(`input tap ${(left + right) >> 1} ${(top + bottom) >> 1}`);
   await sleep(700);
@@ -76,26 +82,37 @@ const SCENARIOS = {
   "E2E-CHAT": async () => {
     launch();
     await tap("设置模型服务");
-    await tapRow("服务商");
+    await tap("添加服务");
     await tapRow("自定义");
     await type(0, "http://10.0.2.2:8787/v1");
-    await tap("获取模型列表");
-    await tap("从 2 个模型里选");
-    await tap("fake");
-    await tap("保存");
-    await see("已保存");
+    // The keyboard may cover the button, so its own key asks for the models.
+    shell("input keyevent ENTER");
+    await tapRow("fake-large");
+    await see("使用中");
+    await tap("返回");
     await tap("返回");
     await say("hello");
     await see("piece 8");
   },
   "E2E-ANTHROPIC": async () => {
+    // A second service, and the choice between both in the chat.
     await tap("设置");
     await tapRow("模型服务");
+    await tap("添加服务");
+    await tapRow("自定义");
     await tap("Anthropic 兼容");
-    await tap("保存");
-    await see("已保存");
+    await type(0, "http://10.0.2.2:8787");
+    // The keyboard may cover the button, so its own key asks for the models.
+    shell("input keyevent ENTER");
+    await tapRow("fake-large");
+    await see("删除这个服务");
     await tap("返回");
     await tap("返回");
+    await tap("返回");
+    await tapRow("主管，模型 fake-large");
+    await see("10.0.2.2:8787 · OpenAI 兼容");
+    await see("10.0.2.2:8787 · Anthropic 兼容");
+    await tapRow("fake-large");
     await say("hello");
     await see("part 8");
   },
