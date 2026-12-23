@@ -42,7 +42,8 @@ A tool that is off is not offered to the model, and the gate refuses it.
 
 ## Sources
 
-A source lists tools and runs them by name. V1 has two: phone tools (Kotlin) and memory (Node).
+A source lists tools and runs them by name. V1 has four: phone tools (Kotlin), and the web, memory and
+trackers (Node).
 Handover (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
@@ -75,6 +76,20 @@ Memory has its own section below.
 
 **Acceptance:** a new phone tool needs one declaration and one Kotlin module, with no change to the
 Herder, the pipeline or the chat UI.
+
+## Web
+
+Applied ADR: [0011](../adr/0011-the-herder-looks-things-up-on-the-web.md).
+
+| Tool | Default |
+| --- | --- |
+| `web.search` | Runs without asking; at most 10 results from Bing and 360, or from DuckDuckGo when both find nothing |
+| `web.read` | Runs without asking; at most 8000 characters of one page |
+
+- The Herder helps with any topic. For news, prices and facts that may have changed it searches first, and
+  ends its answer with the links it used.
+- `web.read` refuses a link that no search found since the app started and that the owner did not type.
+- One request takes at most 12 seconds, 2 MB and 5 redirects. Files that are not text are refused.
 
 ## Memory
 
