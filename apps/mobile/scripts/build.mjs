@@ -25,6 +25,11 @@ await build({
   logLevel: "warning",
 });
 
+// Phones may have a web view that is years old. It drops what it does not know, and with it every color.
+const css = readFileSync(join(app, "web/main.css"), "utf8");
+const tooNew = /\b(light-dark|color-mix|oklch)\((?=[^)])/.exec(css)?.[1];
+if (tooNew !== undefined) throw new Error(`main.css uses ${tooNew}(), which older web views do not have`);
+
 const { version } = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
 // Tests of the updater point the app to a server on the computer.
 const updateUrl = process.env.POKEBUDDY_UPDATE_URL ?? "https://api.github.com/repos/Blue-Berrys/PokeBuddy/releases/latest";
