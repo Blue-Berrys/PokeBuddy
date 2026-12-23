@@ -49,7 +49,8 @@ createServer(async (request, response) => {
   const review = body.includes("You keep the long-term memory of the Herder");
   const said = messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "";
   // Pictures are long, and any word could be in them.
-  const words = review ? "review" : JSON.stringify(Array.isArray(said) ? said.filter((part) => part.type === "text") : said);
+  // Some keyboards make the first letter large.
+  const words = review ? "review" : JSON.stringify(Array.isArray(said) ? said.filter((part) => part.type === "text") : said).toLowerCase();
   const pictures = Array.isArray(said) ? said.filter((part) => part.type === "image" || part.type === "image_url").length : 0;
   const has = (word) => words.includes(word);
   const log = (what) => console.log(new Date().toISOString(), words, `after ${last.role}:`, what);
