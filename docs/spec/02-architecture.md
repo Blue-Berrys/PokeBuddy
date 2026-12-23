@@ -10,7 +10,7 @@ React UI (Capacitor web view)
    |  commands down, events up
 Node 24, in the app process
    Herder (Pi loop)
-   Tool catalog  <- phone tools, memory; later handover, MCP
+   Tool catalog  <- phone tools, memory; later commands to computers, MCP
    Action pipeline
    SQLite
    |  capability calls

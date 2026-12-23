@@ -19,5 +19,7 @@ Terms shared with AgentHerd keep its meaning.
 | **Entry** | One record in a tracker | |
 | **Widget** | A tracker shown on Android's home screen (桌面小组件) | card |
 | **Paired device** | Another device of the same owner, with its own key (V2) | node |
-| **Shared record** | A typed, append-only entry paired devices exchange (V2) | |
-| **Handover** | A request one device's Herder sends to another's (V2) | remote call |
+| **Herd** | The devices of one owner that are paired with each other (V2) | group, account |
+| **Sync server** | Passes encrypted messages between the devices of a herd; the owner chooses it (V2) | cloud, backend |
+| **Home of a task** | The computer that runs it. Only the home changes the task (V2) | |
+| **Command** | What another device asks the home to do: start, prompt, stop, end, answer an approval (V2) | handover, remote call |

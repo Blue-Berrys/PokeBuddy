@@ -11,7 +11,8 @@ One Herder for all devices needs a lock and full state sync before the phone can
 ## Decision
 
 The phone has its own Herder, conversation, memory and model key. It acts only on the phone, in one
-Pi loop. Work for a computer is handed to that computer's Herder.
+Pi loop. Work for a computer is sent to that computer as a command
+([ADR 0012](0012-commands-go-to-the-home-of-a-task.md)).
 
 ## Alternatives
 
@@ -22,4 +23,4 @@ Pi loop. Work for a computer is handed to that computer's Herder.
 
 - The phone works alone from the first version.
 - The Herders do not know each other's conversations.
-- AgentHerd records the same decision as its ADR 0130, still proposed there.
+- AgentHerd accepted the same decision on 2026-12-22 as its ADR 0130.
