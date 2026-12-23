@@ -58,7 +58,8 @@ createServer(async (request, response) => {
   // A review of the memory finds one fact, when the owner said "I live in Berlin".
   const review = body.includes("You keep the long-term memory of the Herder");
   const words = review ? "review" : JSON.stringify(messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "");
-  const has = (word) => words.includes(word);
+  // The keyboard may write the first letter large.
+  const has = (word) => words.toLowerCase().includes(word);
   const log = (what) => console.log(new Date().toISOString(), words, `after ${last.role}:`, what);
   let open = true;
   response.on("close", () => {
@@ -99,7 +100,7 @@ createServer(async (request, response) => {
     if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(body)?.[1] ?? "none";
     if (["tradd", "trread", "trbmi"].includes(word)) input.tracker = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
     if (word === "wasms" || word === "wanote") input.tracker = /- \[([^\]]+)\] 支出:/.exec(body)?.[1] ?? "none";
-    if (word === "wasms") input.from = /wasms (\d+)/.exec(words)?.[1];
+    if (word === "wasms") input.from = /wasms (\d+)/i.exec(words)?.[1];
     if (word === "trshow") input.id = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
     if (name === "schedule_create") input.first = soon(/It is [^(]*\(([^)]+)\)/.exec(body)?.[1] ?? "UTC");
     log(`calls ${name}`);

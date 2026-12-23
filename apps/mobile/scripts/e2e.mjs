@@ -236,6 +236,8 @@ const SCENARIOS = {
     sms("您尾号1234卡消费20.00元");
     post("b", "付款3.00元");
     await see("今天 68.5 元");
+    // The system keeps an app that listens running, and later scenarios end it.
+    shell(`cmd notification disallow_listener ${APP}/io.github.blueberrys.pokebuddy.NotificationSource`);
   },
   "E2E-UNDO": async () => {
     shell(`pm grant ${APP} android.permission.READ_CALENDAR`);
