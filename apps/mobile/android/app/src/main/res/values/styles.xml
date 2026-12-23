@@ -14,7 +14,6 @@
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
         <item name="android:windowBackground">@color/page</item>
-        <item name="android:alertDialogTheme">@style/AppTheme.Dialog</item>
     </style>
 
 
@@ -24,15 +23,17 @@
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 
-    <style name="AppTheme.Dialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/dialog_background</item>
+    <!-- Sheet.kt draws the rest. -->
+    <style name="AppTheme.Sheet" parent="Theme.AppCompat.DayNight.Dialog">
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="colorAccent">@color/accent</item>
     </style>
 
     <!-- Only the dialog of TrackerActivity is visible. -->
     <style name="AppTheme.Window" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="android:alertDialogTheme">@style/AppTheme.Dialog</item>
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowContentOverlay">@null</item>

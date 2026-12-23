@@ -1,6 +1,5 @@
 package io.github.blueberrys.pokebuddy
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -46,7 +45,7 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
             if (mode == ALLOW) {
                 agree()
             } else {
-                ask(context.getString(R.string.card_title), "${declaration.getString("title")}\n\n$question", agree) { reply(false, it) }
+                ask(declaration.getString("title"), question, agree, context.getString(R.string.card_title)) { reply(false, it) }
             }
         }
     }
@@ -120,7 +119,7 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
 
     private fun onScreen() = requireNotNull(MainActivity.visible) { "The app is not on screen, so the owner cannot be asked" }
 
-    private fun ask(title: String, question: String, yes: () -> Unit, no: (String) -> Unit) {
+    private fun ask(title: String, question: String, yes: () -> Unit, caption: String = "", no: (String) -> Unit) {
         var answered = false
         val once = { answer: () -> Unit ->
             if (!answered) {
@@ -128,18 +127,22 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
                 answer()
             }
         }
-        val dialog = AlertDialog.Builder(onScreen())
-            .setTitle(title)
-            .setMessage(question)
-            .setPositiveButton(R.string.allow) { _, _ -> once(yes) }
-            .setNegativeButton(R.string.refuse) { _, _ -> once { no("The owner refused") } }
-            .setOnDismissListener { once { no("The owner did not answer") } }
-            .create()
-        dialog.show()
+        val card = Sheet(onScreen(), title, caption)
+        card.text(question)
+        card.action(context.getString(R.string.refuse), false) {
+            once { no("The owner refused") }
+            card.dismiss()
+        }
+        val allow = card.action(context.getString(R.string.allow), true) {
+            once(yes)
+            card.dismiss()
+        }
+        card.setOnDismissListener { once { no("The owner did not answer") } }
+        card.show()
         // Ignore taps while another app draws over the card.
-        dialog.window?.decorView?.filterTouchesWhenObscured = true
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).filterTouchesWhenObscured = true
-        main.postDelayed({ dialog.dismiss() }, 60_000)
+        card.window?.decorView?.filterTouchesWhenObscured = true
+        allow.filterTouchesWhenObscured = true
+        main.postDelayed({ card.dismiss() }, 60_000)
     }
 
     private fun onMain(reply: Reply, block: () -> Unit) {
