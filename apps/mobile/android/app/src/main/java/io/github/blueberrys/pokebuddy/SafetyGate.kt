@@ -127,8 +127,9 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
                 answer()
             }
         }
-        val card = Sheet(onScreen(), title, caption)
-        card.text(question)
+        val card = Sheet(onScreen(), title, caption, face = true)
+        // Only the questions of tools have a caption.
+        if (caption.isEmpty()) card.text(question) else card.details(question)
         card.action(context.getString(R.string.refuse), false) {
             once { no("The owner refused") }
             card.dismiss()
