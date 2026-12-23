@@ -7,5 +7,6 @@
     <color name="on_accent">#FFFFFF</color>
     <color name="ink">#111113</color>
     <color name="dim">#6C6C72</color>
+    <color name="inset">#F4F4F7</color>
     <color name="well">#1F767680</color>
 </resources>

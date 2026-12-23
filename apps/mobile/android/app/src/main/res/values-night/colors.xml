@@ -6,5 +6,6 @@
     <color name="accent">#0A84FF</color>
     <color name="ink">#F5F5F7</color>
     <color name="dim">#98989F</color>
+    <color name="inset">#29292B</color>
     <color name="well">#42767680</color>
 </resources>
