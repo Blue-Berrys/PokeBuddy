@@ -9,7 +9,7 @@ import { MAX_MEMORY } from "./memory-rules.ts";
 import type { PhoneDevices } from "./devices.ts";
 import { cannotSee, MAX_PICTURES, pictureContent, type Pictures, picturesOf } from "./pictures.ts";
 import type { ConversationView, MessageView, PageCommand, PageEvent, Problem, ServiceAddress, ServiceView, ToolView } from "./page.ts";
-import { checkAddress, checkSettings, listModels, type ModelSettings, modelOf, Services } from "./settings.ts";
+import { checkAddress, checkSettings, listModels, type ModelSettings, modelOf, Services, switched } from "./settings.ts";
 import { type ChatMessage, type Store, type StoredMessage, textOf } from "./store.ts";
 import { promptTrackers, type Trackers } from "./trackers.ts";
 import type { Updater } from "./updater.ts";
@@ -157,6 +157,13 @@ export class Herder {
         if (!this.services.list().some(({ baseUrl }) => new URL(baseUrl).origin === origin)) await this.options.removeKey(origin);
         return this.postSettings();
       }
+      case "service.switch": {
+        const address = checkAddress({ api: command.api, baseUrl: command.baseUrl });
+        if (typeof address === "string") return this.problem(address);
+        const next = this.services.switch(address);
+        await this.postSettings();
+        return this.service("service.open", next);
+      }
       case "service.open":
       case "key.edit":
       case "models.list":
@@ -212,7 +219,9 @@ export class Herder {
   private async postSettings(): Promise<void> {
     // A key that cannot be read must be entered again, like one that is missing.
     const hasKey = (baseUrl: string) => this.options.getKey(new URL(baseUrl).origin).then((key) => key !== "", () => false);
-    const services = await Promise.all(this.services.list().map(async (service) => ({ ...service, hasKey: await hasKey(service.baseUrl) })));
+    const services = await Promise.all(
+      this.services.list().map(async (service) => ({ ...service, hasKey: await hasKey(service.baseUrl), switched: switched(service) })),
+    );
     const current = this.services.current();
     const used = current !== undefined && (await hasKey(current.baseUrl));
     this.options.post({ type: "settings", settings: { api: "openai-completions", baseUrl: "", model: "", ...current, hasKey: used, services } });

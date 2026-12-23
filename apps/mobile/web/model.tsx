@@ -143,7 +143,7 @@ export function ServicePage({ path, settings, service }: { path: string; setting
   const [baseUrl, setBaseUrl] = useState(() => decodeURIComponent(path.slice(cut + 1)));
   const [words, setWords] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const typed = path.slice(cut + 1) === "";
+  const [typed, setTyped] = useState(path.slice(cut + 1) === "");
   const address = { api, baseUrl };
   const known = service !== undefined && same(service.address, address) ? service : undefined;
   const saved = settings.services.find((item) => same(item, known?.tidy ?? address));
@@ -153,6 +153,15 @@ export function ServicePage({ path, settings, service }: { path: string; setting
     if (next.baseUrl.trim() !== "") send({ name: "service.open", api: next.api, baseUrl: next.baseUrl });
   };
   useEffect(() => open(address), []);
+
+  const switchApi = ({ switched }: SettingsView["services"][number]) => {
+    send({ name: "service.switch", ...address });
+    setTyped(false);
+    setApi(switched.api);
+    setBaseUrl(switched.baseUrl);
+    // The same page, so the back button does not stop at the old address.
+    history.replaceState(history.state, "", pathOf(switched));
+  };
 
   const added = saved?.models ?? [];
   const wish = words.trim();
@@ -201,6 +210,17 @@ export function ServicePage({ path, settings, service }: { path: string; setting
                   }}
                 />
               </label>
+            </div>
+          ) : saved !== undefined && presetOf(address) === CUSTOM ? (
+            <div className="form">
+              <div className="switcher" role="group" aria-label="接口格式">
+                {APIS.map(([value, name]) => (
+                  <button key={value} type="button" aria-pressed={api === value} onClick={() => api === value || switchApi(saved)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <p>{saved.baseUrl}</p>
             </div>
           ) : (
             <div className="line">

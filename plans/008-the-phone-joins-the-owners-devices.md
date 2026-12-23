@@ -15,7 +15,7 @@
 
 It is the first step of [working with AgentHerd](../docs/design/2026-12-22-working-with-agentherd.md):
 commands and task updates need a paired, encrypted connection. The owner sees the phone in AgentHerd's
-牧场 and the computers on the phone.
+营地 and the computers on the phone.
 
 ## Current state
 

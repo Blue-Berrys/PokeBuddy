@@ -52,6 +52,8 @@ export type PageCommand =
   | ({ name: "model.remove"; model: string } & ServiceAddress)
   /** With its key, unless another service at the same address needs it. */
   | ({ name: "service.remove" } & ServiceAddress)
+  /** Asks a saved service in its other API from now on. */
+  | ({ name: "service.switch" } & ServiceAddress)
   /** These three answer with a "service" event; the service need not be saved. */
   | ({ name: "service.open" } & ServiceAddress)
   | ({ name: "key.edit" } & ServiceAddress)
@@ -114,6 +116,8 @@ export interface ServiceView {
 export interface SavedService extends ServiceAddress {
   /** The ones the owner wants to choose from in the chat. */
   models: string[];
+  /** Its address in the other API, once the owner switched. */
+  other?: string;
 }
 
 /** The model in use, and every service the owner saved. */
@@ -121,7 +125,7 @@ export interface SettingsView extends ServiceAddress {
   /** "" when there is none. */
   model: string;
   hasKey: boolean;
-  services: (SavedService & { hasKey: boolean })[];
+  services: (SavedService & { hasKey: boolean; switched: ServiceAddress })[];
 }
 
 export interface ToolView {

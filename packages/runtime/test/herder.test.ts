@@ -345,6 +345,38 @@ test("the owner keeps several services, switches between them, and a removed one
   assert.equal(events.findLast((event) => event.type === "problem")?.problem, "no-settings");
 });
 
+test("a service switches to its other API and back with its models, and one saved in both stays as it is", async (t) => {
+  const { herder, events, state } = setup(phone(t)(), []);
+  const view = () => {
+    const last = events.findLast((event) => event.type === "settings");
+    assert(last?.type === "settings");
+    const { api, baseUrl, model, services } = last.settings;
+    return [api, baseUrl, model, ...services.map((service) => [service.api, service.baseUrl, service.models])];
+  };
+  // Nothing answers there, so the list fails at once.
+  const [openai, anthropic] = ["openai-completions", "anthropic-messages"] as const;
+  const [plain, v1] = ["http://127.0.0.1:9", "http://127.0.0.1:9/v1"];
+  await herder.command({ name: "service.remove", api: openai, baseUrl: "https://example.com/v1" });
+  state.removed.length = 0;
+  for (const base of [v1, plain]) {
+    await herder.command({ name: "model.use", api: openai, baseUrl: base, model: "a" });
+    await herder.command({ name: "model.add", api: openai, baseUrl: base, model: "b" });
+    await herder.command({ name: "service.switch", api: openai, baseUrl: base });
+    assert.deepEqual(view(), [anthropic, plain, "a", [anthropic, plain, ["a", "b"]]]);
+    const shown = events.findLast((event) => event.type === "service")?.service;
+    assert.deepEqual([shown?.address, shown?.state], [{ api: anthropic, baseUrl: plain }, "failed"]);
+    await herder.command({ name: "service.switch", api: anthropic, baseUrl: plain });
+    assert.deepEqual(view(), [openai, base, "a", [openai, base, ["a", "b"]]]);
+    await herder.command({ name: "service.remove", api: openai, baseUrl: base });
+  }
+  await herder.command({ name: "model.use", api: anthropic, baseUrl: plain, model: "c" });
+  await herder.command({ name: "service.switch", api: anthropic, baseUrl: plain });
+  assert.deepEqual(view(), [openai, v1, "c", [openai, v1, ["c"]]]);
+  await herder.command({ name: "model.add", api: anthropic, baseUrl: plain, model: "d" });
+  await herder.command({ name: "service.switch", api: openai, baseUrl: v1 });
+  assert.deepEqual(view(), [openai, v1, "c", [openai, v1, ["c"]], [anthropic, plain, ["d"]]]);
+});
+
 test("a service stays when its key is entered before a model is chosen", async (t) => {
   const store = phone(t)();
   const { herder, events } = setup(store, []);
