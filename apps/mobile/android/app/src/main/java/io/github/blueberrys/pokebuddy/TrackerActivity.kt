@@ -1,7 +1,6 @@
 package io.github.blueberrys.pokebuddy
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Context
 import android.content.Intent
@@ -15,10 +14,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.Spinner
-import android.widget.TextView
 import android.widget.Toast
 import java.util.Calendar
 import java.util.Locale
@@ -28,7 +24,7 @@ import org.json.JSONObject
 /** The small windows of a widget, which itself cannot take text: record an entry, or choose a tracker. */
 class TrackerActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
-    private var dialog: AlertDialog? = null
+    private var dialog: Sheet? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,60 +42,53 @@ class TrackerActivity : Activity() {
     }
 
     private fun choose(trackers: List<JSONObject>, widget: Int) {
-        val builder = AlertDialog.Builder(this).setTitle(R.string.widget_choose_title)
-        if (trackers.isEmpty()) {
-            builder.setMessage(R.string.widget_none)
-        } else {
-            builder.setItems(trackers.map { it.getString("name") }.toTypedArray()) { _, index ->
-                TrackerWidget.choose(this, widget, trackers[index].getString("id"))
+        val dialog = Sheet(this, getString(R.string.widget_choose_title))
+        if (trackers.isEmpty()) dialog.text(getString(R.string.widget_none))
+        for (tracker in trackers) {
+            dialog.choice(tracker.getString("name")) {
+                TrackerWidget.choose(this, widget, tracker.getString("id"))
+                dialog.dismiss()
             }
         }
-        show(builder.setNegativeButton(R.string.cancel, null).create())
+        dialog.action(getString(R.string.cancel), false) { dialog.dismiss() }
+        show(dialog)
     }
 
     private fun record(tracker: JSONObject) {
         val fields = tracker.getJSONArray("fields")
-        val form = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val margin = (24 * resources.displayMetrics.density).toInt()
-            setPadding(margin, margin / 3, margin, 0)
-        }
+        val dialog = Sheet(this, tracker.getString("name"))
         // Node fills in the calculated ones.
         val inputs = (0 until fields.length()).map(fields::getJSONObject).filter { !it.has("formula") }.map { field ->
             val name = field.getString("name")
             val label = if (field.has("unit")) "$name（${field.getString("unit")}）" else name
             val (view, read) = input(field.getString("type"))
             view.contentDescription = label
-            form.addView(TextView(this).apply { text = label })
-            form.addView(view)
+            dialog.field(label, view)
             Triple(name, view, read)
         }
-        val problem = TextView(this).apply { visibility = View.GONE }
-        form.addView(problem)
+        val problem = dialog.text("").apply { visibility = View.GONE }
         val fail = { text: String ->
             problem.text = text
             problem.visibility = View.VISIBLE
         }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(tracker.getString("name"))
-            .setView(ScrollView(this).apply { addView(form) })
-            .setPositiveButton(R.string.save, null)
-            .setNegativeButton(R.string.cancel, null)
-            .create()
+        dialog.action(getString(R.string.cancel), false) { dialog.dismiss() }
+        // The same id for every try, so that a try after a late answer does not record twice.
+        val id = UUID.randomUUID().toString()
+        var send = {}
+        val save = dialog.action(getString(R.string.save), true) { send() }
         show(dialog)
         (inputs.first().second as? EditText)?.takeIf { it.isFocusable }?.let {
             it.requestFocus()
-            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+            dialog.window?.setSoftInputMode(
+                WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE,
+            )
         }
 
-        // The same id for every try, so that a try after a late answer does not record twice.
-        val id = UUID.randomUUID().toString()
-        val save = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-        // Set here, because a listener of the builder would close the window before Node has answered.
-        save.setOnClickListener {
+        // The window stays open until Node has answered.
+        send = send@{
             val values = JSONObject()
             for ((name, _, read) in inputs) read()?.let { values.put(name, it) }
-            if (values.length() == 0) return@setOnClickListener fail(getString(R.string.record_empty))
+            if (values.length() == 0) return@send fail(getString(R.string.record_empty))
             save.isEnabled = false
             problem.visibility = View.GONE
             val late = Runnable {
@@ -154,7 +143,7 @@ class TrackerActivity : Activity() {
         }
     }
 
-    private fun show(dialog: AlertDialog) {
+    private fun show(dialog: Sheet) {
         this.dialog = dialog
         dialog.setOnDismissListener { finish() }
         dialog.show()

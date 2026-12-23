@@ -4,4 +4,7 @@
     <color name="page">#000000</color>
     <color name="surface">#1C1C1E</color>
     <color name="accent">#0A84FF</color>
+    <color name="ink">#F5F5F7</color>
+    <color name="dim">#98989F</color>
+    <color name="well">#42767680</color>
 </resources>

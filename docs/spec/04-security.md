@@ -23,6 +23,7 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - Sending, ordering and deleting for good always need a card (`confirm: always`).
 - An unknown tool or an error in the gate means refuse.
 - Only a native card can turn a tool's confirmation off.
+- A card ignores taps in its first half second, and while another app draws over it. It opens where the owner may be typing.
 
 ## Messages
 

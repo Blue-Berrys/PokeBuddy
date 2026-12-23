@@ -1,6 +1,5 @@
 package io.github.blueberrys.pokebuddy
 
-import android.app.AlertDialog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -9,7 +8,6 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
-import android.widget.FrameLayout
 
 /**
  * Model keys, one per service (docs/spec/04-security.md). The owner types a key into a native dialog
@@ -33,26 +31,20 @@ class KeyVault(context: Context) {
                 importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
                 setHint(R.string.key_hint)
             }
-            val margin = (24 * activity.resources.displayMetrics.density).toInt()
-            val frame = FrameLayout(activity).apply {
-                setPadding(margin, 0, margin, 0)
-                addView(field)
-            }
             var error: Exception? = null
-            val dialog = AlertDialog.Builder(activity)
-                .setTitle(R.string.key_title)
-                .setMessage(origin)
-                .setView(frame)
-                .setPositiveButton(R.string.save) { _, _ ->
-                    try {
-                        saved.set(origin, field.text.toString().trim())
-                    } catch (e: Exception) {
-                        error = e
-                    }
+            val dialog = Sheet(activity, activity.getString(R.string.key_title))
+            dialog.text(origin)
+            dialog.field("", field)
+            dialog.action(activity.getString(R.string.cancel), false) { dialog.dismiss() }
+            dialog.action(activity.getString(R.string.save), true) {
+                try {
+                    saved.set(origin, field.text.toString().trim())
+                } catch (e: Exception) {
+                    error = e
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .setOnDismissListener { reply(error == null, error?.toString() ?: "") }
-                .create()
+                dialog.dismiss()
+            }
+            dialog.setOnDismissListener { reply(error == null, error?.toString() ?: "") }
             dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             dialog.show()
         }
