@@ -26,7 +26,7 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 | Chat | Messages, tool steps and their results; the model in use, and a sheet to switch to another model of any saved service |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
-| Model services | Save several: a provider or a custom address with the OpenAI or the Anthropic API, its API key, and the models to choose from in the chat, typed or from the list of the service; remove one with its key |
+| Model services | Save several: a provider or a custom address with the OpenAI or the Anthropic API, its API key, and the models to choose from in the chat, typed or from the list of the service; switch a custom one to the other API and keep its key and models; remove one with its key |
 | Automatic records | Turn text messages and notifications on or off; pause and delete the rules that fill trackers |
 | Settings | Links to the model services, tools, memories and automatic records; clear the conversation, background running, about |
 

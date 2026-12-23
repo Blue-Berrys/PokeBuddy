@@ -29,6 +29,13 @@ export function checkSettings(address: ServiceAddress, model: string): ModelSett
 
 const same = (a: ServiceAddress, b: ServiceAddress): boolean => a.api === b.api && a.baseUrl === b.baseUrl;
 
+/** The service in its other API. OpenAI addresses mostly end in /v1, and Anthropic ones never do. */
+export function switched({ api, baseUrl, other }: SavedService): ServiceAddress {
+  return api === "anthropic-messages"
+    ? { api: "openai-completions", baseUrl: other ?? `${baseUrl}/v1` }
+    : { api: "anthropic-messages", baseUrl: other ?? baseUrl.replace(/\/v1$/, "") };
+}
+
 /** The services the owner saved, and the model in use. Addresses are checked before they come here. */
 export class Services {
   private readonly store: Store;
@@ -62,6 +69,19 @@ export class Services {
   use(settings: ModelSettings): void {
     this.store.setMeta("model", JSON.stringify(settings));
     this.add(settings, settings.model);
+  }
+
+  /** Its models stay, and so does its use. When the owner saved it in both APIs, both stay as they are. */
+  switch(address: ServiceAddress): ServiceAddress {
+    const services = this.list();
+    const service = services.find((saved) => same(saved, address));
+    if (service === undefined) return address;
+    const next = switched(service);
+    if (services.some((saved) => same(saved, next))) return next;
+    this.save(services.map((saved) => (saved === service ? { ...next, models: service.models, other: service.baseUrl } : saved)));
+    const current = this.current();
+    if (current !== undefined && same(current, address)) this.store.setMeta("model", JSON.stringify({ ...next, model: current.model }));
+    return next;
   }
 
   /** Without a model the whole service goes. When it was in use, the next one takes its place. */
