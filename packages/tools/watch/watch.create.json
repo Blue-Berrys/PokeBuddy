@@ -1,0 +1,73 @@
+{
+  "name": "watch.create",
+  "version": 1,
+  "title": "自动记录",
+  "description": "Let the app fill a tracker by itself from messages that arrive later. The tracker must exist. The owner sees the rule and what it finds in the messages of the last 90 days. The result says how many fit; when none do, look at the form again with watch_examples and replace the watch. For a payment that both a bank and an app report, make two watches for the same tracker: the app records it once.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "tracker": {
+        "type": "string",
+        "description": "The id of the tracker"
+      },
+      "source": {
+        "type": "string",
+        "enum": [
+          "sms",
+          "notification"
+        ],
+        "description": "sms: text messages, such as those of a bank or a parcel service. notification: what other apps show, such as payments of WeChat (com.tencent.mm) and Alipay (com.eg.android.AlipayGphone)"
+      },
+      "from": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "For sms, a part of the sender's number, such as 95588. For notification, the package name of the app, which is required"
+      },
+      "patterns": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 5,
+        "items": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": "Fixed words exactly as in the message, * for up to 60 characters of anything, and {field name} for a value. Example: 消费*{金额}元. A number may be written as 1,234.50. Keep the fixed words few. For notification the text is the title, a space and the words. The first pattern that fits counts"
+      },
+      "set": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "description": "Values that are the same in every entry, by field name, such as {\"来源\": \"招商银行\"}"
+      },
+      "past_days": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 365,
+        "description": "Also record the text messages of so many past days. Leave it out unless the owner wants past ones"
+      },
+      "replaces": {
+        "type": "string",
+        "description": "The id of a watch that this one takes the place of"
+      }
+    },
+    "required": [
+      "tracker",
+      "source",
+      "patterns"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "ask",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "never"
+}

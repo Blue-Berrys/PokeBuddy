@@ -10,11 +10,12 @@ import { PhoneDevices } from "./devices.ts";
 import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
 import { MemorySource } from "./memory.ts";
-import type { PageEvent } from "./page.ts";
+import type { MessageSource, PageEvent, SourceState } from "./page.ts";
 import { Store } from "./store.ts";
 import { Trackers } from "./trackers.ts";
 import { UiSource } from "./ui.ts";
 import { Updater } from "./updater.ts";
+import { type Message, Watches } from "./watches.ts";
 import { WebSource } from "./web.ts";
 
 // Set by apps/mobile/scripts/build.mjs.
@@ -43,6 +44,7 @@ const store = new Store(join(folder, "pokebuddy.db"));
 const host = new Host(
   (command) => void ready.then(({ herder }) => herder.command(command)),
   async (entry) => (await ready).trackers.record(entry),
+  async (message) => (await ready).watches.receive(message),
 );
 const states = new ToolStates(host);
 
@@ -52,7 +54,7 @@ async function request(message: { type: string } & Record<string, unknown>): Pro
   return reply.text;
 }
 
-async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
+async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: Watches }> {
   await states.load();
   const inNode = (area: string) => states.declarations(false).filter(({ name }) => name.startsWith(`${area}.`));
   const ask = (call: ToolCall, question: string) => askGate(host, call, question);
@@ -64,6 +66,17 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
     post,
     showWidgets: (items) => host.post({ type: "widgets", trackers: items }),
     pin: (tracker) => host.post({ type: "widget.pin", tracker }),
+  });
+  const watches = new Watches({
+    store,
+    declarations: inNode("watch"),
+    ask,
+    post,
+    trackersChanged: () => trackers.changed(),
+    sources: async () => JSON.parse(await request({ type: "sources" })) as Record<MessageSource, SourceState>,
+    setSource: async (source, on) => void (await request({ type: "source.set", source, on })),
+    messages: async (source, since, app = "") => JSON.parse(await request({ type: "messages", source, since, app })) as Message[],
+    setApps: (apps) => host.post({ type: "source.apps", apps }),
   });
   const devices = new PhoneDevices({
     store,
@@ -88,6 +101,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
           new MemorySource(store, inNode("memory"), ask),
           new WebSource(store, inNode("web"), ask),
           trackers,
+          watches,
           new UiSource(store, inNode("ui"), ask),
         ],
         "android",
@@ -99,6 +113,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
       ((model.api === "anthropic-messages" ? anthropic : openai) as StreamFn)(model, context, options)) as StreamFn,
     post,
     trackers,
+    watches,
     devices,
     getKey: (origin) => request({ type: "key.get", origin }),
     editKey: async (origin) => void (await request({ type: "key.edit", origin })),
@@ -118,7 +133,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
     }),
     setWorking: (on) => host.post({ type: "service", on }),
   });
-  return { herder, trackers };
+  return { herder, trackers, watches };
 }
 
 const ready = start();

@@ -1,9 +1,10 @@
-import type { EntryView, TrackerField, TrackerView } from "@pokebuddy/runtime/page";
+import type { EntryView, TrackerField, TrackerView, WatchView } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
 import { Bars, colorOf, Plot, pointsOf, summary, TrackerCard } from "./cards.tsx";
 import { EntryForm } from "./entry-form.tsx";
 import { type State, send } from "./runtime.ts";
 import { DeleteSheet, Header } from "./ui.tsx";
+import { originText, WatchList } from "./watches.tsx";
 
 const time = new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" });
 
@@ -74,7 +75,10 @@ function Entry({ tracker, entry }: { tracker: TrackerView; entry: EntryView }) {
   return (
     <div className="entry">
       <p>{summary(tracker.fields, entry.values)}</p>
-      <small>{time.format(entry.at)}</small>
+      <small>
+        {time.format(entry.at)}
+        {entry.origin !== undefined && ` · 自动记录，${originText(entry.origin)}`}
+      </small>
       <div className="actions">
         <button type="button" onClick={() => setMode("edit")}>
           修改
@@ -96,11 +100,12 @@ function Entry({ tracker, entry }: { tracker: TrackerView; entry: EntryView }) {
   );
 }
 
-export function Tracker({ id, items, loaded }: { id: string; items: TrackerView[]; loaded: State["entries"] }) {
+export function Tracker({ id, items, loaded, watches }: { id: string; items: TrackerView[]; loaded: State["entries"]; watches: WatchView[] }) {
   const [deleting, setDeleting] = useState(false);
   useEffect(() => send({ name: "tracker.open", id }), [id]);
   const tracker = items.find((item) => item.id === id);
   const entries = loaded?.trackerId === id ? loaded.entries : [];
+  const own = watches.filter(({ trackerId }) => trackerId === id);
   return (
     <>
       <Header title={tracker?.name ?? "组件"} />
@@ -111,7 +116,7 @@ export function Tracker({ id, items, loaded }: { id: string; items: TrackerView[
           <EntryForm tracker={tracker} />
           {tracker.view === "line" &&
             tracker.fields.filter(({ type }) => type === "number").map((field) => <Chart key={field.name} field={field} entries={entries} />)}
-          {tracker.view === "goal" && (
+          {(tracker.view === "goal" || tracker.view === "total") && (
             <figure className="group">
               <figcaption>最近 14 天</figcaption>
               <Bars tracker={tracker} height={140} />
@@ -128,6 +133,12 @@ export function Tracker({ id, items, loaded }: { id: string; items: TrackerView[
             </>
           )}
           {loaded?.trackerId === id && loaded.more && <p className="empty">只显示最近 {entries.length} 条。</p>}
+          {own.length > 0 && (
+            <>
+              <h2>自动记录</h2>
+              <WatchList items={own} />
+            </>
+          )}
           <h2>组件设置</h2>
           <section className="group form">
             <button type="button" className="quiet" onClick={() => send({ name: "tracker.pin", id })}>

@@ -10,10 +10,11 @@ import { Settings } from "./settings.tsx";
 import { Tools } from "./tools.tsx";
 import { Tracker, Trackers } from "./trackers.tsx";
 import { Icon } from "./ui.tsx";
+import { WatchesPage } from "./watches.tsx";
 
 const TRACKER = "#tracker/";
 /** Every page but the chat. */
-const PAGES = /^#(settings|model|tools|memories|devices|trackers|tracker\/.*)$/;
+const PAGES = /^#(settings|model|tools|memories|devices|watches|trackers|tracker\/.*)$/;
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -46,10 +47,12 @@ function App() {
         <Memories {...state.memories} />
       ) : page === "#devices" ? (
         <DevicesPage view={state.devices} opened={state.pairLink} />
+      ) : page === "#watches" ? (
+        <WatchesPage view={state.watches} />
       ) : page === "#trackers" ? (
         <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
       ) : page.startsWith(TRACKER) ? (
-        <Tracker key={page} id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} />
+        <Tracker key={page} id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} watches={state.watches?.items ?? []} />
       ) : (
         <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} trackers={state.trackers} />
       )}

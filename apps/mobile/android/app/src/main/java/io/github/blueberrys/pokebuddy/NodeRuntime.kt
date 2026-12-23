@@ -9,6 +9,7 @@ import android.system.Os
 import android.util.Log
 import java.io.File
 import java.util.TimeZone
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONArray
 import org.json.JSONObject
@@ -28,7 +29,7 @@ object NodeRuntime {
     /** The keys that prove to the owner's other devices who this phone is. */
     private lateinit var secrets: SealedStore
 
-    /** Who waits for the answer to an entry, by its id. */
+    /** Who waits until an entry or a message is saved, by its id. */
     private val recording = ConcurrentHashMap<String, (ok: Boolean, text: String) -> Unit>()
 
     /** Receives what the page may show. Nothing else reaches the web view. */
@@ -60,6 +61,13 @@ object NodeRuntime {
     fun record(id: String, tracker: String, at: Long, values: JSONObject, done: (ok: Boolean, text: String) -> Unit) {
         recording[id] = done
         send(JSONObject().put("type", "record").put("id", id).put("trackerId", tracker).put("at", at).put("values", values))
+    }
+
+    /** A text message or a notification. Node may still be starting; then `done` runs later. */
+    fun message(message: JSONObject, done: () -> Unit) {
+        val id = UUID.randomUUID().toString()
+        recording[id] = { _, _ -> done() }
+        send(message.put("type", "message").put("id", id))
     }
 
     private fun send(message: JSONObject) = sendToNode(message.toString().encodeToByteArray())
@@ -111,6 +119,14 @@ object NodeRuntime {
             "recorded" -> recording.remove(id)?.invoke(message.getBoolean("ok"), message.getString("text"))
             "widgets" -> TrackerWidget.show(context, message.getJSONArray("trackers"))
             "widget.pin" -> Handler(Looper.getMainLooper()).post { TrackerWidget.pin(context, message.getString("tracker")) }
+            "sources" -> reply(true, MessageSources.state(context).toString())
+            "source.set" -> gate.setSource(message.getString("source"), message.getBoolean("on"), reply)
+            "source.apps" -> MessageSources.setApps(context, message.getJSONArray("apps"))
+            "messages" -> try {
+                reply(true, MessageSources.messages(context, message.getString("source"), message.getLong("since"), message.optString("app")).toString())
+            } catch (error: Exception) {
+                reply(false, error.message ?: error.javaClass.simpleName)
+            }
             "service" -> TurnService.set(context, message.getBoolean("on"))
             "ui" -> {
                 val event = message.getJSONObject("event")

@@ -21,6 +21,10 @@ const CALLS = {
   trshow: ["ui_show", { kind: "tracker" }],
   trgoal: ["tracker_create", { name: "喝水", fields: [{ name: "喝水量", type: "number", unit: "ml" }], view: "goal", goal: 2000, quick: [200, 300, 500] }],
   trstreak: ["tracker_create", { name: "运动", fields: [{ name: "完成", type: "check" }], view: "streak" }],
+  trspend: ["tracker_create", { name: "支出", fields: [{ name: "金额", type: "number", unit: "元" }], view: "total" }],
+  waform: ["watch_examples", { source: "sms", words: "消费" }],
+  wasms: ["watch_create", { source: "sms", patterns: ["消费{金额}元"], past_days: 1 }],
+  wanote: ["watch_create", { source: "notification", from: "com.android.shell", patterns: ["付款{金额}元"] }],
   trbmi: ["tracker_update", { add: [{ name: "BMI", type: "number", formula: "{体重} / (1.77 * 1.77)" }] }],
 };
 const broken = new Set();
@@ -83,6 +87,8 @@ createServer(async (request, response) => {
     // The prompt lists memories as "- [id] text".
     if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(body)?.[1] ?? "none";
     if (["tradd", "trread", "trbmi"].includes(word)) input.tracker = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
+    if (word === "wasms" || word === "wanote") input.tracker = /- \[([^\]]+)\] 支出:/.exec(body)?.[1] ?? "none";
+    if (word === "wasms") input.from = /wasms (\d+)/.exec(words)?.[1];
     if (word === "trshow") input.id = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
     log(`calls ${name}`);
     const call = { index: 0, id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } };

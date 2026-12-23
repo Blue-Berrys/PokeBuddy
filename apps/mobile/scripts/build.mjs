@@ -43,7 +43,7 @@ await build({
   logLevel: "warning",
 });
 
-const tools = ["phone", "web", "memory", "tracker", "ui"].flatMap((name) => {
+const tools = ["phone", "web", "memory", "tracker", "watch", "ui"].flatMap((name) => {
   const folder = join(packages, "tools", name);
   return readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")));
 });

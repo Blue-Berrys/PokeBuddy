@@ -84,6 +84,31 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
         ask(context.getString(R.string.allow_title), question, save) { reply(true, "") }
     }
 
+    /** Reading messages starts only after the owner agreed here, and after the system agreed. */
+    fun setSource(source: String, on: Boolean, reply: Reply) = onMain(reply) {
+        require(source == MessageSources.SMS || source == MessageSources.NOTIFICATION) { "Unknown source" }
+        if (!on) {
+            MessageSources.setOn(context, source, false)
+            return@onMain reply(true, "")
+        }
+        val sms = source == MessageSources.SMS
+        val allow = {
+            // The owner said yes; the page shows when the system still says no.
+            val save = {
+                MessageSources.setOn(context, source, true)
+                reply(true, "")
+            }
+            when {
+                MessageSources.isAllowed(context, source) -> save()
+                sms -> onScreen().askPermissions(MessageSources.SMS_PERMISSIONS) { save() }
+                else -> onScreen().leave(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) { save() }
+            }
+        }
+        if (MessageSources.isOn(context, source)) return@onMain allow()
+        val question = context.getString(if (sms) R.string.source_sms else R.string.source_notification)
+        ask(context.getString(R.string.source_title), question, { guarded(reply, allow) }) { reply(false, it) }
+    }
+
     fun openPermissions(reply: Reply) = onMain(reply) {
         val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

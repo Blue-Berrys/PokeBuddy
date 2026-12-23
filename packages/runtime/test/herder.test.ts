@@ -83,6 +83,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     store,
     trackers,
     devices: { command: async () => {} },
+    watches: { command: async () => {}, changed: async () => {}, catchUp: async () => {} },
     tools: { catalog: new ToolCatalog([source, memory], "android", (tool) => tool !== state.off), validate: () => undefined },
     streamFn: ((_model, context, options) => {
       seen.push(context.messages.map((m) => m.role));

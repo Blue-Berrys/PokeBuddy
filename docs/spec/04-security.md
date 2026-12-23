@@ -1,7 +1,8 @@
 # 04. Security
 
 Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
-[0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md).
+[0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md),
+[0017](../adr/0017-messages-fill-trackers.md).
 
 ## What is not trusted
 
@@ -9,6 +10,7 @@ Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 | --- | --- | --- |
 | Model output | Wrong or manipulated tool calls | Pipeline and safety gate |
 | Text from tools, pages and files | Instructions hidden in data | It is data; it never counts as the owner's yes |
+| Text messages and notifications | Anybody can send them; they are very private | They can only add entries to a tracker the owner chose; see below |
 | The web view | A script pretends the owner agreed | Cards are native; the web view cannot answer them |
 | Another device (V2) | A stolen or false device | Signed records from paired devices only |
 
@@ -16,11 +18,21 @@ Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 
 It runs in Kotlin right before an action. It can refuse or ask, and never turns a no into a yes.
 
-- Payment and bank apps are refused.
+- Payment and bank apps are refused. Reading the notifications they show, after the owner agreed, does not act in them.
 - Passwords and verification codes are left to the owner.
 - Sending, ordering and deleting for good always need a card (`confirm: always`).
 - An unknown tool or an error in the gate means refuse.
 - Only a native card can turn a tool's confirmation off.
+
+## Messages
+
+- Text messages and notifications are off by default. Turning one on needs a native card and then the system's own
+  permission. Kotlin checks both each time.
+- Kotlin drops a message with a verification code before Node sees it. The check knows common forms, not all.
+- Node gets notifications only of apps that a watch names. Text messages go to Node all, but only in memory.
+- The words of messages are in no log and no database. Kept are what a watch read, the sender, the time and a hash.
+- They never go to the model by themselves. `watch.examples` shows the owner the exact text first, without digits and
+  links. Names in it stay, which is why the owner sees it. What a watch recorded is read like any entry.
 
 ## Secrets
 

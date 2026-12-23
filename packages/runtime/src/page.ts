@@ -14,6 +14,17 @@ export type TrackerCommand =
   | { name: "entry.save"; trackerId: string; id: string | null; at: number; values: EntryValues }
   | { name: "entry.delete"; id: string };
 
+/** Where a message comes from. */
+export type MessageSource = "sms" | "notification";
+
+/** Handled by Watches. */
+export type WatchCommand =
+  | { name: "watches" }
+  /** Kotlin asks the owner before it turns one on. */
+  | { name: "source.set"; source: MessageSource; on: boolean }
+  | { name: "watch.on"; id: string; on: boolean }
+  | { name: "watch.delete"; id: string };
+
 /** Handled by PhoneDevices. */
 export type DeviceCommand =
   | { name: "devices" }
@@ -25,6 +36,7 @@ export type DeviceCommand =
 
 export type PageCommand =
   | TrackerCommand
+  | WatchCommand
   | DeviceCommand
   | { name: "load" }
   | { name: "send"; text: string }
@@ -125,7 +137,7 @@ export interface TrackerShape {
   name: string;
   fields: TrackerField[];
   /** The template the app draws it with (ADR 0016). */
-  view: "line" | "goal" | "streak" | "list";
+  view: "line" | "goal" | "total" | "streak" | "list";
   /** Missing means the color of its view. */
   color?: TrackerColor;
   /** Only for "goal": the amount for one day. */
@@ -141,6 +153,36 @@ export interface EntryView {
   id: string;
   at: number;
   values: EntryValues;
+  /** The message a watch read it from; missing when the owner or the Herder recorded it. */
+  origin?: { source: MessageSource; from: string };
+}
+
+/** A rule that fills a tracker from messages (ADR 0017). */
+export interface WatchShape {
+  source: MessageSource;
+  /** Part of the sender's number, or the package name of an app. */
+  from?: string;
+  /** Fixed words, * for anything, and {field} for a value. The first that fits counts. */
+  patterns: string[];
+  /** Values that are the same in every entry. */
+  set?: EntryValues;
+}
+
+export interface WatchView extends WatchShape {
+  id: string;
+  trackerId: string;
+  trackerName: string;
+  on: boolean;
+  /** True when the tracker changed so that the watch cannot fill it any more. */
+  broken: boolean;
+}
+
+export interface SourceState {
+  on: boolean;
+  /** Whether the system lets the app read it. */
+  allowed: boolean;
+  /** When the last message arrived, in ms; 0 when none did. */
+  last: number;
 }
 
 export interface TrackerView extends TrackerShape {
@@ -150,7 +192,7 @@ export interface TrackerView extends TrackerShape {
   latest: EntryView | null;
   /** The newest ones, newest first, for the change and the small chart. */
   recent: EntryView[];
-  /** For "goal" and "streak": what each day adds up to, by YYYY-MM-DD. */
+  /** For "goal", "total" and "streak": what each day adds up to, by YYYY-MM-DD. */
   days: Record<string, number>;
 }
 
@@ -200,6 +242,7 @@ export type PageEvent =
   | { type: "trackers"; items: TrackerView[] }
   /** Newest first; `more` when older ones are not sent. */
   | { type: "entries"; trackerId: string; entries: EntryView[]; more: boolean }
+  | { type: "watches"; sources: Record<MessageSource, SourceState>; items: WatchView[] }
   | { type: "devices"; devices: DevicesView }
   | { type: "update"; update: UpdateView }
   | { type: "problem"; problem: Problem; detail: string };

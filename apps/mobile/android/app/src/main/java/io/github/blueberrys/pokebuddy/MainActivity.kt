@@ -1,5 +1,6 @@
 package io.github.blueberrys.pokebuddy
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,9 @@ class MainActivity : BridgeActivity() {
     /** Called when the owner has answered the system's permission question. Main thread only. */
     private var onPermissions: (() -> Unit)? = null
     private var permissionsAnswered = false
+
+    /** Called when the owner is back from a page of the system settings. Main thread only. */
+    private var onReturn: (() -> Unit)? = null
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionsAnswered = true
@@ -32,6 +36,7 @@ class MainActivity : BridgeActivity() {
         visible = this
         // The answer arrives before the app is back on screen, and a card may have to follow it.
         if (permissionsAnswered) finishPermissions()
+        finishReturn()
     }
 
     override fun onPause() {
@@ -41,6 +46,7 @@ class MainActivity : BridgeActivity() {
 
     override fun onDestroy() {
         finishPermissions()
+        finishReturn()
         super.onDestroy()
     }
 
@@ -50,6 +56,19 @@ class MainActivity : BridgeActivity() {
         permissionsAnswered = false
         onPermissions = done
         permissionRequest.launch(permissions.toTypedArray())
+    }
+
+    /** Opens a page of the system settings. The caller checks afterwards what changed there. */
+    fun leave(page: Intent, done: () -> Unit) {
+        check(onReturn == null) { "Another page of the settings is open" }
+        startActivity(page)
+        onReturn = done
+    }
+
+    private fun finishReturn() {
+        val done = onReturn
+        onReturn = null
+        done?.invoke()
     }
 
     private fun finishPermissions() {
