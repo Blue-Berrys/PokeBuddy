@@ -6,6 +6,9 @@
     <string name="refuse">拒绝</string>
     <string name="allow_title">以后不再询问？</string>
     <string name="allow_question">主管使用“%1$s”时将直接执行，不再弹出确认。</string>
+    <string name="source_title">开始自动记录？</string>
+    <string name="source_sms">PokeBuddy 会在手机上读取短信，按你同意的规则记到组件里。\n\n验证码短信会直接跳过，短信原文不会保存，也不会自动发给模型。\n\n接下来系统会询问短信权限。</string>
+    <string name="source_notification">PokeBuddy 会在手机上读取你选的 App 的通知，按你同意的规则记到组件里。\n\n其他 App 的通知不会处理。通知原文不会保存，也不会自动发给模型。\n\n接下来请在系统页面里打开 PokeBuddy，然后返回。</string>
     <string name="herder_channel">主管的通知</string>
     <string name="key_title">填写 API Key</string>
     <string name="key_hint">留空保存即删除</string>

@@ -40,6 +40,8 @@ export interface State {
   trackers: TrackerView[];
   /** Of the tracker that was opened last. */
   entries?: { trackerId: string; entries: EntryView[]; more: boolean };
+  /** Missing until the runtime has sent them. */
+  watches?: Omit<Extract<PageEvent, { type: "watches" }>, "type">;
   devices?: DevicesView;
   /** A link to pair that was opened and is not in the field yet. */
   pairLink: string;
@@ -96,6 +98,8 @@ function receive(event: PageEvent): void {
       return update({ trackers: event.items, problem: "" });
     case "entries":
       return update({ entries: event });
+    case "watches":
+      return update({ watches: event });
     case "devices":
       return update({ devices: event.devices });
     case "update":

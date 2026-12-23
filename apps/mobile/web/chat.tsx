@@ -29,6 +29,7 @@ const MARKS: Record<string, IconName> = { done: "check", failed: "cross", refuse
 const IDEAS: [IconName, string][] = [
   ["web", "今天有什么财经新闻"],
   ["tracker", "帮我做一个记录体重的组件"],
+  ["watch", "银行发消费短信时，帮我记到支出里"],
   ["alarm", "明天早上 7 点叫我起床"],
   ["calendar", "看看我明天有什么安排"],
   ["map", "导航去虹桥火车站"],

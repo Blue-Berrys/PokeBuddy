@@ -1,0 +1,46 @@
+{
+  "name": "watch.examples",
+  "version": 1,
+  "title": "查看消息样例",
+  "description": "See the form of messages on this phone, to write the patterns of watch_create. Every digit is hidden as 0, and the owner sees the text before you get it. Give words that are surely in the message, or its sender. It is not for reading the owner's messages to them. For notification it only finds those that are on the phone right now.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "source": {
+        "type": "string",
+        "enum": [
+          "sms",
+          "notification"
+        ],
+        "description": "sms: text messages, such as those of a bank or a parcel service. notification: what other apps show, such as payments of WeChat (com.tencent.mm) and Alipay (com.eg.android.AlipayGphone)"
+      },
+      "from": {
+        "type": "string",
+        "maxLength": 100,
+        "description": "For sms, a part of the sender's number, such as 95588. For notification, the package name of the app, which is required"
+      },
+      "words": {
+        "type": "string",
+        "maxLength": 60,
+        "description": "Words that are all in the message, with spaces between them, such as: 消费"
+      },
+      "days": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 90,
+        "description": "How far back, for sms. 30 when left out"
+      }
+    },
+    "required": [
+      "source"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "confirm": "always",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "safe"
+}

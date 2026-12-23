@@ -20,3 +20,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0014](0014-the-herder-shows-pieces-of-the-app.md) | The Herder shows pieces of the app, and the app draws them | Proposed |
 | [0015](0015-a-tracker-can-change-and-calculate.md) | A tracker can change, and can calculate a field | Proposed |
 | [0016](0016-trackers-are-drawn-from-templates.md) | Trackers are drawn from templates | Proposed |
+| [0017](0017-messages-fill-trackers.md) | Messages fill trackers by rules on the phone | Proposed |

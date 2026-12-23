@@ -21,10 +21,11 @@
         "enum": [
           "line",
           "goal",
+          "total",
           "streak",
           "list"
         ],
-        "description": "How the app draws it. line: a number that goes up and down, such as weight. goal: amounts that add up over a day, such as water; needs goal. streak: done or not on each day, such as exercise; needs a check field. list: words and everything else"
+        "description": "How the app draws it. line: a number that goes up and down, such as weight. goal: amounts that add up over a day, such as water; needs goal. total: amounts that add up without a goal, such as spending; shows this month and today. streak: done or not on each day, such as exercise; needs a check field. list: words and everything else"
       },
       "goal": {
         "type": "number",

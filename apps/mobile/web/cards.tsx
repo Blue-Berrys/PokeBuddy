@@ -9,7 +9,7 @@ const date = new Intl.DateTimeFormat("zh-CN", { month: "long", day: "numeric" })
 const amount = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 3 });
 const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
 
-const COLORS: Record<TrackerView["view"], TrackerColor> = { line: "indigo", goal: "blue", streak: "green", list: "orange" };
+const COLORS: Record<TrackerView["view"], TrackerColor> = { line: "indigo", goal: "blue", total: "teal", streak: "green", list: "orange" };
 export const colorOf = ({ color, view }: TrackerView): TrackerColor => color ?? COLORS[view];
 
 export function valueText({ type, unit }: TrackerField, value: EntryValues[string]): string {
@@ -140,7 +140,7 @@ export function Plot({ points, height, byTime = false, label }: { points: Point[
   );
 }
 
-/** What the last two weeks add up to, with a line at the goal. */
+/** What the last two weeks add up to, with a line at the goal if there is one. */
 export function Bars({ tracker, height }: { tracker: TrackerView; height: number }) {
   const days = lastDays(14).map((day) => ({ day, total: tracker.days[dayKey(day)] ?? 0 }));
   const goal = tracker.goal ?? 0;
@@ -159,7 +159,7 @@ export function Bars({ tracker, height }: { tracker: TrackerView; height: number
           </text>
         </g>
       ))}
-      <path className="goal" d={`M0 ${y(goal)}H${WIDTH - SIDE}`} />
+      {goal > 0 && <path className="goal" d={`M0 ${y(goal)}H${WIDTH - SIDE}`} />}
     </svg>
   );
 }
@@ -289,6 +289,29 @@ function goal({ tracker, open }: Parts): Drawn {
   };
 }
 
+function total({ tracker, add }: Parts): Drawn {
+  const { days, fields } = tracker;
+  const unit = fields.find(({ type, formula }) => type === "number" && formula === undefined)?.unit;
+  const today = days[dayKey(new Date())] ?? 0;
+  const month = dayKey(new Date()).slice(0, 7);
+  const sum = Object.entries(days).reduce((all, [day, value]) => (day.startsWith(month) ? all + value : all), 0);
+  const caption = `今天 ${amount.format(today)}${unit === undefined ? "" : ` ${unit}`}`;
+  return {
+    words: `本月 ${amount.format(sum)} ${unit ?? ""}，${caption}`,
+    when: "本月",
+    body: (
+      <>
+        <div>
+          <Figure value={amount.format(sum)} unit={unit} />
+          <p className="caption">{caption}</p>
+        </div>
+        {add}
+      </>
+    ),
+    below: Object.keys(days).length > 0 && <Bars tracker={tracker} height={104} />,
+  };
+}
+
 function streak({ tracker, small, open }: Parts): Drawn {
   const { days, fields } = tracker;
   const field = fields.find(({ type }) => type === "check");
@@ -353,7 +376,7 @@ function list({ tracker, add }: Parts): Drawn {
   };
 }
 
-const TEMPLATES = { line, goal, streak, list };
+const TEMPLATES = { line, goal, total, streak, list };
 
 /** A tracker the owner can use in place. It shows the present state, also in an old message. */
 export function TrackerCard({ tracker, small = false }: { tracker: TrackerView; small?: boolean }) {

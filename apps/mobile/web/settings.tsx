@@ -63,6 +63,14 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
             <span>记忆</span>
             <Icon name="next" />
           </a>
+          <a className="line" href="#watches">
+            <Tile name="watch" />
+            <span>
+              自动记录
+              <small>从短信和通知记到组件里</small>
+            </span>
+            <Icon name="next" />
+          </a>
           <button type="button" className="line" disabled={!hasMessages} onClick={() => setClearing(true)}>
             <Tile name="trash" />
             <span>清空对话</span>

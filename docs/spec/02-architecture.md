@@ -39,8 +39,9 @@ Dependencies point down. The UI and the Herder never call a capability module di
 | Data | Where |
 | --- | --- |
 | Conversations, memories, trackers, action records | SQLite in the app's private folder |
+| Watches; for each message they used, its sender, time and hash | SQLite. The words of messages are not kept |
 | What the widgets show: each tracker with its newest entry | A copy in Kotlin's private preferences |
-| The owner's choice for each tool | Kotlin's private preferences, so Node and the page cannot change it alone |
+| The owner's choice for each tool, and which message sources are on | Kotlin's private preferences, so Node and the page cannot change it alone |
 | The paired devices, the sync server's address, messages on their way | SQLite |
 | Model keys, and the keys of this device and the herd | Encrypted with keys from Android Keystore; never in SQLite |
 

@@ -32,9 +32,9 @@ function parseTime(text: string): number {
   return millis;
 }
 
-/** The field a goal or a streak counts. */
+/** The field a goal, a total or a streak counts. */
 function countedField({ fields, view }: TrackerShape): TrackerField | undefined {
-  const type = { goal: "number", streak: "check", line: undefined, list: undefined }[view];
+  const type = { goal: "number", total: "number", streak: "check", line: undefined, list: undefined }[view];
   return fields.find((field) => field.type === type && field.formula === undefined);
 }
 
@@ -61,6 +61,7 @@ function cleanShape(input: TrackerShape): TrackerShape {
   }
   const shape = { name, fields, view: input.view, ...(input.color === undefined ? {} : { color: input.color }) };
   if (input.view === "streak" && countedField(shape) === undefined) throw new Error("A streak needs a check field");
+  if (input.view === "total" && countedField(shape) === undefined) throw new Error("A total needs a number the owner fills in");
   if (input.view !== "goal") return shape;
   const { goal, quick = [] } = input;
   if (countedField(shape) === undefined) throw new Error("A goal needs a number the owner fills in");
@@ -112,10 +113,10 @@ function fieldText({ name, type, unit, formula }: TrackerField): string {
 /** How it is drawn, in the words of a card. */
 function viewText(shape: TrackerShape): string {
   if (shape.view === "goal") return `每天目标 ${shape.goal}${countedField(shape)?.unit === undefined ? "" : ` ${countedField(shape)?.unit}`}`;
-  return { line: "折线图", streak: "每天打卡", list: "列表" }[shape.view];
+  return { line: "折线图", total: "按天和按月合计", streak: "每天打卡", list: "列表" }[shape.view];
 }
 
-/** What a day adds up to: the amounts of a goal, or how often a streak was done. Days as YYYY-MM-DD. */
+/** What a day adds up to: the amounts of a goal or a total, or how often a streak was done. Days as YYYY-MM-DD. */
 function dayTotals(shape: TrackerShape, entries: EntryView[]): Record<string, number> {
   const field = countedField(shape);
   const days: Record<string, number> = {};
@@ -128,7 +129,7 @@ function dayTotals(shape: TrackerShape, entries: EntryView[]): Record<string, nu
   return days;
 }
 
-const valuesText = (fields: TrackerField[], values: EntryValues): string =>
+export const valuesText = (fields: TrackerField[], values: EntryValues): string =>
   fields
     .filter(({ name }) => Object.hasOwn(values, name))
     .map(({ name, unit }) => `${name}: ${values[name]}${unit === undefined ? "" : ` ${unit}`}`)
@@ -229,7 +230,7 @@ export class Trackers implements ToolSource {
       if (this.store.trackers().length >= MAX_TRACKERS) throw new Error(`There are already ${MAX_TRACKERS} trackers`);
       const shape = cleanShape(input);
       const { name, fields, view } = shape;
-      const drawn = view === "goal" || view === "streak" ? [viewText(shape)] : [];
+      const drawn = view === "goal" || view === "total" || view === "streak" ? [viewText(shape)] : [];
       return [name, ...fields.map((field) => `· ${fieldText(field)}`), ...drawn].join("\n");
     }
     const tracker = this.tracker(input.tracker);

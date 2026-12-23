@@ -259,3 +259,15 @@ test("an entry from a widget is saved once however often it is sent, and the wid
   assert.deepEqual(widgets.at(-1), []);
   assert.throws(() => record({ id: "three", trackerId, at: 3_000, values: { 体重: 73 } }), /no tracker/);
 });
+
+test("a total adds up each day and needs a number", async (t) => {
+  const { call, events, store } = setup(t);
+  const fields = [{ name: "金额", type: "number", unit: "元" }];
+  assert.match(await call("tracker.create", { name: "支出", fields: [{ name: "备注", type: "text" }], view: "total" }), /^refused: A total needs a number/);
+  await call("tracker.create", { name: "支出", fields, view: "total" });
+  const tracker = store().trackers()[0]?.id;
+  await call("tracker.add", { tracker, values: { 金额: 0.1 }, at: "2026-12-20T08:00" });
+  await call("tracker.add", { tracker, values: { 金额: 0.2 }, at: "2026-12-20T09:00" });
+  const last = events.findLast((event) => event.type === "trackers");
+  assert.deepEqual(last?.items[0]?.days, { "2026-12-20": 0.3 });
+});

@@ -42,8 +42,8 @@ A tool that is off is not offered to the model, and the gate refuses it.
 
 ## Sources
 
-A source lists tools and runs them by name. V1 has five: phone tools (Kotlin), and the web, memory,
-trackers and views in the chat (Node).
+A source lists tools and runs them by name. V1 has six: phone tools (Kotlin), and the web, memory,
+trackers, watches and views in the chat (Node).
 Commands to computers (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
@@ -152,6 +152,7 @@ Applied ADRs: [0007](../adr/0007-trackers-are-data-not-code.md),
 | --- | --- | --- |
 | `line` | A number that goes up and down, such as weight | The newest number, one more number, the change, a chart of the last 7 |
 | `goal` | Amounts that add up over a day, such as water | The total of today, a ring, up to 3 amounts to record with one tap |
+| `total` | Amounts that add up without a goal, such as spending | The total of this month and of today, a chart of the last 14 days |
 | `streak` | Done or not each day, such as exercise; needs a check field | How many days in a row, the last 7 days, a button to finish today |
 | `list` | Words and everything else | The newest entry |
 
@@ -174,6 +175,30 @@ Applied ADRs: [0007](../adr/0007-trackers-are-data-not-code.md),
 - Names and fields of trackers are in every prompt. Entries are not; only `tracker.read` gives them to the
   model.
 - The owner's own entries and changes do not go through the Herder.
+
+### Filled by messages
+
+Applied ADR: [0017](../adr/0017-messages-fill-trackers.md).
+
+A watch fills one tracker from one source: text messages, or notifications of one app.
+
+| Tool | Default |
+| --- | --- |
+| `watch.examples` | Always asks. The card shows the exact text the model gets: at most 5 messages, each digit as 0 |
+| `watch.create` | Asks. The card shows the rule and what it finds in the text messages of the last 90 days |
+
+- A pattern has fixed words, `*` for up to 60 characters of anything, and `{field}` for a number or a text. It needs at
+  least two letters of fixed words. A watch has at most 5 patterns; the first that fits counts. `set` gives values
+  that are always the same.
+- The same words from the same sender count once: within 10 minutes for text messages, within 10 seconds for
+  notifications. Another sender with the same numbers within 3 minutes means the same event. A deleted entry does not
+  come back.
+- Text messages that arrived while the app could not run are read from the inbox at the next start. Notifications
+  that are gone by then are missed.
+- Nothing is recorded from the time a source or a watch was off, unless `past_days` asks for it.
+- An entry shows its sender. The owner can correct and delete it like any other.
+- The page 自动记录 in Settings turns the sources on and off, shows when the last message arrived, and lets the owner
+  pause and delete watches. A watch that no longer fits its tracker is marked there.
 
 ### On the home screen
 

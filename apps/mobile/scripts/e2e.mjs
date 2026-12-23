@@ -1,13 +1,14 @@
 // Runs scenarios of docs/spec/05-delivery.md on a throwaway emulator, with the fake model service.
 // It deletes the data of the dev app, so it only starts with E2E_DELETE_DATA=1.
-// Usage: E2E_DELETE_DATA=1 node scripts/e2e.mjs <debug apk>
+// Usage: E2E_DELETE_DATA=1 node scripts/e2e.mjs <debug apk> [scenario ...]
+// E2E-CHAT must be the first one, because it sets the model service.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-const [, , apk] = process.argv;
+const [, , apk, ...names] = process.argv;
 if (process.env.E2E_DELETE_DATA !== "1" || apk === undefined) throw new Error("Usage: E2E_DELETE_DATA=1 node scripts/e2e.mjs <debug apk>");
 const scripts = dirname(fileURLToPath(import.meta.url));
 const out = resolve(scripts, "../out/e2e");
@@ -55,7 +56,8 @@ async function type(index, text) {
   await until(`field ${index}`, () => screen().filter((node) => node.includes("android.widget.EditText")).length > index);
   const field = screen().filter((node) => node.includes("android.widget.EditText"))[index];
   await tapNode(`field ${index}`, (node) => node === field || node.includes(/bounds="[^"]+"/.exec(field)[0]));
-  shell(`input text '${text}'`);
+  // %s is a space.
+  shell(`input text '${text.replaceAll(" ", "%s")}'`);
   await sleep(500);
 }
 
@@ -64,6 +66,9 @@ async function say(text) {
   await tap("发送");
 }
 
+// Text messages of earlier runs stay on the emulator, so each run has its own sender.
+const BANK = `1069${String(Date.now()).slice(-8)}`;
+const sms = (text) => adb("emu", "sms", "send", BANK, text);
 const launch = () => shell(`am start -W -n ${APP}/io.github.blueberrys.pokebuddy.MainActivity`);
 const nextAlarm = () => shell("settings get system next_alarm_formatted").trim();
 
@@ -149,6 +154,56 @@ const SCENARIOS = {
     await tap("完成今天");
     await see("已连续 1 天");
   },
+  "E2E-SMS": async () => {
+    sms("您尾号1234卡消费10.00元");
+    await say("trspend");
+    await see("按天和按月合计");
+    await tap("允许");
+    await see("今天 0 元");
+    await say("waform");
+    await see("开始自动记录？");
+    await tap("允许");
+    await tapNode("the system's question", (node) => node.includes("permission_allow_button"));
+    await see("您尾号0000卡消费00.00元");
+    await tap("允许");
+    await see("Every digit is hidden");
+    await say(`wasms ${BANK}`);
+    await see("最近 90 天有 1 条符合");
+    await tap("允许");
+    await see("今天 10 元");
+    sms("您尾号1234卡消费32.50元");
+    await see("今天 42.5 元");
+    // A message with a code is skipped, though the rest fits.
+    sms("验证码 482913，用于消费8.00元");
+    // The system starts the app for the first one. After a forced stop it does not, and the inbox has the second.
+    shell("input keyevent HOME");
+    await sleep(1_000);
+    shell(`am kill ${APP}`);
+    sms("您尾号1234卡消费1.00元");
+    await until("the app was started", () => shell(`pidof ${APP} || true`).trim() !== "");
+    await sleep(4_000);
+    shell(`am force-stop ${APP}`);
+    sms("您尾号1234卡消费2.00元");
+    await sleep(2_000);
+    launch();
+    await see("今天 45.5 元");
+  },
+  "E2E-NOTIFICATION": async () => {
+    shell(`cmd notification allow_listener ${APP}/io.github.blueberrys.pokebuddy.NotificationSource`);
+    await say("wanote");
+    await see("开始自动记录？");
+    await tap("允许");
+    await see("通知，来自 com.android.shell");
+    await tap("允许");
+    await see("New messages that fit");
+    const post = (tag, text) => shell(`cmd notification post -t 支付 ${tag} ${text}`);
+    post("a", "付款20.00元");
+    await see("今天 65.5 元");
+    // The bank tells about the same payment.
+    sms("您尾号1234卡消费20.00元");
+    post("b", "付款3.00元");
+    await see("今天 68.5 元");
+  },
   "E2E-RESUME": async () => {
     launch();
     await say("slow");
@@ -169,6 +224,7 @@ try {
   shell(`pm clear ${APP}`);
   adb("logcat", "-c");
   for (const [name, run] of Object.entries(SCENARIOS)) {
+    if (names.length > 0 && !names.includes(name)) continue;
     current = name;
     await run();
     console.log(`${name} passed`);
