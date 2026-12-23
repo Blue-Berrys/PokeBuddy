@@ -1,6 +1,6 @@
 import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
 import { useState } from "react";
-import { presetOf } from "./model.tsx";
+import { titleOf } from "./model.tsx";
 import { send } from "./runtime.ts";
 import { DeleteSheet, Header, Icon, Tile } from "./ui.tsx";
 
@@ -46,7 +46,7 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
             <Tile name="model" />
             <span>
               模型服务
-              <small>{settings.model === "" ? "还没有设置" : `${presetOf(settings).name} · ${settings.model}${settings.hasKey ? "" : " · 没有 API Key"}`}</small>
+              <small>{settings.model === "" ? "还没有设置" : `${titleOf(settings)} · ${settings.model}${settings.hasKey ? "" : " · 没有 API Key"}`}</small>
             </span>
             <Icon name="next" />
           </a>

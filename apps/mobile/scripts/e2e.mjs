@@ -76,26 +76,35 @@ const SCENARIOS = {
   "E2E-CHAT": async () => {
     launch();
     await tap("设置模型服务");
-    await tapRow("服务商");
+    await tap("添加服务");
     await tapRow("自定义");
     await type(0, "http://10.0.2.2:8787/v1");
     await tap("获取模型列表");
-    await tap("从 2 个模型里选");
-    await tap("fake");
-    await tap("保存");
-    await see("已保存");
+    await tapRow("fake-large");
+    await see("使用中");
+    await tap("返回");
     await tap("返回");
     await say("hello");
     await see("piece 8");
   },
   "E2E-ANTHROPIC": async () => {
+    // A second service, and the choice between both in the chat.
     await tap("设置");
     await tapRow("模型服务");
+    await tap("添加服务");
+    await tapRow("自定义");
     await tap("Anthropic 兼容");
-    await tap("保存");
-    await see("已保存");
+    await type(0, "http://10.0.2.2:8787");
+    await tap("获取模型列表");
+    await tapRow("fake-large");
+    await see("删除这个服务");
     await tap("返回");
     await tap("返回");
+    await tap("返回");
+    await tapRow("主管，模型 fake-large");
+    await see("10.0.2.2:8787 · OpenAI 兼容");
+    await see("10.0.2.2:8787 · Anthropic 兼容");
+    await tapRow("fake-large");
     await say("hello");
     await see("part 8");
   },

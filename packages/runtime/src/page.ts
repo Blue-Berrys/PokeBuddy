@@ -44,7 +44,13 @@ export type PageCommand =
   | { name: "continue" }
   /** Deletes every message. */
   | { name: "clear" }
-  | ({ name: "settings.save"; model: string } & ServiceAddress)
+  /** Talk with this model from now on. It is added when it is new, and its service too. */
+  | ({ name: "model.use"; model: string } & ServiceAddress)
+  /** Offer it in the chat. The first one is used at once. */
+  | ({ name: "model.add"; model: string } & ServiceAddress)
+  | ({ name: "model.remove"; model: string } & ServiceAddress)
+  /** With its key, unless another service at the same address needs it. */
+  | ({ name: "service.remove" } & ServiceAddress)
   /** These three answer with a "service" event; the service need not be saved. */
   | ({ name: "service.open" } & ServiceAddress)
   | ({ name: "key.edit" } & ServiceAddress)
@@ -90,15 +96,25 @@ export interface ServiceAddress {
 export interface ServiceView {
   /** The address as the page sent it. */
   address: ServiceAddress;
+  /** The same, as it is saved. */
+  tidy: ServiceAddress;
   hasKey: boolean;
   state: "idle" | "listing" | "listed" | "failed";
   models: string[];
   error: string;
 }
 
+export interface SavedService extends ServiceAddress {
+  /** The ones the owner wants to choose from in the chat. */
+  models: string[];
+}
+
+/** The model in use, and every service the owner saved. */
 export interface SettingsView extends ServiceAddress {
+  /** "" when there is none. */
   model: string;
   hasKey: boolean;
+  services: (SavedService & { hasKey: boolean })[];
 }
 
 export interface ToolView {

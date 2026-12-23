@@ -67,7 +67,8 @@ textarea { display: block; resize: none; }
 .line small { display: block; overflow-wrap: anywhere; }
 .line > .icon { color: var(--accent); }
 .line > .icon:last-child:not(:first-child) { width: 18px; margin-left: -6px; color: var(--dim); }
-.line em { font-size: 14px; font-style: normal; color: var(--dim); }
+.line[aria-pressed="true"] > .icon:last-child { width: 22px; margin-left: 0; color: var(--accent); }
+.line em { flex: none; font-size: 14px; font-style: normal; color: var(--dim); }
 .line em.allow { color: var(--accent); }
 .line + .line, .line + .form, .form + .line, .entry + .entry, .entry + .form, .form + .entry { border-top: 1px solid var(--line); }
 .cards { display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: dense; gap: 12px; }
@@ -171,10 +172,11 @@ figcaption { margin-bottom: 12px; font-size: 14px; }
 /* Chat */
 .home { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; padding-bottom: var(--bottom); }
 .home header { position: absolute; z-index: 1; inset: calc(var(--top) + 4px) 8px auto 20px; display: flex; align-items: center; }
-.who { min-width: 0; margin-right: auto; padding: 6px 0; line-height: 1.25; text-decoration: none; color: inherit; }
+.who { min-width: 0; margin-right: auto; padding: 6px 8px 6px 0; line-height: 1.25; text-align: left; }
 .who :is(b, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .who b { font-size: 17px; font-weight: 600; }
 .who small { font-size: 12px; }
+.who .icon { width: 13px; height: 13px; margin-left: 3px; vertical-align: -2px; stroke-width: 2.4; }
 .chat { flex: 1; overflow-y: auto; padding: calc(var(--top) + 70px) 18px 20px; -webkit-mask-image: linear-gradient(transparent calc(var(--top) + 46px), #000 calc(var(--top) + 66px), #000 calc(100% - 16px), transparent); mask-image: linear-gradient(transparent calc(var(--top) + 46px), #000 calc(var(--top) + 66px), #000 calc(100% - 16px), transparent); }
 .message { width: fit-content; max-width: 100%; margin: 0 0 18px; overflow-wrap: anywhere; }
 .owner { max-width: 82%; margin: 0 0 14px auto; padding: 9px 15px; border-radius: 20px; background: var(--well); white-space: pre-wrap; }
@@ -230,6 +232,8 @@ figcaption { margin-bottom: 12px; font-size: 14px; }
 .sheet > div::before { content: ""; align-self: center; width: 36px; height: 4px; margin-bottom: 8px; border-radius: 2px; background: var(--line); }
 .sheet h2 { margin: 0; font-size: 20px; color: var(--ink); overflow-wrap: anywhere; }
 .sheet p { margin: 0 0 8px; color: var(--dim); overflow-wrap: anywhere; }
+.choices h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.choices h3:first-child { margin-top: 0; }
 .choices { max-height: 55vh; overflow-y: auto; }
 .sheet .line { padding: 10px 0; }
 .problem { display: flex; align-items: center; gap: 12px; margin: 0 12px calc(var(--bottom) + 12px); padding: 12px 16px; border-radius: 20px; background: var(--alarm); color: var(--on-accent); text-align: left; overflow-wrap: anywhere; }

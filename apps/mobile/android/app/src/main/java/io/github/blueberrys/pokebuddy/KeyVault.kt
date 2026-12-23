@@ -21,6 +21,8 @@ class KeyVault(context: Context) {
     /** The key for this service, or "". Throws when a saved key cannot be read. */
     fun get(origin: String): String = saved.get(origin)
 
+    fun remove(origin: String) = saved.set(origin, "")
+
     /** Asks the owner for the key. An empty answer removes the saved one. */
     fun edit(origin: String, reply: (ok: Boolean, text: String) -> Unit) {
         main.post {

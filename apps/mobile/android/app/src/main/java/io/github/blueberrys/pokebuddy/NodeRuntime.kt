@@ -96,6 +96,12 @@ object NodeRuntime {
                 reply(false, "The saved key cannot be read. Enter it again. ($error)")
             }
             "key.edit" -> keys.edit(message.getString("origin"), reply)
+            "key.remove" -> try {
+                keys.remove(message.getString("origin"))
+                reply(true, "")
+            } catch (error: Exception) {
+                reply(false, error.toString())
+            }
             "secret.get" -> try {
                 reply(true, secrets.get("devices"))
             } catch (error: Exception) {
