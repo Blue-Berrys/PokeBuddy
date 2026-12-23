@@ -1,6 +1,7 @@
 import { type PluginListenerHandle, registerPlugin } from "@capacitor/core";
 import type {
   ConversationView,
+  DevicesView,
   EntryView,
   MemoryView,
   PageCommand,
@@ -18,6 +19,8 @@ interface RuntimePlugin {
   addListener(event: "event", listener: (event: PageEvent) => void): Promise<PluginListenerHandle>;
   /** The room the system bars take, in CSS pixels. */
   addListener(event: "insets", listener: (sizes: Record<"top" | "right" | "bottom" | "left", number>) => void): Promise<PluginListenerHandle>;
+  /** A link to pair was opened. */
+  addListener(event: "pair", listener: (pair: { link: string }) => void): Promise<PluginListenerHandle>;
   /** A widget was tapped. */
   addListener(event: "tracker", listener: (tracker: { id: string }) => void): Promise<PluginListenerHandle>;
 }
@@ -37,11 +40,14 @@ export interface State {
   trackers: TrackerView[];
   /** Of the tracker that was opened last. */
   entries?: { trackerId: string; entries: EntryView[]; more: boolean };
+  devices?: DevicesView;
+  /** A link to pair that was opened and is not in the field yet. */
+  pairLink: string;
   update?: UpdateView;
   problem: string;
 }
 
-let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], problem: "" };
+let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], pairLink: "", problem: "" };
 const listeners = new Set<() => void>();
 
 export const getState = (): State => state;
@@ -57,6 +63,7 @@ function update(change: Partial<State>): void {
 }
 
 export const clearProblem = (): void => update({ problem: "" });
+export const clearPairLink = (): void => update({ pairLink: "" });
 
 const PROBLEMS: Record<Problem, string> = {
   busy: "主管还在回答，请先等它完成或点停止。",
@@ -64,6 +71,7 @@ const PROBLEMS: Record<Problem, string> = {
   "bad-url": "服务地址不对，应类似 https://api.example.com/v1",
   "insecure-url": "公网地址必须用 https，否则密钥会泄露。",
   "no-model": "请填写模型名。",
+  "bad-link": "这不是添加设备的链接。它以 agentherd:// 开头，要整段粘贴。",
   unexpected: "出错了：",
 };
 
@@ -88,6 +96,8 @@ function receive(event: PageEvent): void {
       return update({ trackers: event.items, problem: "" });
     case "entries":
       return update({ entries: event });
+    case "devices":
+      return update({ devices: event.devices });
     case "update":
       return update({ update: event.update });
     case "problem":
@@ -100,6 +110,10 @@ export async function connect(): Promise<void> {
     for (const [side, size] of Object.entries(sizes)) document.documentElement.style.setProperty(`--${side}`, `${size}px`);
   });
   await plugin.addListener("event", receive);
+  await plugin.addListener("pair", ({ link }) => {
+    update({ pairLink: link });
+    location.hash = "devices";
+  });
   await plugin.addListener("tracker", ({ id }) => {
     location.hash = `tracker/${id}`;
   });

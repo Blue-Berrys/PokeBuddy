@@ -46,9 +46,9 @@ approvals, staying connected in the background.
 
 ## Done criteria
 
-- [ ] E2E-PAIR passes on the emulator
-- [ ] Spec, ADR index and scenario table are updated
-- [ ] `plans/README.md` state updated
+- [x] E2E-PAIR passes on the emulator
+- [x] Spec, ADR index and scenario table are updated
+- [x] `plans/README.md` state updated
 
 ## STOP conditions
 

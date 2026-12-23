@@ -14,6 +14,6 @@ States: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <reason>`, `REJECTED: <reason>`
 | [005](005-the-herder-makes-trackers.md) | The Herder makes a tracker, and the owner records with it | V1 | L | 004 | DONE (emulator only; real phone pending) |
 | [006](006-a-tracker-on-the-home-screen.md) | A tracker is on the home screen, and one tap records | V1 | M | 005 | DONE (emulator only; real phone pending) |
 | [007](007-the-herder-keeps-what-the-owner-said.md) | The Herder keeps what the owner said, with proof and undo | V1 | L | 003 | DONE (emulator only; real phone pending) |
-| [008](008-the-phone-joins-the-owners-devices.md) | The phone joins the owner's devices and shows who is online | V2 | L | — | TODO |
+| [008](008-the-phone-joins-the-owners-devices.md) | The phone joins the owner's devices and shows who is online | V2 | L | — | DONE (emulator only; real phone pending) |
 
 Next: the first public release. What it still needs is in [05](../docs/spec/05-delivery.md).

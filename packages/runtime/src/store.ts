@@ -245,7 +245,7 @@ export class Store {
     });
   }
 
-  private transaction<T>(work: () => T): T {
+  transaction<T>(work: () => T): T {
     this.db.exec("BEGIN IMMEDIATE");
     try {
       const result = work();

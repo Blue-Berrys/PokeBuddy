@@ -1,6 +1,7 @@
 # 04. Security
 
-Applied ADR: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md).
+Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
+[0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md).
 
 ## What is not trusted
 
@@ -36,6 +37,18 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - Logs hold tool names and results codes, not message text or tool input.
 - The signing key of the APK is never in the repository. The build reads it from a file outside, named by
   `POKEBUDDY_SIGNING`. In GitHub it is a secret of the `release` environment, which pull requests do not use.
+
+## Other devices (V2)
+
+- The phone joins only after the owner compared six digits on both devices and confirmed on the computer.
+- A link opened from another app only fills the field on the page. The owner presses the button.
+- Everything between devices is signed and encrypted by AgentHerd's code. The sync server sees device
+  ids, sizes and times. Its certificate must match the one in the link.
+- The keys are in the key vault and are saved before the phone counts as paired. When they cannot be
+  read, the page says so, and the owner leaves and joins again.
+- Leaving deletes the keys. A server that says the phone was removed cannot delete them.
+- The page has to pass the link on, so a script in it could see a link that works once, for 10 minutes. It cannot confirm
+  on the computer.
 
 ## Updates
 

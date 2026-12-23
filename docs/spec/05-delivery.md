@@ -15,6 +15,7 @@
 | E2E-WIDGET | A widget shows the newest entry; the owner records from it while the app is not running; it survives a restart of the phone | V1 |
 | E2E-MEMORY | After some talk, a fact the Herder did not write down is in the memories with the owner's words; the owner takes it back | V1 |
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
+| E2E-PAIR | The owner opens a computer's link on the phone; both show the same digits; after the yes on the computer each shows the other online, also after a restart of the app; then the phone leaves | V2 |
 | E2E-NEW-TOOL | A test tool is added by a declaration and a module only | V1 |
 
 E2E-CHAT, E2E-ALARM, E2E-DENY and
