@@ -18,11 +18,17 @@ await build({
   bundle: true,
   format: "esm",
   jsx: "automatic",
+  loader: { ".woff2": "file" },
   minify: true,
   define: { "process.env.NODE_ENV": '"production"' },
   target: "es2022",
   logLevel: "warning",
 });
+
+// Phones may have a web view that is years old. It drops what it does not know, and with it every color.
+const css = readFileSync(join(app, "web/main.css"), "utf8");
+const tooNew = /\b(light-dark|color-mix|oklch)\((?=[^)])/.exec(css)?.[1];
+if (tooNew !== undefined) throw new Error(`main.css uses ${tooNew}(), which older web views do not have`);
 
 const { version } = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
 // Tests of the updater point the app to a server on the computer.
@@ -42,7 +48,7 @@ await build({
   logLevel: "warning",
 });
 
-const tools = ["phone", "web", "memory", "tracker"].flatMap((name) => {
+const tools = ["phone", "web", "memory", "tracker", "ui"].flatMap((name) => {
   const folder = join(packages, "tools", name);
   return readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")));
 });

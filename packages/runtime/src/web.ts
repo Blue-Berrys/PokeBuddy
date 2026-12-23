@@ -51,11 +51,11 @@ export class WebSource implements ToolSource {
 
   async prepare(call: ToolCall): Promise<Prepared> {
     const { query, url } = call.input as { query: string; url: string };
-    if (call.tool === "web.search") return this.ask(call, `上网搜索：${query}`);
+    if (call.tool === "web.search") return this.ask(call, query);
     if (!URL.canParse(url)) return { ok: false, reason: "This is not a link" };
     // A page could talk the model into a link that carries the owner's words away.
     if (!this.isKnown(url)) return { ok: false, reason: "Only links from web_search or from the owner can be read. Search first" };
-    return this.ask(call, `读取网页：${url}`);
+    return this.ask(call, url);
   }
 
   async run(call: ToolCall): Promise<ToolOutcome> {

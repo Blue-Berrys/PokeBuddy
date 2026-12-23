@@ -1,5 +1,5 @@
 import type { ToolCatalog } from "./catalog.ts";
-import type { ToolCall, ToolDeclaration } from "./declaration.ts";
+import type { Shown, ToolCall, ToolDeclaration } from "./declaration.ts";
 
 export type ActionEnd = "done" | "failed" | "unsure";
 
@@ -11,6 +11,8 @@ export interface ActionLog {
 export interface PipelineResult {
   state: ActionEnd | "refused";
   text: string;
+  /** Only for "done". */
+  shows?: Shown;
 }
 
 export interface PipelineOptions {
@@ -36,10 +38,10 @@ export async function runTool(
   if (!prepared.ok) return { state: "refused", text: prepared.reason };
 
   options.log.start(call);
-  let result: { state: ActionEnd; text: string };
+  let result: { state: ActionEnd; text: string; shows?: Shown };
   try {
-    const outcome = await entry.source.run(call);
-    result = { state: outcome.ok ? "done" : "failed", text: outcome.text };
+    const { ok, text, shows } = await entry.source.run(call);
+    result = { state: ok ? "done" : "failed", text, ...(ok && shows !== undefined ? { shows } : {}) };
   } catch (error) {
     result = { state: "unsure", text: error instanceof Error ? error.message : String(error) };
   }

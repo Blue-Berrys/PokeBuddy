@@ -8,6 +8,7 @@ const ICONS = {
   up: "M12 19V5M6 11l6-6 6 6",
   trash: "M5 7h14M9.5 7V4.5h5V7M7 7l1 13h8l1-13",
   check: "M5 12.5l4.5 4.5L19 7.5",
+  plus: "M12 5v14M5 12h14",
   cross: "M6 6l12 12M18 6L6 18",
   help: "M12 7v6M12 17h.01",
   alarm: "M12 6a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM12 9.5V13l2.5 2M3.5 6.5l3-3M20.5 6.5l-3-3",

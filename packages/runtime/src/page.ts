@@ -1,4 +1,4 @@
-import type { ToolMode } from "@pokebuddy/tools";
+import type { Shown, ToolMode } from "@pokebuddy/tools";
 
 // What the page and the runtime say to each other. Types only: the page must not bundle the runtime.
 
@@ -53,7 +53,7 @@ export type TurnState = "idle" | "running" | "interrupted" | "failed";
 
 export type MessageView =
   | { id: string; kind: "owner" | "herder"; text: string }
-  | { id: string; kind: "tool"; tool: string; state: string; text: string };
+  | { id: string; kind: "tool"; tool: string; state: string; text: string; shows?: Shown };
 
 export interface ConversationView {
   id: string;
@@ -115,12 +115,23 @@ export interface TrackerField {
   type: "number" | "text" | "check" | "date";
   /** Only for numbers. */
   unit?: string;
+  /** Only for a number the app calculates from the others (ADR 0015). The owner does not fill it in. */
+  formula?: string;
 }
+
+export type TrackerColor = "indigo" | "blue" | "teal" | "green" | "orange" | "pink";
 
 export interface TrackerShape {
   name: string;
   fields: TrackerField[];
-  view: "line" | "list";
+  /** The template the app draws it with (ADR 0016). */
+  view: "line" | "goal" | "streak" | "list";
+  /** Missing means the color of its view. */
+  color?: TrackerColor;
+  /** Only for "goal": the amount for one day. */
+  goal?: number;
+  /** Only for "goal": amounts recorded with one tap. */
+  quick?: number[];
 }
 
 /** Field names with their values. A date is YYYY-MM-DD. */
@@ -137,7 +148,14 @@ export interface TrackerView extends TrackerShape {
   /** Whether the Herder may read the entries. */
   readable: boolean;
   latest: EntryView | null;
+  /** The newest ones, newest first, for the change and the small chart. */
+  recent: EntryView[];
+  /** For "goal" and "streak": what each day adds up to, by YYYY-MM-DD. */
+  days: Record<string, number>;
 }
+
+/** What a widget may know: only the newest entry (ADR 0008). */
+export type WidgetView = Omit<TrackerView, "recent" | "days">;
 
 /** A part of the view of AgentHerd's packages/devices. */
 export interface DevicesView {

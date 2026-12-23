@@ -27,3 +27,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+`apps/mobile/web/inter.woff2` holds the Latin characters of [Inter](https://github.com/rsms/inter), under the
+SIL Open Font License 1.1: `apps/mobile/web/inter.OFL.txt`.

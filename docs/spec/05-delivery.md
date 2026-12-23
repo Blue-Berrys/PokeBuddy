@@ -14,6 +14,9 @@
 | E2E-PERMISSION | A refused calendar permission fails the tool and does not break the chat | V1 |
 | E2E-RESUME | The app is killed during a turn; after a restart the turn can continue and no write runs twice | V1 |
 | E2E-TRACKER | One sentence makes a tracker after a card; the owner records by hand; the Herder answers from the entries, and is refused when reading is off | V1 |
+| E2E-SHOW | A new tracker appears in the chat; the owner records in it there; after a restart it is still there with the entry; "show" puts it into the chat again, and the first one stays | V1 |
+| E2E-CHANGE | The Herder adds the BMI to the weight tracker after a card; the entries that are there show it, and nobody types it | V1 |
+| E2E-TEMPLATES | A goal adds up what the owner records with one tap; a streak counts today after one tap | V1 |
 | E2E-WIDGET | A widget shows the newest entry; the owner records from it while the app is not running; it survives a restart of the phone | V1 |
 | E2E-MEMORY | After some talk, a fact the Herder did not write down is in the memories with the owner's words; the owner takes it back | V1 |
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |

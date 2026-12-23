@@ -1,0 +1,33 @@
+{
+  "name": "ui.show",
+  "version": 1,
+  "title": "在聊天里显示",
+  "description": "Put a working piece of the app into the chat, when the owner wants to see or use it. A tracker shows its newest entry and a form to record. tracker_create, tracker_add and tracker_read already show the tracker, so do not call this after them.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": [
+          "tracker"
+        ]
+      },
+      "id": {
+        "type": "string",
+        "description": "The id of the tracker"
+      }
+    },
+    "required": [
+      "kind",
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "confirm": "allow",
+  "permissions": [],
+  "platforms": [
+    "android"
+  ],
+  "retry": "safe"
+}

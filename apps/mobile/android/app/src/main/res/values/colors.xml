@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- As in web/main.css. -->
-    <color name="page">#F3F6FA</color>
+    <color name="page">#F2F2F7</color>
     <color name="surface">#FFFFFF</color>
-    <color name="accent">#23704F</color>
+    <color name="accent">#0070E0</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="ink">#111113</color>
+    <color name="dim">#6C6C72</color>
+    <color name="inset">#F4F4F7</color>
+    <color name="well">#1F767680</color>
 </resources>

@@ -1,11 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">PokeBuddy</string>
-    <string name="card_title">主管想要操作手机</string>
+    <string name="card_title">主管请你确认</string>
     <string name="allow">允许</string>
     <string name="refuse">拒绝</string>
-    <string name="alarm_question">设置 %1$s 的闹钟？</string>
-    <string name="map_question">在地图里打开“%1$s”？</string>
     <string name="allow_title">以后不再询问？</string>
     <string name="allow_question">主管使用“%1$s”时将直接执行，不再弹出确认。</string>
     <string name="herder_channel">主管的通知</string>

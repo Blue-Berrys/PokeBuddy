@@ -42,8 +42,8 @@ A tool that is off is not offered to the model, and the gate refuses it.
 
 ## Sources
 
-A source lists tools and runs them by name. V1 has four: phone tools (Kotlin), and the web, memory and
-trackers (Node).
+A source lists tools and runs them by name. V1 has five: phone tools (Kotlin), and the web, memory,
+trackers and views in the chat (Node).
 Commands to computers (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
@@ -123,17 +123,54 @@ Applied ADR: [0010](../adr/0010-memory-follows-agentherds-rules.md).
 - In Settings the owner reads, edits and deletes memories, takes back the last 20 changes one by one, and
   turns reviews off. A deleted memory cannot be brought back.
 
+## Views in the chat
+
+Applied ADR: [0014](../adr/0014-the-herder-shows-pieces-of-the-app.md).
+
+A result may carry `shows: { kind, id }`. The chat then draws that piece of the app below the tool step.
+
+| Kind | Shown by | What the owner can do |
+| --- | --- | --- |
+| `tracker` | `tracker.create`, `tracker.update`, `tracker.add`, `tracker.read`, `ui.show` | See the newest entry, record one, open its page |
+
+- `ui.show` runs without asking by default. It changes nothing, and refuses an id that does not exist.
+- A view shows the present data, also in older turns. It stays where it was shown; within one turn the same thing
+  is shown once.
+- An entry recorded in the chat is of now; another time is set on the page of the tracker.
+- A step whose result is drawn is not listed. Other steps that went well are a quiet line; the rest stand out.
+- While the owner fills in a form, an answer that still arrives does not scroll the chat.
+- A result that failed, was refused or is unsure shows nothing. Neither does a thing that was deleted.
+- `shows` stays on the phone. The model only gets the text of the result.
+
 ## Trackers
 
-Applied ADR: [0007](../adr/0007-trackers-are-data-not-code.md).
+Applied ADRs: [0007](../adr/0007-trackers-are-data-not-code.md),
+[0015](../adr/0015-a-tracker-can-change-and-calculate.md),
+[0016](../adr/0016-trackers-are-drawn-from-templates.md).
+
+| View | For | The card shows |
+| --- | --- | --- |
+| `line` | A number that goes up and down, such as weight | The newest number, one more number, the change, a chart of the last 7 |
+| `goal` | Amounts that add up over a day, such as water | The total of today, a ring, up to 3 amounts to record with one tap |
+| `streak` | Done or not each day, such as exercise; needs a check field | How many days in a row, the last 7 days, a button to finish today |
+| `list` | Words and everything else | The newest entry |
+
+- A streak goes on while today is not done yet, and is counted 400 days back.
+- The Herder picks the view. It may set one of six colors; otherwise the view has its own.
 
 | Tool | Default |
 | --- | --- |
 | `tracker.create` | Asks, and the card lists the fields |
+| `tracker.update` | Asks, and the card lists the changes |
 | `tracker.add` | Runs without asking |
 | `tracker.read` | Runs without asking; refused while the owner has reading off for that tracker |
 
 - A field is a number (with a unit), a text, a check or a date. Values that do not fit are refused.
+- A number can have a formula, such as `{体重} / (1.77 * 1.77)`: numbers, names of number fields the owner fills in,
+  `+ - * /` and brackets. The app calculates it for every entry, rounds it to two places and does not save it. When
+  a value is missing, so is the result. Forms do not ask for it.
+- `tracker.update` changes the name, the view and the color, and adds fields. Entries stay. Only calculated fields can be
+  removed or replaced.
 - Names and fields of trackers are in every prompt. Entries are not; only `tracker.read` gives them to the
   model.
 - The owner's own entries and changes do not go through the Herder.

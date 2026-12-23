@@ -13,6 +13,7 @@ import { MemorySource } from "./memory.ts";
 import type { PageEvent } from "./page.ts";
 import { Store } from "./store.ts";
 import { Trackers } from "./trackers.ts";
+import { UiSource } from "./ui.ts";
 import { Updater } from "./updater.ts";
 import { WebSource } from "./web.ts";
 
@@ -87,6 +88,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers }> {
           new MemorySource(store, inNode("memory"), ask),
           new WebSource(store, inNode("web"), ask),
           trackers,
+          new UiSource(store, inNode("ui"), ask),
         ],
         "android",
         (tool) => states.isOn(tool),

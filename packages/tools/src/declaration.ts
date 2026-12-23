@@ -25,9 +25,17 @@ export interface ToolCall {
 
 export type Prepared = { ok: true } | { ok: false; reason: string };
 
+/** Something the app can draw in the chat, such as a tracker. The page ignores a kind it does not know. */
+export interface Shown {
+  kind: string;
+  id: string;
+}
+
 export interface ToolOutcome {
   ok: boolean;
   text: string;
+  /** What the owner sees in the chat below the result. The model does not get it. */
+  shows?: Shown;
 }
 
 /** Lists tools and runs them. `prepare` covers permission and confirmation. */

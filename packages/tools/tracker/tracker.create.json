@@ -38,6 +38,11 @@
               "type": "string",
               "maxLength": 12,
               "description": "Only for numbers"
+            },
+            "formula": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Only for a number the app calculates, so the owner does not type it. Numbers, {names of number fields}, + - * / and ( ). BMI for a height of 1.77 m: {体重} / (1.77 * 1.77)"
             }
           },
           "required": [
@@ -51,9 +56,37 @@
         "type": "string",
         "enum": [
           "line",
+          "goal",
+          "streak",
           "list"
         ],
-        "description": "line draws a chart of the numbers, list shows only the entries"
+        "description": "How the app draws it. line: a number that goes up and down, such as weight. goal: amounts that add up over a day, such as water; needs goal. streak: done or not on each day, such as exercise; needs a check field. list: words and everything else"
+      },
+      "goal": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "Only for the view goal: the amount for one day. Take a usual one when the owner gave none; they see it before they agree"
+      },
+      "quick": {
+        "type": "array",
+        "maxItems": 3,
+        "items": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "description": "Only for the view goal: usual amounts the owner records with one tap, such as 200, 300 and 500"
+      },
+      "color": {
+        "type": "string",
+        "enum": [
+          "indigo",
+          "blue",
+          "teal",
+          "green",
+          "orange",
+          "pink"
+        ],
+        "description": "Leave it out unless the owner asks for a color"
       }
     },
     "required": [

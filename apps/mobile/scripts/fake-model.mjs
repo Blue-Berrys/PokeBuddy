@@ -18,6 +18,10 @@ const CALLS = {
   trnew: ["tracker_create", { name: "体重", fields: [{ name: "体重", type: "number", unit: "kg" }, { name: "备注", type: "text" }], view: "line" }],
   tradd: ["tracker_add", { values: { 体重: 73.5 }, at: "2026-12-01T08:00" }],
   trread: ["tracker_read", {}],
+  trshow: ["ui_show", { kind: "tracker" }],
+  trgoal: ["tracker_create", { name: "喝水", fields: [{ name: "喝水量", type: "number", unit: "ml" }], view: "goal", goal: 2000, quick: [200, 300, 500] }],
+  trstreak: ["tracker_create", { name: "运动", fields: [{ name: "完成", type: "check" }], view: "streak" }],
+  trbmi: ["tracker_update", { add: [{ name: "BMI", type: "number", formula: "{体重} / (1.77 * 1.77)" }] }],
 };
 const broken = new Set();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -78,7 +82,8 @@ createServer(async (request, response) => {
     const [name, input] = CALLS[word];
     // The prompt lists memories as "- [id] text".
     if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(body)?.[1] ?? "none";
-    if (word === "tradd" || word === "trread") input.tracker = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
+    if (["tradd", "trread", "trbmi"].includes(word)) input.tracker = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
+    if (word === "trshow") input.id = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
     log(`calls ${name}`);
     const call = { index: 0, id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } };
     send({ role: "assistant", tool_calls: [call] });

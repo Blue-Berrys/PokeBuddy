@@ -107,6 +107,48 @@ const SCENARIOS = {
     await tap("允许");
     await until("an alarm at 7:00", () => /\b0?7:00/.test(nextAlarm()));
   },
+  "E2E-SHOW": async () => {
+    await say("trnew");
+    await tap("允许");
+    await see("还没有记录");
+    await tap("记一笔");
+    await type(0, "73.5");
+    await tap("记一笔");
+    await see("73.5 kg");
+    await see("今天 ");
+    await tap("记一笔");
+    await type(0, "73.2");
+    await tap("记一笔");
+    await see("比上次少 0.3 kg");
+    shell(`am force-stop ${APP}`);
+    launch();
+    await see("73.2 kg");
+    await say("trshow");
+    await see("The owner sees it");
+    await until("both views", () => screen().filter((node) => says(node, "记一笔")).length === 2);
+  },
+  "E2E-CHANGE": async () => {
+    await say("trbmi");
+    await see("自动计算");
+    await tap("允许");
+    await see("BMI 23.36");
+  },
+  "E2E-TEMPLATES": async () => {
+    await say("trgoal");
+    await see("每天目标 2000 ml");
+    await tap("允许");
+    await see("还差 2,000");
+    await tap("+300");
+    await tap("+300");
+    await see("今天 600 ml");
+    await see("还差 1,400");
+    await say("trstreak");
+    await see("每天打卡");
+    await tap("允许");
+    await see("已连续 0 天");
+    await tap("完成今天");
+    await see("已连续 1 天");
+  },
   "E2E-RESUME": async () => {
     launch();
     await say("slow");
