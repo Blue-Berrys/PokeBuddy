@@ -30,7 +30,7 @@ function Join({ opened }: { opened: string }) {
   }, [opened]);
   return (
     <section className="group form">
-      <p>在电脑的 AgentHerd 里打开“牧场 → 添加设备”，生成链接，10 分钟内粘贴到这里。</p>
+      <p>在电脑的 AgentHerd 里打开“营地 → 添加设备”，生成链接，10 分钟内粘贴到这里。</p>
       <textarea aria-label="添加设备的链接" rows={4} autoCapitalize="off" spellCheck={false} placeholder="agentherd://pair?…" value={link} onChange={(event) => setLink(event.target.value)} />
       <button type="button" className="primary" disabled={link.trim() === ""} onClick={() => send({ name: "device.join", link })}>
         加入
