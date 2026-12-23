@@ -106,7 +106,11 @@ class Sheet(activity: Activity, title: String, caption: String = "", face: Boole
                 text(lead)
             }
         }
-        val rows = (if (alone) lead else rest).split(Regex("\n\\s*\n")).filter { it.isNotBlank() }
+        val rows = (if (alone) lead else rest).split(Regex("\n\\s*\n")).filter { it.isNotBlank() }.flatMap { paragraph ->
+            // A plain list, such as the fields of a tracker, has a row for each.
+            val lines = paragraph.trim().lines()
+            if (lines.all { it.startsWith("· ") }) lines.map { it.removePrefix("· ") } else listOf(paragraph)
+        }
         if (rows.isEmpty()) return
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
