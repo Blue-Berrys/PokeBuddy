@@ -10,6 +10,8 @@ const CALLS = {
   clip: ["clipboard_write", { text: "copied by the Herder" }],
   notify: ["notify_show", { title: "Tea is ready", text: "From the Herder" }],
   mapnav: ["map_navigate", { destination: "Main Station" }],
+  websearch: ["web_search", { query: "财经新闻" }],
+  webread: ["web_read", { url: "https://example.com/" }],
   remember: ["memory_write", { kind: "owner", text: "The owner likes tea", evidence: "remember" }],
   recall: ["memory_search", { query: "tea" }],
   forget: ["memory_remove", {}],

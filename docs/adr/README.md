@@ -14,3 +14,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0008](0008-widgets-draw-from-a-copy.md) | Widgets draw from a copy, and only Node writes | Accepted |
 | [0009](0009-one-conversation-with-the-herder.md) | One conversation with the Herder | Accepted |
 | [0010](0010-memory-follows-agentherds-rules.md) | Memory follows AgentHerd's rules, in a small form | Accepted |
+| [0011](0011-the-herder-looks-things-up-on-the-web.md) | The Herder looks things up on the web | Accepted |
