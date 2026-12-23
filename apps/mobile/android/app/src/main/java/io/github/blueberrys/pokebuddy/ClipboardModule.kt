@@ -10,9 +10,9 @@ class ClipboardModule : CapabilityModule {
 
     override fun question(context: Context, input: JSONObject): String = input.getString("text")
 
-    override fun run(context: Context, input: JSONObject): String {
+    override fun run(context: Context, input: JSONObject): Done {
         context.getSystemService(ClipboardManager::class.java)
             .setPrimaryClip(ClipData.newPlainText("PokeBuddy", input.getString("text")))
-        return "The text is on the clipboard"
+        return Done("The text is on the clipboard")
     }
 }

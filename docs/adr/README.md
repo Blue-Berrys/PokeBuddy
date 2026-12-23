@@ -21,3 +21,4 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0015](0015-a-tracker-can-change-and-calculate.md) | A tracker can change, and can calculate a field | Proposed |
 | [0016](0016-trackers-are-drawn-from-templates.md) | Trackers are drawn from templates | Proposed |
 | [0017](0017-messages-fill-trackers.md) | Messages fill trackers by rules on the phone | Proposed |
+| [0019](0019-the-herder-comes-back-at-a-time.md) | Reminders and reports are kept by Node and woken by Android | Proposed |

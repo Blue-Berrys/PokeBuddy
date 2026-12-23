@@ -52,7 +52,7 @@ class SafetyGate(private val context: Context, declarations: JSONArray, modules:
 
     fun run(id: String, reply: Reply) = onMain(reply) {
         val action = requireNotNull(agreed.remove(id)) { "The owner did not agree to this action" }
-        reply(true, action.module.run(context, action.input))
+        reply(true, action.module.run(context, action.input).json().toString())
     }
 
     /** Every declaration with the owner's choice and the state of its permissions, as JSON. */

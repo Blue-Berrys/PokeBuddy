@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
-import type { EntryValues, EntryView, MemoryKind, MemoryView, MessageSource, TrackerShape, TurnState, WatchShape } from "./page.ts";
+import type { EntryValues, EntryView, MemoryKind, MemoryView, MessageSource, ScheduleShape, TrackerShape, TurnState, WatchShape } from "./page.ts";
 
 /** More would make the page and every turn slow. */
 const MAX_MESSAGES = 500;
@@ -14,7 +14,13 @@ export type MemoryChange =
   | { action: "replace"; id: string; text: string; evidence: string }
   | { action: "remove"; id: string };
 
-export type ChatMessage = UserMessage | AssistantMessage | ToolResultMessage;
+/** `report` is the title of the schedule that asked, instead of the owner. */
+export type ChatMessage = (UserMessage & { report?: string }) | AssistantMessage | ToolResultMessage;
+
+export interface QueuedMessage {
+  id: string;
+  text: string;
+}
 
 export interface StoredMessage {
   id: string;
@@ -38,6 +44,15 @@ export interface StoredWatch extends WatchShape {
   on: boolean;
   /** Older messages are not for it. */
   since: number;
+}
+
+export interface StoredSchedule extends ScheduleShape {
+  id: string;
+  on: boolean;
+  /** When it is due, in ms; null when it is over. */
+  next: number | null;
+  /** When the owner wants to be reminded once more; null when not. */
+  snoozed: number | null;
 }
 
 /** A message that made an entry, without its words. */
@@ -125,6 +140,11 @@ export class Store {
       CREATE INDEX IF NOT EXISTS captures_by_tracker ON captures (tracker_id, at);
       CREATE INDEX IF NOT EXISTS captures_by_entry ON captures (entry_id);
       CREATE INDEX IF NOT EXISTS actions_by_conversation ON actions (conversation_id, started_at);
+      CREATE TABLE IF NOT EXISTS schedules (
+        id TEXT PRIMARY KEY, device_id TEXT NOT NULL, shape TEXT NOT NULL,
+        is_on INTEGER NOT NULL DEFAULT 1, next_at INTEGER, snoozed_at INTEGER,
+        created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
+      );
     `);
     // Test builds up to 2026-12-23 kept only the text.
     if (!this.db.prepare("PRAGMA table_info(memories)").all().some((column) => column.name === "kind")) {
@@ -180,13 +200,48 @@ export class Store {
 
   deleteConversations(): void {
     // Message numbers start again, so the place a review reached means nothing any more.
-    this.db.exec("DELETE FROM conversations; DELETE FROM meta WHERE key = 'memory.reviewed'");
+    this.db.exec("DELETE FROM conversations; DELETE FROM meta WHERE key IN ('memory.reviewed', 'queued')");
+  }
+
+  /** What the owner wrote while a turn was running, oldest first. */
+  queued(): QueuedMessage[] {
+    return JSON.parse(this.meta("queued") || "[]") as QueuedMessage[];
+  }
+
+  setQueued(messages: QueuedMessage[]): void {
+    this.setMeta("queued", JSON.stringify(messages));
+  }
+
+  /** Moves what waits into the conversation. False when nothing waits. */
+  sendQueued(conversationId: string): boolean {
+    const messages = this.queued();
+    if (messages.length === 0) return false;
+    this.transaction(() => {
+      for (const { text } of messages) this.addMessage(conversationId, { role: "user", content: text, timestamp: Date.now() });
+      this.setQueued([]);
+    });
+    return true;
+  }
+
+  /** The model learns with the next turn that the owner took a result back. */
+  undoResult(conversationId: string, shows: { kind: string; id: string }): void {
+    for (const { id, message } of this.messages(conversationId)) {
+      if (message.role !== "toolResult") continue;
+      const details = message.details as { shows?: { kind: string; id: string } } | undefined;
+      if (details?.shows?.kind !== shows.kind || details.shows.id !== shows.id) continue;
+      const undone: ToolResultMessage = {
+        ...message,
+        content: [{ type: "text", text: `undone: ${textOf(message).replace(/^done: /, "")}. Afterwards the owner took it back` }],
+        details: { state: "undone" },
+      };
+      this.db.prepare("UPDATE messages SET json = ? WHERE id = ?").run(JSON.stringify(undone), id);
+    }
   }
 
   addMessage(conversationId: string, message: ChatMessage): void {
     const now = Date.now();
-    // Tool results are not what the owner looks for.
-    const text = message.role === "toolResult" ? "" : textOf(message);
+    // Tool results are not what the owner looks for, and the task of a report is not their words.
+    const text = message.role === "toolResult" || (message.role === "user" && message.report !== undefined) ? "" : textOf(message);
     this.db
       .prepare("INSERT INTO messages (id, device_id, conversation_id, json, text, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .run(randomUUID(), this.deviceId, conversationId, JSON.stringify(message), text, now);
@@ -432,6 +487,41 @@ export class Store {
       )
       .get(trackerId, numbers, at - within, at + within, source, from, at);
     return row?.entry_id as string | undefined;
+  }
+
+  /** Oldest first. */
+  schedules(): StoredSchedule[] {
+    return this.db
+      .prepare("SELECT id, shape, is_on, next_at, snoozed_at FROM schedules ORDER BY created_at, rowid")
+      .all()
+      .map((row) => ({
+        ...(JSON.parse(row.shape as string) as ScheduleShape),
+        id: row.id as string,
+        on: row.is_on === 1,
+        next: row.next_at as number | null,
+        snoozed: row.snoozed_at as number | null,
+      }));
+  }
+
+  addSchedule(shape: ScheduleShape, next: number): string {
+    const id = randomUUID();
+    const now = Date.now();
+    // Those that are over stay for a week, because their notification may still offer to remind later.
+    this.db.prepare("DELETE FROM schedules WHERE next_at IS NULL AND snoozed_at IS NULL AND updated_at < ?").run(now - 7 * 86_400_000);
+    this.db
+      .prepare("INSERT INTO schedules (id, device_id, shape, next_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(id, this.deviceId, JSON.stringify(shape), next, now, now);
+    return id;
+  }
+
+  setSchedule(id: string, { on, next, snoozed }: Pick<StoredSchedule, "on" | "next" | "snoozed">): void {
+    this.db
+      .prepare("UPDATE schedules SET is_on = ?, next_at = ?, snoozed_at = ?, updated_at = ? WHERE id = ?")
+      .run(on ? 1 : 0, next, snoozed, Date.now(), id);
+  }
+
+  deleteSchedule(id: string): void {
+    this.db.prepare("DELETE FROM schedules WHERE id = ?").run(id);
   }
 
   startAction(call: ToolCall, conversationId: string, toolCallId: string): void {

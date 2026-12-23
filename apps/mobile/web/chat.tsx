@@ -1,4 +1,4 @@
-import type { ConversationView, MessageView, SettingsView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
+import type { ConversationView, MessageView, ScheduleView, SettingsView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
 import { Fragment, memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -22,16 +22,17 @@ const STATES: Record<string, string> = {
   failed: "失败",
   refused: "没有执行",
   unsure: "结果不明",
+  undone: "已撤销",
 };
 
-const MARKS: Record<string, IconName> = { done: "check", failed: "cross", refused: "cross", unsure: "help" };
+const MARKS: Record<string, IconName> = { done: "check", failed: "cross", refused: "cross", unsure: "help", undone: "cross" };
 
 /** Things the tools of this app can really do. */
 const IDEAS: [IconName, string][] = [
   ["web", "今天有什么财经新闻"],
   ["tracker", "帮我做一个记录体重的组件"],
   ["watch", "银行发消费短信时，帮我记到支出里"],
-  ["alarm", "明天早上 7 点叫我起床"],
+  ["schedule", "每天早上 8 点告诉我今天的安排和新闻"],
   ["calendar", "看看我明天有什么安排"],
   ["map", "导航去虹桥火车站"],
 ];
@@ -39,6 +40,7 @@ const IDEAS: [IconName, string][] = [
 function Message({ message, tools }: { message: MessageView; tools: ToolView[] }) {
   if (message.kind !== "tool") {
     if (message.kind === "herder") return <Answer text={message.text} />;
+    if (message.report !== undefined) return <p className="asked">定时汇报 · {message.report}</p>;
     return <div className="message owner">{message.text}</div>;
   }
   return (
@@ -52,6 +54,33 @@ function Message({ message, tools }: { message: MessageView; tools: ToolView[] }
       </summary>
       <p>{message.text}</p>
     </details>
+  );
+}
+
+/** What the owner can do next with a result. */
+function Results({ message, schedules }: { message: MessageView; schedules: ScheduleView[] }) {
+  if (message.kind !== "tool" || message.state !== "done" || message.shows === undefined) return null;
+  const { kind, id } = message.shows;
+  // A reminder may be over, or the owner deleted it.
+  if (kind === "schedule" && !schedules.some((schedule) => schedule.id === id)) return null;
+  const labels: Record<string, string> = { event: "在日历里看", alarm: "查看闹钟", schedule: "查看定时" };
+  const label = labels[kind];
+  if (label === undefined) return null;
+  return (
+    <div className="results">
+      {kind === "schedule" ? (
+        <a href="#schedules">{label}</a>
+      ) : (
+        <button type="button" onClick={() => send({ name: "result.open", kind, id })}>
+          {label}
+        </button>
+      )}
+      {kind !== "alarm" && (
+        <button type="button" onClick={() => send(kind === "event" ? { name: "event.undo", id } : { name: "schedule.delete", id })}>
+          撤销
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -104,9 +133,10 @@ interface ChatProps {
   conversation: ConversationView | null;
   tools: ToolView[];
   trackers: TrackerView[];
+  schedules: ScheduleView[];
 }
 
-export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
+export function Chat({ settings, conversation, tools, trackers, schedules }: ChatProps) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -123,7 +153,7 @@ export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
   });
 
   const submit = () => {
-    if (draft.trim() === "" || running) return;
+    if (draft.trim() === "") return;
     atEnd.current = true;
     send({ name: "send", text: draft });
     setDraft("");
@@ -192,11 +222,25 @@ export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
         {conversation?.messages.map((message) => {
           const view = viewOf(message, trackers);
           // The view says more than "done".
-          if (view === null) return <Message key={message.id} message={message} tools={tools} />;
+          if (view === null)
+            return (
+              <Fragment key={message.id}>
+                <Message message={message} tools={tools} />
+                <Results message={message} schedules={schedules} />
+              </Fragment>
+            );
           return views.has(message.id) && <Fragment key={message.id}>{view}</Fragment>;
         })}
         {conversation !== null && conversation.partial !== "" && <Answer text={conversation.partial} />}
         {conversation !== null && <Status conversation={conversation} />}
+        {conversation?.queued.map(({ id, text }) => (
+          <div key={id} className="queued">
+            <button type="button" className="round" aria-label="取消发送" onClick={() => send({ name: "unsend", id })}>
+              <Icon name="cross" />
+            </button>
+            <div className="message owner">{text}</div>
+          </div>
+        ))}
       </main>
       <form
         className="composer"
@@ -218,13 +262,13 @@ export function Chat({ settings, conversation, tools, trackers }: ChatProps) {
         <textarea
           ref={input}
           aria-label="消息"
-          placeholder="说点什么"
+          placeholder={running ? "说完后接着办" : "说点什么"}
           rows={Math.min(5, draft.split("\n").length)}
           value={draft}
           disabled={settings.model === ""}
           onChange={(event) => setDraft(event.target.value)}
         />
-        {running ? (
+        {running && draft.trim() === "" ? (
           <button type="button" className="go" aria-label="停止" onClick={() => send({ name: "stop" })}>
             <i className="square" />
           </button>

@@ -41,6 +41,10 @@ async function until(what, find, seconds = 40) {
 
 const see = (part) => until(part, () => screen().some((node) => node.includes(part)));
 
+/** Waits until the newest answer of the fake model has all its pieces. */
+const seeAnswer = (pieces) =>
+  until(`${pieces} pieces`, () => new RegExp(`(part|piece) ${pieces}\\s*"`).test(screen().findLast((node) => /(part|piece) \d/.test(node)) ?? ""));
+
 /** What the keyboard or the edge of the screen covers is listed with no height. */
 const isVisible = (node) => {
   const [left, top, right, bottom] = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node).slice(1).map(Number);
@@ -76,6 +80,18 @@ async function say(text) {
 const BANK = `1069${String(Date.now()).slice(-8)}`;
 const sms = (text) => adb("emu", "sms", "send", BANK, text);
 const launch = () => shell(`am start -W -n ${APP}/io.github.blueberrys.pokebuddy.MainActivity`);
+/** Leaves the app and ends it like the system does when it needs memory. That waits for the end of the turn. */
+async function leaveAndEnd() {
+  await until("the end of the turn", () => {
+    const nodes = screen();
+    return nodes.length > 0 && !nodes.some((node) => says(node, "停止"));
+  });
+  shell("input keyevent HOME");
+  await until("the end of the app", () => {
+    shell(`am kill ${APP}`);
+    return shell(`pidof ${APP} || true`).trim() === "";
+  });
+}
 const nextAlarm = () => shell("settings get system next_alarm_formatted").trim();
 
 const SCENARIOS = {
@@ -221,6 +237,64 @@ const SCENARIOS = {
     post("b", "付款3.00元");
     await see("今天 68.5 元");
   },
+  "E2E-UNDO": async () => {
+    shell(`pm grant ${APP} android.permission.READ_CALENDAR`);
+    shell(`pm grant ${APP} android.permission.WRITE_CALENDAR`);
+    // A new emulator has no calendar.
+    const account = "account_name=e2e&account_type=LOCAL";
+    shell(
+      `content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&${account}' --bind account_name:s:e2e --bind account_type:s:LOCAL --bind name:s:e2e --bind calendar_displayName:s:e2e --bind calendar_access_level:i:700 --bind ownerAccount:s:e2e --bind visible:i:1 --bind sync_events:i:1`,
+    );
+    const events = () => shell("content query --uri content://com.android.calendar/events --projection title:deleted").match(/title=Dentist, deleted=0/g)?.length ?? 0;
+    const before = events();
+    await say("calnew");
+    await tap("允许");
+    await see("在日历里看");
+    if (events() !== before + 1) throw new Error("The event is not in the calendar");
+    await tap("撤销");
+    await see("已撤销");
+    if (events() !== before) throw new Error("The event is still in the calendar");
+  },
+  "E2E-QUEUE": async () => {
+    await say("slow");
+    await say("hello queue");
+    await see("取消发送");
+    // The keyboard may write the first letter large.
+    const isOver = (nodes) => nodes.some((node) => /"hello queue"/i.test(node)) && !nodes.some((node) => says(node, "停止") || says(node, "取消发送"));
+    await until("the second answer", () => isOver(screen()), 60);
+    await seeAnswer(8);
+  },
+  "E2E-REMIND": async () => {
+    shell(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
+    await say("remindme");
+    await tap("允许");
+    await see("查看定时");
+    // The system has to start the app again.
+    await leaveAndEnd();
+    await until("the reminder", () => shell("dumpsys notification --noredact").includes("交房租"), 130);
+    shell("cmd statusbar expand-notifications");
+    await tap("10 分钟后提醒");
+    // Only alarms that are still to come are listed like this.
+    await until("the alarm for later", () => new RegExp(`Alarm\\{[^}]* ${APP}\\}`).test(shell("dumpsys alarm")));
+    shell("cmd statusbar collapse");
+  },
+  "E2E-REPORT": async () => {
+    launch();
+    await say("reportme");
+    await tap("允许");
+    await see("查看定时");
+    await leaveAndEnd();
+    await until("the report", () => /早报[\s\S]*(part|piece) 8/.test(shell("dumpsys notification --noredact")), 140);
+    launch();
+    await see("定时汇报 · 早报");
+  },
+  "E2E-AWAY": async () => {
+    await say("hello away");
+    shell("input keyevent HOME");
+    await until("the notification", () => shell("dumpsys notification --noredact").includes("主管答完了"));
+    launch();
+    await until("no notification", () => !/tag=answer/.test(shell("dumpsys notification --noredact | grep NotificationRecord || true")));
+  },
   "E2E-RESUME": async () => {
     launch();
     await say("slow");
@@ -229,7 +303,7 @@ const SCENARIOS = {
     launch();
     await see("上次回答被中断了");
     await tap("继续");
-    await see("part 20");
+    await seeAnswer(20);
   },
 };
 

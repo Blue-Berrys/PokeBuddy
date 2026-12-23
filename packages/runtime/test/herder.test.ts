@@ -14,7 +14,7 @@ import { Herder, recentMessages } from "../src/herder.ts";
 import { MemorySource } from "../src/memory.ts";
 import type { ConversationView, PageEvent } from "../src/page.ts";
 import { checkSettings, listModels } from "../src/settings.ts";
-import { Store } from "../src/store.ts";
+import { type ChatMessage, Store, textOf } from "../src/store.ts";
 import { Trackers } from "../src/trackers.ts";
 
 const declaration: ToolDeclaration = {
@@ -58,6 +58,7 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
   const events: PageEvent[] = [];
   const seen: string[][] = [];
   const prompts: string[] = [];
+  const answers: { ok: boolean; text: string }[] = [];
   const state = { runs: 0, working: [] as boolean[], off: "", answer: { ok: true } as Prepared, asked: "", removed: [] as string[] };
   const memory = new MemorySource(store, [memoryWrite, memoryRemove] as ToolDeclaration[], async (_call, question) => {
     state.asked = question;
@@ -83,6 +84,10 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     store,
     trackers,
     devices: { command: async () => {} },
+    schedules: { command: () => {}, changed: () => {} },
+    answered: (result) => answers.push(result),
+    openResult: async () => {},
+    undoEvent: async () => {},
     watches: { command: async () => {}, changed: async () => {}, catchUp: async () => {} },
     tools: { catalog: new ToolCatalog([source, memory], "android", (tool) => tool !== state.off), validate: () => undefined },
     streamFn: ((_model, context, options) => {
@@ -110,9 +115,104 @@ function setup(store: Store, responses: AssistantMessage[], onDelta?: (herder: H
     assert(last?.type === "conversation" && last.conversation !== null);
     return last.conversation;
   };
-  return { herder, events, seen, prompts, state, view, left: () => core.getPendingResponseCount() };
+  return { herder, events, seen, prompts, answers, state, view, left: () => core.getPendingResponseCount() };
 }
 const send = (herder: Herder, text: string) => herder.command({ name: "send", text });
+const texts = (view: ConversationView) => view.messages.map((m) => m.text);
+
+test("words sent during a turn wait for its end, and can be taken back", async (t) => {
+  let sent = false;
+  const { herder, view, state, answers } = setup(phone(t)(), [say("first answer"), say("second answer")], (running) => {
+    if (sent) return;
+    sent = true;
+    for (const text of ["wrong", "one", "two"]) void send(running, text);
+    void running.command({ name: "unsend", id: view().queued[0]?.id ?? "" });
+    assert.deepEqual(view().queued.map(({ text }) => text), ["one", "two"]);
+  });
+  await send(herder, "hello");
+  assert.deepEqual(texts(view()), ["hello", "first answer", "one", "two", "second answer"]);
+  assert.deepEqual(view().queued, []);
+  // The service stays on between the turns, and one notice is enough.
+  assert.deepEqual(state.working.filter((on) => !on).length, state.working.filter((on) => on).length);
+  assert.equal(state.working.at(-1), false);
+  assert.deepEqual(answers, [{ ok: true, text: "second answer" }]);
+});
+
+test("stop goes on with what waits; a failure and a restart keep it", async (t) => {
+  const open = phone(t);
+  let sent = false;
+  const stopped = setup(open(), [say("a long answer"), say("next")], (running) => {
+    if (sent) return;
+    sent = true;
+    void send(running, "instead");
+    void running.command({ name: "stop" });
+  });
+  await send(stopped.herder, "hello");
+  assert.deepEqual(texts(stopped.view()).slice(-2), ["instead", "next"]);
+
+  sent = false;
+  const failed = setup(open(), [fail("400 bad request")], (running) => {
+    if (sent) return;
+    sent = true;
+    void send(running, "later");
+  });
+  await send(failed.herder, "again");
+  assert.equal(failed.view().turn, "failed");
+  assert.equal(failed.answers.at(-1)?.ok, false);
+
+  const restarted = setup(open(), [say("done"), say("and later")]);
+  await restarted.herder.command({ name: "load" });
+  assert.deepEqual(restarted.state.working, []);
+  assert.deepEqual(restarted.view().queued.map(({ text }) => text), ["later"]);
+  await restarted.herder.command({ name: "continue" });
+  assert.deepEqual(texts(restarted.view()).slice(-3), ["done", "later", "and later"]);
+});
+
+test("a report sees only its task, gets no tool that writes, and is not the owner's words", async (t) => {
+  const store = phone(t)();
+  const { herder, seen, prompts, view, answers } = setup(store, [say("hi"), say("**Rain** at [noon](https://example.com)"), say("yes")]);
+  await send(herder, "hello");
+  assert.equal(await herder.report("天气", "Tell the weather"), "Rain at noon");
+  assert.deepEqual(seen[1]?.filter((role) => role !== "system"), ["user"]);
+  // The first message holds the tools.
+  assert.deepEqual(prompts.map((prompt) => prompt.includes('"test_write"')), [true, false]);
+  const task = view().messages.find((message) => message.kind === "owner" && message.report !== undefined);
+  assert.equal(task?.text, "Tell the weather");
+  const id = store.newestConversation() as string;
+  assert.deepEqual(store.wordsAfter(id, 0).filter(({ role }) => role === "owner").map(({ text }) => text), ["hello"]);
+  // The owner asks back, and the Herder sees everything again.
+  await send(herder, "an umbrella?");
+  assert.deepEqual(seen[2]?.filter((role) => role !== "system"), ["user", "assistant", "user", "assistant", "user"]);
+  // The report has its own notification.
+  assert.deepEqual(answers.map(({ text }) => text), ["hi", "yes"]);
+});
+
+test("a report waits for the turn that runs, and says why it failed", async (t) => {
+  let report: Promise<string> | undefined;
+  const { herder, view } = setup(phone(t)(), [say("hi there"), fail("400 bad request")], (running) => {
+    report ??= running.report("新闻", "Tell the news").catch((error: Error) => error.message);
+  });
+  await send(herder, "hello");
+  assert.match((await report) ?? "", /400 bad request/);
+  assert.deepEqual(texts(view()).slice(0, 3), ["hello", "hi there", "Tell the news"]);
+});
+
+test("an event the owner took back is not done any more, for the page and the model", async (t) => {
+  const store = phone(t)();
+  const { herder, view } = setup(store, []);
+  await send(herder, "hello").catch(() => {});
+  const id = store.newestConversation() as string;
+  store.addMessage(id, fauxAssistantMessage([fauxToolCall("calendar_create", {}, { id: "made" })], { stopReason: "toolUse" }));
+  store.addMessage(id, {
+    role: "toolResult", toolCallId: "made", toolName: "calendar_create", isError: false, timestamp: 1,
+    content: [{ type: "text", text: "done: Added" }], details: { state: "done", shows: { kind: "event", id: "7" } },
+  });
+  await herder.command({ name: "event.undo", id: "7" });
+  const last = view().messages.at(-1);
+  assert(last?.kind === "tool");
+  assert.deepEqual([last.state, last.shows], ["undone", undefined]);
+  assert.match(textOf(store.messages(id).at(-1)?.message as ChatMessage), /^undone: /);
+});
 
 test("one conversation goes on after a restart until the owner clears it", async (t) => {
   const open = phone(t);

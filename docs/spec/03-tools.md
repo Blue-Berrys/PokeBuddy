@@ -42,8 +42,8 @@ A tool that is off is not offered to the model, and the gate refuses it.
 
 ## Sources
 
-A source lists tools and runs them by name. V1 has six: phone tools (Kotlin), and the web, memory,
-trackers, watches and views in the chat (Node).
+A source lists tools and runs them by name. V1 has seven: phone tools (Kotlin), and the web, memory,
+trackers, watches, schedules and views in the chat (Node).
 Commands to computers (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
@@ -123,6 +123,28 @@ Applied ADR: [0010](../adr/0010-memory-follows-agentherds-rules.md).
 - In Settings the owner reads, edits and deletes memories, takes back the last 20 changes one by one, and
   turns reviews off. A deleted memory cannot be brought back.
 
+## Schedules
+
+Applied ADR: [0019](../adr/0019-the-herder-comes-back-at-a-time.md).
+
+| Tool | Default |
+| --- | --- |
+| `schedule.create` | Asks. A reminder or a report; once, daily, on weekdays, weekly or monthly; at most 50 |
+| `schedule.remove` | Asks |
+
+- A reminder is a notification with "done" and "in 10 minutes". When it is late, it says when it was due.
+- A report runs its task as a turn that sees nothing else of the conversation and gets only tools with the
+  effect `read`. The answer is a notification and stays in the chat.
+- A report that comes back is skipped when it is more than 3 hours late.
+- A monthly one on the 31st comes on the last day of a shorter month.
+
+## Turns
+
+- Words the owner sends during a turn wait, also over a restart, and start the next turn together. They can be taken
+  back until then. "Stop" goes on with them; after a failure they wait for "continue" or the next message.
+- When a turn ends while the app is not on screen, a notification shows the answer or the failure. If the owner has
+  not allowed notifications, the app asks once, when they are back.
+
 ## Views in the chat
 
 Applied ADR: [0014](../adr/0014-the-herder-shows-pieces-of-the-app.md).
@@ -132,6 +154,9 @@ A result may carry `shows: { kind, id }`. The chat then draws that piece of the 
 | Kind | Shown by | What the owner can do |
 | --- | --- | --- |
 | `tracker` | `tracker.create`, `tracker.update`, `tracker.add`, `tracker.read`, `ui.show` | See the newest entry, record one, open its page |
+| `event` | `calendar.create` | Open it in the calendar, or undo it. Kotlin removes only events the Herder made, and the Herder learns of it |
+| `alarm` | `alarm.set` | Open the clock |
+| `schedule` | `schedule.create` | Open the schedules, or remove it |
 
 - `ui.show` runs without asking by default. It changes nothing, and refuses an id that does not exist.
 - A view shows the present data, also in older turns. It stays where it was shown; within one turn the same thing

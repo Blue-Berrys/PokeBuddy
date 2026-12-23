@@ -1,9 +1,11 @@
 package io.github.blueberrys.pokebuddy
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.AlarmClock
 import android.provider.Settings
 import android.system.Os
 import android.util.Log
@@ -70,6 +72,24 @@ object NodeRuntime {
         send(message.put("type", "message").put("id", id))
     }
 
+    /** "due" or "snooze". Node may still be starting; then `done` runs later. */
+    fun schedule(event: String, schedule: String, done: () -> Unit) {
+        val id = UUID.randomUUID().toString()
+        recording[id] = { _, _ -> done() }
+        send(JSONObject().put("type", "schedule").put("id", id).put("event", event).put("schedule", schedule))
+    }
+
+    private fun onMain(reply: (ok: Boolean, text: String) -> Unit, work: () -> Unit) {
+        Handler(Looper.getMainLooper()).post {
+            try {
+                work()
+                reply(true, "")
+            } catch (error: Exception) {
+                reply(false, error.message ?: error.javaClass.simpleName)
+            }
+        }
+    }
+
     private fun send(message: JSONObject) = sendToNode(message.toString().encodeToByteArray())
 
     private fun asset(name: String) = context.assets.open(name).use { it.readBytes() }
@@ -114,14 +134,22 @@ object NodeRuntime {
                 reply(false, error.toString())
             }
             "device.name" -> reply(true, Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL)
-            "update.install" -> Handler(Looper.getMainLooper()).post {
-                try {
-                    AppInstaller.install(context)
-                    reply(true, "")
-                } catch (error: Exception) {
-                    reply(false, error.message ?: error.javaClass.simpleName)
+            "update.install" -> onMain(reply) { AppInstaller.install(context) }
+            "result.open" -> onMain(reply) {
+                when (message.getString("kind")) {
+                    "event" -> MadeEvents.open(context, message.getString("result"))
+                    "alarm" -> context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             }
+            "event.undo" -> onMain(reply) { MadeEvents.undo(context, message.getString("event")) }
+            "wake" -> ScheduleReceiver.wake(context, if (message.isNull("at")) null else message.getLong("at"))
+            "notice" -> try {
+                Notices.show(context, id, message.getString("title"), message.getString("text"), message.getBoolean("reminder"))
+            } catch (error: IllegalStateException) {
+                // The owner turned notifications off. A report is in the chat all the same.
+                Log.w(TAG, "No notification", error)
+            }
+            "answered" -> Handler(Looper.getMainLooper()).post { Notices.answered(context, message) }
             "recorded" -> recording.remove(id)?.invoke(message.getBoolean("ok"), message.getString("text"))
             "widgets" -> TrackerWidget.show(context, message.getJSONArray("trackers"))
             "widget.pin" -> Handler(Looper.getMainLooper()).post { TrackerWidget.pin(context, message.getString("tracker")) }

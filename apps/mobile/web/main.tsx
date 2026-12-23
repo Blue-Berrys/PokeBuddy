@@ -6,6 +6,7 @@ import { DevicesPage } from "./devices.tsx";
 import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
 import { ServicePage, Services } from "./model.tsx";
 import { Memories } from "./memories.tsx";
+import { SchedulesPage } from "./schedules.tsx";
 import { Settings } from "./settings.tsx";
 import { Tools } from "./tools.tsx";
 import { Tracker, Trackers } from "./trackers.tsx";
@@ -15,7 +16,7 @@ import { WatchesPage } from "./watches.tsx";
 const TRACKER = "#tracker/";
 const SERVICE = "#service/";
 /** Every page but the chat. */
-const PAGES = /^#(settings|model|tools|memories|devices|watches|trackers|tracker\/.*|service\/.*)$/;
+const PAGES = /^#(settings|model|tools|memories|devices|watches|schedules|trackers|tracker\/.*|service\/.*)$/;
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -52,12 +53,14 @@ function App() {
         <DevicesPage view={state.devices} opened={state.pairLink} />
       ) : page === "#watches" ? (
         <WatchesPage view={state.watches} />
+      ) : page === "#schedules" ? (
+        <SchedulesPage items={state.schedules} />
       ) : page === "#trackers" ? (
         <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
       ) : page.startsWith(TRACKER) ? (
         <Tracker key={page} id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} watches={state.watches?.items ?? []} />
       ) : (
-        <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} trackers={state.trackers} />
+        <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} trackers={state.trackers} schedules={state.schedules} />
       )}
       </div>
       {state.problem !== "" && (

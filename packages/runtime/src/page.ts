@@ -25,6 +25,12 @@ export type WatchCommand =
   | { name: "watch.on"; id: string; on: boolean }
   | { name: "watch.delete"; id: string };
 
+/** Handled by Schedules. */
+export type ScheduleCommand =
+  | { name: "schedules" }
+  | { name: "schedule.on"; id: string; on: boolean }
+  | { name: "schedule.delete"; id: string };
+
 /** Handled by PhoneDevices. */
 export type DeviceCommand =
   | { name: "devices" }
@@ -37,10 +43,18 @@ export type DeviceCommand =
 export type PageCommand =
   | TrackerCommand
   | WatchCommand
+  | ScheduleCommand
   | DeviceCommand
   | { name: "load" }
+  /** While a turn runs, the words wait for its end. */
   | { name: "send"; text: string }
+  /** Takes back words that still wait. */
+  | { name: "unsend"; id: string }
   | { name: "stop" }
+  /** Shows the calendar event or the clock. */
+  | { name: "result.open"; kind: string; id: string }
+  /** Removes the calendar event again. */
+  | { name: "event.undo"; id: string }
   | { name: "continue" }
   /** Deletes every message. */
   | { name: "clear" }
@@ -72,7 +86,8 @@ export type PageCommand =
 export type TurnState = "idle" | "running" | "interrupted" | "failed";
 
 export type MessageView =
-  | { id: string; kind: "owner" | "herder"; text: string }
+  /** `report`: the title of the schedule that asked, instead of the owner. */
+  | { id: string; kind: "owner" | "herder"; text: string; report?: string }
   | { id: string; kind: "tool"; tool: string; state: string; text: string; shows?: Shown };
 
 export interface ConversationView {
@@ -83,6 +98,8 @@ export interface ConversationView {
   /** How often in a row the request failed and was tried again; 0 when all is well. */
   retries: number;
   messages: MessageView[];
+  /** What the owner wrote during the turn. */
+  queued: { id: string; text: string }[];
   /** The answer that is still arriving. */
   partial: string;
 }
@@ -197,6 +214,24 @@ export interface WatchView extends WatchShape {
   broken: boolean;
 }
 
+/** A reminder shows its title. A report gives its task to the model and tells the owner the answer. */
+export interface ScheduleShape {
+  kind: "reminder" | "report";
+  title: string;
+  /** Only for a report. */
+  task?: string;
+  /** YYYY-MM-DDTHH:mm in the phone's time zone. */
+  first: string;
+  repeat: "once" | "daily" | "weekdays" | "weekly" | "monthly";
+}
+
+export interface ScheduleView extends ScheduleShape {
+  id: string;
+  on: boolean;
+  /** When it is due, in ms; null when it is over or paused. */
+  next: number | null;
+}
+
 export interface SourceState {
   on: boolean;
   /** Whether the system lets the app read it. */
@@ -263,6 +298,7 @@ export type PageEvent =
   /** Newest first; `more` when older ones are not sent. */
   | { type: "entries"; trackerId: string; entries: EntryView[]; more: boolean }
   | { type: "watches"; sources: Record<MessageSource, SourceState>; items: WatchView[] }
+  | { type: "schedules"; items: ScheduleView[] }
   | { type: "devices"; devices: DevicesView }
   | { type: "update"; update: UpdateView }
   | { type: "problem"; problem: Problem; detail: string };

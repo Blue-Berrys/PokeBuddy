@@ -15,6 +15,13 @@ interface Reply {
   text: string;
 }
 
+/** The time of a schedule has come, or the owner wants to be reminded of one later. */
+export interface ScheduleEvent {
+  event: "due" | "snooze";
+  /** Only for "snooze". */
+  schedule: string;
+}
+
 /** Node's side of the connection to Kotlin. */
 export class Host {
   private readonly binding: Binding;
@@ -24,15 +31,17 @@ export class Host {
     onCommand: (command: PageCommand) => void,
     onRecord: (entry: WidgetEntry) => Promise<void>,
     onMessage: (message: Message) => Promise<void>,
+    onSchedule: (event: ScheduleEvent) => Promise<void>,
   ) {
     const linked = process as unknown as { _linkedBinding(name: string): Binding };
     this.binding = linked._linkedBinding("pokebuddy_host");
     this.binding.onMessage((text) => {
       const message = JSON.parse(text);
       if (message.type === "command") onCommand(message.command);
-      if (message.type === "record" || message.type === "message") {
+      if (message.type === "record" || message.type === "message" || message.type === "schedule") {
         const answer = (ok: boolean, text: string) => this.post({ type: "recorded", id: message.id, ok, text });
-        (message.type === "record" ? onRecord(message) : onMessage(message)).then(
+        const saved = message.type === "record" ? onRecord(message) : message.type === "message" ? onMessage(message) : onSchedule(message);
+        saved.then(
           () => answer(true, ""),
           (error: unknown) => answer(false, error instanceof Error ? error.message : String(error)),
         );
@@ -123,7 +132,8 @@ export class PhoneSource implements ToolSource {
     return askGate(this.host, call);
   }
 
-  run(call: ToolCall): Promise<ToolOutcome> {
-    return this.host.request({ type: "run", id: call.id });
+  async run(call: ToolCall): Promise<ToolOutcome> {
+    const { ok, text } = await this.host.request({ type: "run", id: call.id });
+    return ok ? { ok, ...(JSON.parse(text) as Omit<ToolOutcome, "ok">) } : { ok, text };
   }
 }

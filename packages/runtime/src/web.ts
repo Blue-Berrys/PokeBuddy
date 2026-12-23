@@ -70,6 +70,8 @@ export class WebSource implements ToolSource {
   private isKnown(url: string): boolean {
     const link = bare(url);
     if (this.found.has(link)) return true;
+    // The owner agreed to the task of a report on its card.
+    if (this.store.schedules().some(({ task }) => task?.toLowerCase().includes(link))) return true;
     const conversation = this.store.newestConversation();
     if (conversation === null) return false;
     return this.store.wordsAfter(conversation, 0).some(({ role, text }) => role === "owner" && text.toLowerCase().includes(link));
