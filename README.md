@@ -11,6 +11,7 @@ computers and gives them code tasks.
 - [What it does](docs/spec/01-product.md)
 - [Architecture](docs/spec/02-architecture.md)
 - [Working with AgentHerd](docs/design/2026-12-22-working-with-agentherd.md)
+- [Installing on an iPhone](docs/ios-install.md), without the App Store
 - [All docs](docs/README.md) and [plans](plans/README.md)
 
 License: [MIT](LICENSE).

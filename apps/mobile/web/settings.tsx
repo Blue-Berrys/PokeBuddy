@@ -1,7 +1,7 @@
 import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
 import { useState } from "react";
 import { titleOf } from "./model.tsx";
-import { send } from "./runtime.ts";
+import { isIos, send } from "./runtime.ts";
 import { DeleteSheet, Header, Icon, Tile } from "./ui.tsx";
 
 function About({ update }: { update: UpdateView }) {
@@ -18,6 +18,14 @@ function About({ update }: { update: UpdateView }) {
     <>
       <h2>关于</h2>
       <div className="group">
+        {isIos ? (
+          <p className="line">
+            <span>
+              版本 {version}
+              <small>更新时，用当初安装的方式再装一次，数据会保留。</small>
+            </span>
+          </p>
+        ) : (
         <button
           type="button"
           className="line"
@@ -30,6 +38,7 @@ function About({ update }: { update: UpdateView }) {
           </span>
           <Icon name="next" />
         </button>
+        )}
       </div>
     </>
   );
@@ -63,14 +72,16 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
             <span>记忆</span>
             <Icon name="next" />
           </a>
-          <a className="line" href="#watches">
-            <Tile name="watch" />
-            <span>
-              自动记录
-              <small>从短信和通知记到组件里</small>
-            </span>
-            <Icon name="next" />
-          </a>
+          {!isIos && (
+            <a className="line" href="#watches">
+              <Tile name="watch" />
+              <span>
+                自动记录
+                <small>从短信和通知记到组件里</small>
+              </span>
+              <Icon name="next" />
+            </a>
+          )}
           <button type="button" className="line" disabled={!hasMessages} onClick={() => setClearing(true)}>
             <Tile name="trash" />
             <span>清空对话</span>

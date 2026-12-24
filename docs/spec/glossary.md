@@ -10,9 +10,9 @@ Terms shared with AgentHerd keep its meaning.
 | **Tool** | One thing the Herder can do, described by a declaration | skill, plugin |
 | **Tool source** | Code that lists and runs a group of tools | provider |
 | **Tool catalog** | All tools available now, from every source | registry |
-| **Capability module** | Kotlin code that does the work of phone tools | driver |
+| **Capability module** | Kotlin or Swift code that does the work of phone tools | driver |
 | **Action pipeline** | The fixed steps every tool call goes through | middleware |
-| **Safety gate** | The last check, in Kotlin | guard list (AgentHerd's, on computers) |
+| **Safety gate** | The last check, in native code: Kotlin or Swift | guard list (AgentHerd's, on computers) |
 | **Confirmation card** | The native question before an action | popup |
 | **Unsure** | An action that started and whose end nobody saw | failed |
 | **Tracker** | A small form the owner records with over time, described by data (组件 in the app) | widget (that is Android's, on the home screen) |

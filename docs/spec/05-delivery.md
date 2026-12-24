@@ -7,6 +7,7 @@
 | E2E-CHAT | The owner sets a model service and gets a streamed answer | V1 |
 | E2E-ANTHROPIC | The owner adds a second service, with the Anthropic API, and switches to it in the chat; the conversation goes on, and tools work | V1 |
 | E2E-ALARM | "Wake me at 7" shows a card; after the owner allows it, the alarm exists | V1 |
+| E2E-CALENDAR | After the system's question and a card, an event is in the calendar, and the Herder finds it there | V1 |
 | E2E-WEB | Asked for today's news, the Herder searches, reads a page and answers with links; a link nobody gave it is refused | V1 |
 | E2E-MAP | "Take me to the station" shows a card with the destination; after the owner allows it, the map app opens with it | V1 |
 | E2E-DENY | The owner refuses a card; nothing runs and the Herder says so | V1 |
@@ -30,6 +31,10 @@ E2E-PERMISSION ([plan 003](../../plans/003-the-herder-uses-the-calendar-and-reme
 answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). `apps/mobile/scripts/e2e.mjs`
 runs ten of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
 
+`apps/mobile/scripts/e2e-ios.mjs` runs E2E-CHAT, -ANTHROPIC, -DENY, -PERMISSION, -CALENDAR, -SHOW and -RESUME in an iOS
+simulator that it makes and deletes. They passed on 2026-12-24 with iOS 27.2. E2E-ALARM needs a real iPhone: that simulator
+refuses AlarmKit to every app without asking the owner. **Nothing was run on a real iPhone yet.**
+
 ## Test levels
 
 | Level | Covers |
@@ -49,11 +54,14 @@ Settings and installs it from there.
 publishes nothing. The version is the one in `apps/mobile/package.json`, and the release tag is
 `v<version>`. Keep the names of the files: the app finds its APK by them.
 
+`node scripts/release-ios.mjs` builds an IPA without a signature on a Mac. Everyone signs it with their own Apple
+account: [installing on an iPhone](../ios-install.md). `release.yml` does not build it yet.
+
 ## Automation
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION and -RESUME |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION and -RESUME; an IPA without a signature, kept for 7 days |
 | `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
 
 The maintainer publishes the draft; until then the app does not find it. The other scenarios

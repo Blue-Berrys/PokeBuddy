@@ -2,7 +2,8 @@
 
 Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 [0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md),
-[0017](../adr/0017-messages-fill-trackers.md).
+[0017](../adr/0017-messages-fill-trackers.md),
+[0018](../adr/0018-ios-runs-node-without-a-jit-installed-by-the-owner.md).
 
 ## What is not trusted
 
@@ -16,7 +17,7 @@ Applied ADRs: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 
 ## Safety gate
 
-It runs in Kotlin right before an action. It can refuse or ask, and never turns a no into a yes.
+It runs in Kotlin, or in Swift on an iPhone, right before an action. It can refuse or ask, and never turns a no into a yes.
 
 - Payment and bank apps are refused. Reading the notifications they show, after the owner agreed, does not act in them.
 - Passwords and verification codes are left to the owner.
@@ -67,6 +68,14 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - Leaving deletes the keys. A server that says the phone was removed cannot delete them.
 - The page has to pass the link on, so a script in it could see a link that works once, for 10 minutes. It cannot confirm
   on the computer.
+
+## On an iPhone
+
+- Model keys and device keys are in the keychain, for this device only and in no backup. A first start deletes what an
+  earlier installation left there. The database is in no backup either.
+- iOS lets no app draw over another, so a card only ignores taps in its first half second.
+- The IPA has no signature. Its checksum is the only proof of where it comes from. Tools that sign it use the owner's
+  Apple account; we make none and ask for no password.
 
 ## Updates
 

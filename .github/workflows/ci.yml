@@ -95,3 +95,21 @@ jobs:
           path: apps/mobile/out/e2e
           if-no-files-found: ignore
           retention-days: 7
+
+  ios:
+    name: iOS build
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: IPA without a signature
+        run: node apps/mobile/scripts/release-ios.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pokebuddy-ios-unsigned
+          path: apps/mobile/out/*.ipa
+          if-no-files-found: error
+          retention-days: 7

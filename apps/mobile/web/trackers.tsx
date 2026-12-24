@@ -2,7 +2,7 @@ import type { EntryView, TrackerField, TrackerView, WatchView } from "@pokebuddy
 import { useEffect, useState } from "react";
 import { Bars, colorOf, Plot, pointsOf, summary, TrackerCard } from "./cards.tsx";
 import { EntryForm } from "./entry-form.tsx";
-import { type State, send } from "./runtime.ts";
+import { isIos, type State, send } from "./runtime.ts";
 import { DeleteSheet, Header } from "./ui.tsx";
 import { originText, WatchList } from "./watches.tsx";
 
@@ -141,10 +141,14 @@ export function Tracker({ id, items, loaded, watches }: { id: string; items: Tra
           )}
           <h2>组件设置</h2>
           <section className="group form">
-            <button type="button" className="quiet" onClick={() => send({ name: "tracker.pin", id })}>
-              放到桌面
-            </button>
-            <p>桌面上的任何人都能看到最新记录。没有弹出确认时，请长按桌面，在小组件列表里添加。</p>
+            {!isIos && (
+              <>
+                <button type="button" className="quiet" onClick={() => send({ name: "tracker.pin", id })}>
+                  放到桌面
+                </button>
+                <p>桌面上的任何人都能看到最新记录。没有弹出确认时，请长按桌面，在小组件列表里添加。</p>
+              </>
+            )}
             <label className="switch">
               允许主管读取记录
               <input

@@ -14,7 +14,7 @@ Applied ADR: [0005](../adr/0005-features-are-tools-behind-one-pipeline.md).
   effect: "write",
   confirm: "ask",
   permissions: ["com.android.alarm.permission.SET_ALARM"],
-  platforms: ["android"],
+  platforms: ["android", "ios"],
   retry: "never",
 }
 ```
@@ -28,8 +28,8 @@ The example shows the fields; the real schema is JSON Schema.
 | `title` | Its name for the owner, on the Tools page and on cards |
 | `effect` | `read` or `write`. Missing or unknown counts as `write` |
 | `confirm` | `ask` or `allow`: the default, which the owner can change. `always`: the owner cannot turn it off |
-| `permissions` | System permissions it needs |
-| `platforms` | Where it exists. Elsewhere it is not in the catalog |
+| `permissions` | Android permissions it needs. On an iPhone the Swift module asks for its own |
+| `platforms` | Where it exists: `android`, `ios`. Elsewhere it is not in the catalog |
 | `retry` | `safe` or `never`: what may happen after an unknown result |
 
 The catalog, the Tools page, permission requests and confirmation cards are all built from it.
@@ -83,9 +83,12 @@ that is set to ask.
 | `map.navigate` | write | Opens another app; needs the app on screen, and learns no position |
 | `memory.search`, `memory.write`, `memory.remove` | read, write, write | A source without Kotlin |
 
+On an iPhone `alarm.set` needs iOS 26 and makes an alarm of PokeBuddy itself, and `map.navigate` opens Apple Maps.
+The `watch` tools do not exist there.
+
 Memory has its own section below.
 
-**Acceptance:** a new phone tool needs one declaration and one Kotlin module, with no change to the
+**Acceptance:** a new phone tool needs one declaration and one module for each of its platforms, with no change to the
 Herder, the pipeline or the chat UI.
 
 ## Web

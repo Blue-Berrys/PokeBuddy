@@ -20,7 +20,8 @@
   "confirm": "always",
   "permissions": [],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "never"
 }

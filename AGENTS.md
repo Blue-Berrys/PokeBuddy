@@ -30,8 +30,8 @@ Read `docs/spec/00-baseline.md`, the spec pages and ADRs of the area, its design
 |A plan's progress|`plans/README.md`|
 |`README.md`|`README.zh-CN.md`|
 
-- TypeScript strict, ES modules, no `any`. Kotlin for native code.
-- A new phone tool is one declaration and one Kotlin module. If it needs a change in the Herder,
+- TypeScript strict, ES modules, no `any`. Kotlin for native code on Android, Swift on iOS.
+- A new phone tool is one declaration and one native module for each platform it lists. If it needs a change in the Herder,
   the pipeline or the chat UI, the design is wrong: stop and say so.
 - English in code, docs and commits; `README.zh-CN.md` and the GitHub templates are the exceptions.
   Reply to the maintainer in their language.
@@ -48,7 +48,7 @@ Read `docs/spec/00-baseline.md`, the spec pages and ADRs of the area, its design
 |`docs/adr/`|Why it is built this way|
 |`plans/`|Steps to build it, and their state|
 |`scripts/`|Repo checks|
-|`apps/mobile/`|Capacitor app: `web/` the page, `android/` Kotlin and C++, `scripts/` the build|
+|`apps/mobile/`|Capacitor app: `web/` the page, `android/` Kotlin and C++, `ios/` Swift, `scripts/` the build|
 |`packages/tools/`|Tool declarations (`phone/*.json`), catalog and action pipeline|
 |`packages/runtime/`|The Herder on Node, storage, the connection to native code|
 
@@ -65,6 +65,13 @@ cd apps/mobile
 node scripts/fetch-node.mjs     # once: the embedded Node, checked by SHA-256
 node scripts/build.mjs && pnpm exec cap sync android
 cd android && ./gradlew :app:assembleDebug
+```
+
+iOS needs a Mac with Xcode 26 or later, in `apps/mobile`:
+
+```bash
+node scripts/release-ios.mjs    # an IPA without a signature
+node scripts/e2e-ios.mjs        # scenarios in a simulator of its own; run build.mjs and "cap sync ios" first
 ```
 
 `node apps/mobile/scripts/fake-model.mjs` is the fake model service; the emulator reaches it at `10.0.2.2`.

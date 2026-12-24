@@ -40,6 +40,8 @@ function validate(declaration: ToolDeclaration, input: unknown): string | undefi
 const [, , folder, cache] = process.argv;
 if (folder === undefined || cache === undefined) throw new Error("The app's folders are missing");
 
+// The app's Node is built for one of the two.
+const platform = (process.platform as string) === "ios" ? "ios" : "android";
 const store = new Store(join(folder, "pokebuddy.db"));
 const host = new Host(
   (command) => void ready.then(({ herder }) => herder.command(command)),
@@ -80,7 +82,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
   });
   const devices = new PhoneDevices({
     store,
-    about: { name: await request({ type: "device.name" }), system: "Android", version: APP_VERSION },
+    about: { name: await request({ type: "device.name" }), system: platform === "ios" ? "iOS" : "Android", version: APP_VERSION },
     keys: await request({ type: "secret.get" }).then((keys) => keys || undefined, () => undefined),
     saveKeys: (keys = "") =>
       void request({ type: "secret.set", value: keys }).catch((error: Error) =>
@@ -104,7 +106,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
           watches,
           new UiSource(store, inNode("ui"), ask),
         ],
-        "android",
+        platform,
         (tool) => states.isOn(tool),
       ),
       validate,

@@ -10,6 +10,7 @@
 - [产品说明](docs/spec/01-product.md)
 - [架构](docs/spec/02-architecture.md)
 - [对接 AgentHerd](docs/design/2026-12-22-working-with-agentherd.md)
+- [安装到 iPhone](docs/ios-install.md)，不经过 App Store
 - [全部文档](docs/README.md)和[实施计划](plans/README.md)
 
 许可证：[MIT](LICENSE)。

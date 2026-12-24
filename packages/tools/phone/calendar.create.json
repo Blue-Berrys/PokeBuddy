@@ -40,7 +40,8 @@
     "android.permission.WRITE_CALENDAR"
   ],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "never"
 }

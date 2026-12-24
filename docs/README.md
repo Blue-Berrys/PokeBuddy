@@ -6,6 +6,7 @@
 | [design/](design/) | How a feature fits together across specs, ADRs and plans |
 | [adr/](adr/README.md) | **Why** a hard-to-reverse choice was made |
 | [../plans/](../plans/README.md) | **How** to build the next step |
+| [ios-install.md](ios-install.md) | How to put the app on an iPhone |
 | [references.md](references.md) | Projects we studied and what we took |
 
 1. A new question goes into [open questions](spec/open-questions.md) or a spec draft.
