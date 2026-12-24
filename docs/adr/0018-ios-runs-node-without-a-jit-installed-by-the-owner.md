@@ -17,7 +17,7 @@ Node without a JIT or a Swift loop. dsh-go runs Node with `--jitless` in the app
   library in JavaScript. The iOS library of the release we use on Android does not, so no model could be reached.
 - The page, the Herder, the pipeline and the storage are the same files. Swift does what Kotlin does on Android,
   behind the same messages.
-- A declaration lists the platforms it exists on. `watch.*` is not on iOS.
+- A declaration lists the platforms it exists on. `watch.*` and `schedule.*` are not on iOS.
 - Publish an IPA without a signature. Whoever installs it signs it with their own free Apple account.
 - Use no capability that a free account cannot sign: no push, no app group, no widget.
 

@@ -5,8 +5,8 @@ struct ClipboardModule: CapabilityModule {
 
     func question(_ input: [String: Any]) throws -> String { try required(input, "text") }
 
-    func run(_ input: [String: Any]) async throws -> String {
+    func run(_ input: [String: Any]) async throws -> Done {
         UIPasteboard.general.string = try required(input, "text")
-        return "The text is on the clipboard"
+        return Done(text: "The text is on the clipboard")
     }
 }

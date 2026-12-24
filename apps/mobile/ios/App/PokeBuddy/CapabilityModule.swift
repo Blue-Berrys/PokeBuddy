@@ -2,6 +2,19 @@ import Foundation
 
 enum PermissionState: String { case none, granted, missing }
 
+/// What happened. The chat may offer to open or undo it, by the kind and the id.
+struct Done {
+    let text: String
+    var kind = ""
+    var id = ""
+
+    func json() throws -> String {
+        var fields: [String: Any] = ["text": text]
+        if !kind.isEmpty { fields["shows"] = ["kind": kind, "id": id] }
+        return String(decoding: try JSONSerialization.data(withJSONObject: fields), as: UTF8.self)
+    }
+}
+
 /// Does the work of one phone tool. Its declaration is packages/tools/phone/<tool>.json.
 @MainActor
 protocol CapabilityModule {
@@ -17,7 +30,7 @@ protocol CapabilityModule {
     func question(_ input: [String: Any]) throws -> String
 
     /// Returns what happened; throws when nothing was done.
-    func run(_ input: [String: Any]) async throws -> String
+    func run(_ input: [String: Any]) async throws -> Done
 }
 
 extension CapabilityModule {

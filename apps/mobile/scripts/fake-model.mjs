@@ -25,8 +25,19 @@ const CALLS = {
   waform: ["watch_examples", { source: "sms", words: "消费" }],
   wasms: ["watch_create", { source: "sms", patterns: ["消费{金额}元"], past_days: 1 }],
   wanote: ["watch_create", { source: "notification", from: "com.android.shell", patterns: ["付款{金额}元"] }],
+  remindme: ["schedule_create", { kind: "reminder", title: "交房租", repeat: "once" }],
+  reportme: ["schedule_create", { kind: "report", title: "早报", task: "Say hello", repeat: "once" }],
   trbmi: ["tracker_update", { add: [{ name: "BMI", type: "number", formula: "{体重} / (1.77 * 1.77)" }] }],
 };
+/** A full minute that is at least 45 seconds away, on the clock of the phone. */
+function soon(timeZone) {
+  const part = Object.fromEntries(
+    new Intl.DateTimeFormat("en", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(Date.now() + 105_000)
+      .map(({ type, value }) => [type, value]),
+  );
+  return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}`;
+}
 const broken = new Set();
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -47,7 +58,8 @@ createServer(async (request, response) => {
   // A review of the memory finds one fact, when the owner said "I live in Berlin".
   const review = body.includes("You keep the long-term memory of the Herder");
   const words = review ? "review" : JSON.stringify(messages.findLast((m) => m.role === "user" && !result(m))?.content ?? "");
-  const has = (word) => words.includes(word);
+  // The keyboard may write the first letter large.
+  const has = (word) => words.toLowerCase().includes(word);
   const log = (what) => console.log(new Date().toISOString(), words, `after ${last.role}:`, what);
   let open = true;
   response.on("close", () => {
@@ -88,8 +100,9 @@ createServer(async (request, response) => {
     if (word === "forget") input.id = /- \[([^\]]+)\]/.exec(body)?.[1] ?? "none";
     if (["tradd", "trread", "trbmi"].includes(word)) input.tracker = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
     if (word === "wasms" || word === "wanote") input.tracker = /- \[([^\]]+)\] 支出:/.exec(body)?.[1] ?? "none";
-    if (word === "wasms") input.from = /wasms (\d+)/.exec(words)?.[1];
+    if (word === "wasms") input.from = /wasms (\d+)/i.exec(words)?.[1];
     if (word === "trshow") input.id = /- \[([^\]]+)\] 体重:/.exec(body)?.[1] ?? "none";
+    if (name === "schedule_create") input.first = soon(/It is [^(]*\(([^)]+)\)/.exec(body)?.[1] ?? "UTC");
     log(`calls ${name}`);
     const call = { index: 0, id: "call_1", type: "function", function: { name, arguments: JSON.stringify(input) } };
     send({ role: "assistant", tool_calls: [call] });

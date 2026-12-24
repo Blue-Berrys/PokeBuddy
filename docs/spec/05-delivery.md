@@ -20,6 +20,11 @@
 | E2E-TEMPLATES | A goal adds up what the owner records with one tap; a streak counts today after one tap | V1 |
 | E2E-SMS | After two cards and the system's question, a bank's text message fills the spending; one with a code does not; those that arrive while the app is not running are there at the next start | V1 |
 | E2E-NOTIFICATION | A notification fills the same tracker; when the bank reports the same payment, it counts once | V1 |
+| E2E-UNDO | The chat offers to open a new event in the calendar, and "undo" removes it | V1 |
+| E2E-QUEUE | Words sent during an answer wait, and are answered after it | V1 |
+| E2E-REMIND | A reminder comes while the app is not running; "in 10 minutes" plans it once more | V1 |
+| E2E-REPORT | A report runs while the app is not running; its answer is a notification and in the chat | V1 |
+| E2E-AWAY | The owner leaves during an answer; a notification shows it, and goes away when they are back | V1 |
 | E2E-WIDGET | A widget shows the newest entry; the owner records from it while the app is not running; it survives a restart of the phone | V1 |
 | E2E-MEMORY | After some talk, a fact the Herder did not write down is in the memories with the owner's words; the owner takes it back | V1 |
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
@@ -29,7 +34,7 @@
 E2E-CHAT, E2E-ALARM, E2E-DENY and
 E2E-PERMISSION ([plan 003](../../plans/003-the-herder-uses-the-calendar-and-remembers.md)) were run by script on the emulator, and E2E-RESUME for a kill in an
 answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). `apps/mobile/scripts/e2e.mjs`
-runs ten of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
+runs fifteen of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
 
 `apps/mobile/scripts/e2e-ios.mjs` runs E2E-CHAT, -ANTHROPIC, -DENY, -PERMISSION, -CALENDAR, -SHOW and -RESUME in an iOS
 simulator that it makes and deletes. They passed on 2026-12-24 with iOS 27.2. E2E-ALARM needs a real iPhone: that simulator
@@ -61,7 +66,7 @@ account: [installing on an iPhone](../ios-install.md). `release.yml` does not bu
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION and -RESUME; an IPA without a signature, kept for 7 days |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION, -UNDO, -QUEUE, -REMIND, -REPORT, -AWAY and -RESUME; an IPA without a signature, kept for 7 days |
 | `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
 
 The maintainer publishes the draft; until then the app does not find it. The other scenarios

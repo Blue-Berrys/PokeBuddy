@@ -7,8 +7,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.provider.Telephony
 import android.service.notification.NotificationListenerService
@@ -109,18 +107,8 @@ class SmsSource : BroadcastReceiver() {
         val first = parts.firstOrNull() ?: return
         val text = parts.joinToString("") { it.messageBody ?: "" }
         val message = MessageSources.message(MessageSources.SMS, first.displayOriginatingAddress ?: "", text, first.timestampMillis)
-        val pending = goAsync()
-        val main = Handler(Looper.getMainLooper())
-        var finished = false
-        val finish = {
-            if (!finished) {
-                finished = true
-                pending.finish()
-            }
-        }
-        // The system allows 10 seconds. What is late is found in the inbox at the next start.
-        main.postDelayed(finish, 9_000)
-        MessageSources.receive(context, message) { main.post(finish) }
+        // What is late is found in the inbox at the next start.
+        MessageSources.receive(context, message, untilDone())
     }
 }
 

@@ -16,29 +16,30 @@ It is useful with only a phone. With AgentHerd on a computer it also reaches the
 
 | Version | What the owner can do |
 | --- | --- |
-| V1, alone | Set one or more model services and talk with the Herder about anything in one conversation; let it search and read the web; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen, or filled from text messages and notifications; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
+| V1, alone | Set one or more model services and talk with the Herder about anything in one conversation; let it search and read the web; read, edit and delete memories; record things over time with trackers the Herder makes, also from the home screen, or filled from text messages and notifications; be reminded later, and get reports at a time; let the Herder use the phone through tools; confirm sensitive actions; continue after an interruption |
 | V2, with AgentHerd | Join the owner's devices; give a computer work; follow progress and results; answer its approvals; share memory. See the [design](../design/2026-12-22-working-with-agentherd.md) |
 | V3 | Remote MCP servers, skills, screen actions |
 
 Android comes first. The iPhone has V1 without what iOS does not allow or we have not built: text messages and
-notifications as sources, widgets, and updates from the app. See [installing on an iPhone](../ios-install.md).
+notifications as sources, reminders and reports, widgets, and updates from the app. See [installing on an iPhone](../ios-install.md).
 
 ## How the Herder talks
 
 It talks about what it can do and what comes next, and does not bring up limits the owner did not ask about. Asked for
 something it has no tool for, it says so in a few words and offers the closest thing it can do. The prompt names filling
-trackers from messages only where the tool for it is available.
+trackers from messages, and reminders and reports, only where the tools for them are available.
 
 ## Pages in V1
 
 | Page | Content |
 | --- | --- |
-| Chat | Messages, tool steps and their results; the model in use, and a sheet to switch to another model of any saved service |
+| Chat | Messages, tool steps and their results, with a way to open or undo some; words sent during an answer wait for its end; the model in use, and a sheet to switch to another model of any saved service |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
 | Model services | Save several: a provider or a custom address with the OpenAI or the Anthropic API, its API key, and the models to choose from in the chat, typed or from the list of the service; switch a custom one to the other API and keep its key and models; remove one with its key |
 | Automatic records | Turn text messages and notifications on or off; pause and delete the rules that fill trackers |
-| Settings | Links to the model services, tools, memories and automatic records; clear the conversation, background running, about |
+| Schedules | Pause and delete reminders and reports |
+| Settings | Links to the model services, tools, memories, schedules and automatic records; clear the conversation, background running, about |
 
 Confirmation cards are native and appear above any page. V2 adds Devices and Tasks.
 

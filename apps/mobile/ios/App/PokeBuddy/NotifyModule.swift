@@ -1,4 +1,34 @@
+import UIKit
 import UserNotifications
+
+/// Tells the owner that the Herder has finished while the app is not on screen. It never asks for the permission.
+@MainActor
+enum Answered {
+    private static let id = "answer"
+    private static var isShown = false
+
+    static func tell(ok: Bool, text: String) {
+        let app = UIApplication.shared
+        guard app.applicationState == .background else { return }
+        let content = UNMutableNotificationContent()
+        content.title = ok ? "主管答完了" : "主管没有答完"
+        content.body = text
+        content.sound = .default
+        isShown = true
+        // The turn is over, and with it the time iOS gave for it.
+        let task = app.beginBackgroundTask(withName: id)
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil)) { _ in
+            DispatchQueue.main.async { app.endBackgroundTask(task) }
+        }
+    }
+
+    /// The owner sees the app. This also runs at the start, when iOS may be slow to answer about notifications.
+    static func hide() {
+        guard isShown else { return }
+        isShown = false
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+    }
+}
 
 struct NotifyModule: CapabilityModule {
     let tool = "notify.show"
@@ -26,12 +56,12 @@ struct NotifyModule: CapabilityModule {
         try [required(input, "title"), text(input, "text")].filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
-    func run(_ input: [String: Any]) async throws -> String {
+    func run(_ input: [String: Any]) async throws -> Done {
         let content = UNMutableNotificationContent()
         content.title = try required(input, "title")
         content.body = text(input, "text")
         content.sound = .default
         try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
-        return "The notification was shown"
+        return Done(text: "The notification was shown")
     }
 }

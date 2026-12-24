@@ -24,6 +24,7 @@ It runs in Kotlin, or in Swift on an iPhone, right before an action. It can refu
 - Sending, ordering and deleting for good always need a card (`confirm: always`).
 - An unknown tool or an error in the gate means refuse.
 - Only a native card can turn a tool's confirmation off.
+- A report runs while nobody watches, so it gets only tools that read. A tool that would need a card is refused.
 - A card ignores taps in its first half second, and while another app draws over it. It opens where the owner may be typing.
 
 ## Messages

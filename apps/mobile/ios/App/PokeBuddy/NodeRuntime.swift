@@ -110,6 +110,18 @@ enum NodeRuntime {
         case "key.remove": answer(message) { try keys.remove($0("origin")); return "" }
         case "secret.get": answer(message) { _ in try secrets.get("devices") }
         case "device.name": reply(true, UIDevice.current.name)
+        case "result.open":
+            Task {
+                do {
+                    // An alarm has no page of its own on iOS, so only events come here.
+                    try await MadeEvents.open(text("result"))
+                    reply(true, "")
+                } catch {
+                    reply(false, error.localizedDescription)
+                }
+            }
+        case "event.undo": answer(message) { try MadeEvents.undo($0("event")); return "" }
+        case "answered": Answered.tell(ok: message["ok"] as? Bool ?? false, text: text("text"))
         case "sources":
             // iOS gives no app the text messages or the notifications of others.
             let none = #"{"on":false,"allowed":false,"last":0}"#
@@ -117,8 +129,8 @@ enum NodeRuntime {
         case "service": TurnTime.set(message["on"] as? Bool ?? false)
         case "ui":
             if let event = message["event"] as? [String: Any] { onUiEvent?(event) }
-        // Widgets and the apps of the watches are for Android.
-        case "widgets", "widget.pin", "source.apps", "recorded": break
+        // Widgets, watches and schedules are for Android.
+        case "widgets", "widget.pin", "source.apps", "recorded", "wake", "notice": break
         default: reply(false, "This is not possible on an iPhone")
         }
     }

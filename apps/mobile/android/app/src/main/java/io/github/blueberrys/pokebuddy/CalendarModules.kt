@@ -3,6 +3,8 @@ package io.github.blueberrys.pokebuddy
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import android.provider.CalendarContract
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
 import android.provider.CalendarContract.Instances
@@ -28,6 +30,37 @@ private fun span(input: JSONObject, from: String, to: String): Pair<LocalDateTim
     return start to end
 }
 
+/** What the owner can do with an event the Herder made. */
+object MadeEvents {
+    private const val IDS = "ids"
+
+    private fun saved(context: Context) = context.getSharedPreferences("events", Context.MODE_PRIVATE)
+
+    private fun ids(context: Context): Set<String> = saved(context).getStringSet(IDS, null) ?: emptySet()
+
+    fun add(context: Context, id: String) = saved(context).edit().putStringSet(IDS, ids(context) + id).apply()
+
+    fun open(context: Context, id: String) {
+        val uri = ContentUris.withAppendedId(Events.CONTENT_URI, id.toLong())
+        val view = context.contentResolver.query(uri, arrayOf(Events.DTSTART, Events.DTEND), "${Events.DELETED} = 0", null, null)?.use {
+            if (!it.moveToFirst()) return@use null
+            // Some calendar apps show nothing without the times.
+            Intent(Intent.ACTION_VIEW, uri)
+                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, it.getLong(0))
+                .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, it.getLong(1))
+        }
+        context.startActivity(checkNotNull(view) { "日历里已经没有这个日程" }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    /** The page asks for it, so it can only name events the Herder made. */
+    fun undo(context: Context, id: String) {
+        require(id in ids(context)) { "只能撤销主管新建的日程" }
+        // Nothing to delete means the owner already did.
+        context.contentResolver.delete(ContentUris.withAppendedId(Events.CONTENT_URI, id.toLong()), null, null)
+        saved(context).edit().putStringSet(IDS, ids(context) - id).apply()
+    }
+}
+
 class CalendarListModule : CapabilityModule {
     override val tool = "calendar.list"
 
@@ -36,7 +69,7 @@ class CalendarListModule : CapabilityModule {
         return "${from.format(SHOWN)} – ${to.format(SHOWN)}"
     }
 
-    override fun run(context: Context, input: JSONObject): String {
+    override fun run(context: Context, input: JSONObject): Done {
         val (from, to) = span(input, "from", "to")
         val uri = Instances.CONTENT_URI.buildUpon().let {
             ContentUris.appendId(it, from.millis())
@@ -62,7 +95,7 @@ class CalendarListModule : CapabilityModule {
                 events.put(event)
             }
         } ?: error("The calendar did not answer")
-        return if (events.length() == 0) "No events" else events.toString()
+        return Done(if (events.length() == 0) "No events" else events.toString())
     }
 
     private companion object {
@@ -79,7 +112,7 @@ class CalendarCreateModule : CapabilityModule {
         return lines.filter { it.isNotEmpty() }.joinToString("\n")
     }
 
-    override fun run(context: Context, input: JSONObject): String {
+    override fun run(context: Context, input: JSONObject): Done {
         val (start, end) = span(input, "start", "end")
         val (calendar, name) = requireNotNull(calendar(context)) { "This phone has no calendar that can be written to" }
         val values = ContentValues().apply {
@@ -90,8 +123,10 @@ class CalendarCreateModule : CapabilityModule {
             put(Events.EVENT_TIMEZONE, ZoneId.systemDefault().id)
             if (input.has("location")) put(Events.EVENT_LOCATION, input.getString("location"))
         }
-        checkNotNull(context.contentResolver.insert(Events.CONTENT_URI, values)) { "The calendar did not save the event" }
-        return "Added to the calendar \"$name\""
+        val event = checkNotNull(context.contentResolver.insert(Events.CONTENT_URI, values)) { "The calendar did not save the event" }
+        val id = ContentUris.parseId(event).toString()
+        MadeEvents.add(context, id)
+        return Done("Added to the calendar \"$name\"", "event", id)
     }
 
     /** The main calendar, or else the first one that can be written to. */

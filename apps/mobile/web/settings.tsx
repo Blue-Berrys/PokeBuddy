@@ -73,14 +73,24 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
             <Icon name="next" />
           </a>
           {!isIos && (
-            <a className="line" href="#watches">
-              <Tile name="watch" />
-              <span>
-                自动记录
-                <small>从短信和通知记到组件里</small>
-              </span>
-              <Icon name="next" />
-            </a>
+            <>
+              <a className="line" href="#schedules">
+                <Tile name="schedule" />
+                <span>
+                  定时
+                  <small>到时间提醒你，或查好了告诉你</small>
+                </span>
+                <Icon name="next" />
+              </a>
+              <a className="line" href="#watches">
+                <Tile name="watch" />
+                <span>
+                  自动记录
+                  <small>从短信和通知记到组件里</small>
+                </span>
+                <Icon name="next" />
+              </a>
+            </>
           )}
           <button type="button" className="line" disabled={!hasMessages} onClick={() => setClearing(true)}>
             <Tile name="trash" />

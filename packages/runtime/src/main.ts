@@ -11,6 +11,7 @@ import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
 import { MemorySource } from "./memory.ts";
 import type { MessageSource, PageEvent, SourceState } from "./page.ts";
+import { Schedules } from "./schedules.ts";
 import { Store } from "./store.ts";
 import { Trackers } from "./trackers.ts";
 import { UiSource } from "./ui.ts";
@@ -47,6 +48,12 @@ const host = new Host(
   (command) => void ready.then(({ herder }) => herder.command(command)),
   async (entry) => (await ready).trackers.record(entry),
   async (message) => (await ready).watches.receive(message),
+  async ({ event, schedule }) => {
+    const { schedules } = await ready;
+    if (event === "snooze") return schedules.snooze(schedule);
+    // A report takes longer than Kotlin may wait.
+    schedules.due().catch((error: Error) => host.post({ type: "ui", event: { type: "problem", problem: "unexpected", detail: error.message } }));
+  },
 );
 const states = new ToolStates(host);
 
@@ -56,7 +63,14 @@ async function request(message: { type: string } & Record<string, unknown>): Pro
   return reply.text;
 }
 
-async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: Watches }> {
+let working = 0;
+/** The service runs while anybody needs it. */
+function setWorking(on: boolean): void {
+  working += on ? 1 : -1;
+  if (working === (on ? 1 : 0)) host.post({ type: "service", on });
+}
+
+async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: Watches; schedules: Schedules }> {
   await states.load();
   const inNode = (area: string) => states.declarations(false).filter(({ name }) => name.startsWith(`${area}.`));
   const ask = (call: ToolCall, question: string) => askGate(host, call, question);
@@ -92,9 +106,19 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
   });
   // The chat works without the other devices.
   devices.start().catch((error: Error) => post({ type: "problem", problem: "unexpected", detail: error.message }));
+  const schedules: Schedules = new Schedules({
+    store,
+    declarations: inNode("schedule"),
+    ask,
+    post,
+    wake: (at) => host.post({ type: "wake", at }),
+    notify: (notice) => host.post({ type: "notice", ...notice }),
+    report: (title, task) => herder.report(title, task),
+    setWorking,
+  });
   // The app may have ended before the widgets got the last change.
   trackers.changed();
-  const herder = new Herder({
+  const herder: Herder = new Herder({
     store,
     tools: {
       catalog: new ToolCatalog(
@@ -104,6 +128,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
           new WebSource(store, inNode("web"), ask),
           trackers,
           watches,
+          schedules,
           new UiSource(store, inNode("ui"), ask),
         ],
         platform,
@@ -116,7 +141,11 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
     post,
     trackers,
     watches,
+    schedules,
     devices,
+    answered: (result) => host.post({ type: "answered", ...result }),
+    openResult: async (kind, id) => void (await request({ type: "result.open", kind, result: id })),
+    undoEvent: async (id) => void (await request({ type: "event.undo", event: id })),
     getKey: (origin) => request({ type: "key.get", origin }),
     editKey: async (origin) => void (await request({ type: "key.edit", origin })),
     removeKey: async (origin) => void (await request({ type: "key.remove", origin })),
@@ -134,9 +163,11 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
       post: (update) => post({ type: "update", update }),
       install: async () => void (await request({ type: "update.install" })),
     }),
-    setWorking: (on) => host.post({ type: "service", on }),
+    setWorking,
   });
-  return { herder, trackers, watches };
+  // A restart of the phone forgets the alarm. What was missed comes at once.
+  schedules.changed();
+  return { herder, trackers, watches, schedules };
 }
 
 const ready = start();

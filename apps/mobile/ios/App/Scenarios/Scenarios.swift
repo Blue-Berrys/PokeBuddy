@@ -60,6 +60,9 @@ final class Scenarios: XCTestCase {
             see("Added to the calendar")
             say("callist")
             see("2027-01-05 10:00")
+            see("在日历里看")
+            tap("撤销")
+            see("已撤销")
         }
         scenario("E2E-SHOW") {
             say("trnew")

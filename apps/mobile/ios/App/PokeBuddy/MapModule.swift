@@ -6,14 +6,14 @@ struct MapModule: CapabilityModule {
 
     func question(_ input: [String: Any]) throws -> String { try destination(input) }
 
-    func run(_ input: [String: Any]) async throws -> String {
+    func run(_ input: [String: Any]) async throws -> Done {
         let destination = try destination(input)
         // iOS refuses it from the background.
         _ = try Sheet.screen()
         var link = URLComponents(string: "maps://")!
         link.queryItems = [URLQueryItem(name: "q", value: destination)]
         guard await UIApplication.shared.open(link.url!) else { throw Problem("There is no map app on this phone") }
-        return "The map app was opened with: \(destination)"
+        return Done(text: "The map app was opened with: \(destination)")
     }
 
     private func destination(_ input: [String: Any]) throws -> String {

@@ -17,7 +17,7 @@ struct AlarmModule: CapabilityModule {
         return try written(time(input)) + (label.isEmpty ? "" : "\n\(label)")
     }
 
-    func run(_ input: [String: Any]) async throws -> String {
+    func run(_ input: [String: Any]) async throws -> Done {
         let time = try time(input)
         let label = text(input, "label")
         let title = LocalizedStringResource(stringLiteral: label.isEmpty ? "闹钟" : label)
@@ -29,7 +29,7 @@ struct AlarmModule: CapabilityModule {
         }
         let attributes = AlarmAttributes<Nothing>(presentation: AlarmPresentation(alert: alert), tintColor: .accentColor)
         _ = try await AlarmManager.shared.schedule(id: UUID(), configuration: .alarm(schedule: .relative(.init(time: time)), attributes: attributes))
-        return "An alarm rings at the next \(written(time)). It is PokeBuddy's own and is not listed in the Clock app"
+        return Done(text: "An alarm rings at the next \(written(time)). It is PokeBuddy's own and is not listed in the Clock app")
     }
 
     private func written(_ time: Alarm.Schedule.Relative.Time) -> String { String(format: "%02d:%02d", time.hour, time.minute) }

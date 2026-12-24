@@ -1,0 +1,22 @@
+{
+  "name": "schedule.remove",
+  "version": 1,
+  "title": "删除定时",
+  "description": "Remove a reminder or a report that is planned. To change one, remove it and create it again.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "The id of the schedule"
+      }
+    },
+    "required": ["id"],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "ask",
+  "permissions": [],
+  "platforms": ["android"],
+  "retry": "never"
+}

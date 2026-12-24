@@ -3,7 +3,9 @@
 // Usage: node scripts/e2e-ios.mjs   (after build.mjs and "cap sync ios")
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
+import { availableParallelism, loadavg } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const scripts = dirname(fileURLToPath(import.meta.url));
@@ -23,6 +25,10 @@ const model = spawn(process.execPath, [join(scripts, "fake-model.mjs")], { stdio
 try {
   simctl("boot", id);
   simctl("bootstatus", id);
+  // A new simulator keeps the computer busy for minutes after its first start, and the app would time out.
+  const calm = availableParallelism() * 2;
+  for (let waited = 0; loadavg()[0] > calm && waited < 600; waited += 10) await sleep(10_000);
+  console.log(`Load ${loadavg()[0].toFixed(0)}, starting the scenarios`);
   // With a hardware keyboard the one on the screen, which the page must make room for, stays away.
   const { status } = spawnSync(
     "xcodebuild",

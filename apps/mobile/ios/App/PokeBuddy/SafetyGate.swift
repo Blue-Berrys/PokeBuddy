@@ -57,7 +57,7 @@ final class SafetyGate {
     func run(id: String, reply: @escaping Reply) {
         guarded(reply) { [self] in
             guard let action = agreed.removeValue(forKey: id) else { throw Problem("The owner did not agree to this action") }
-            return try await action.module.run(action.input)
+            return try await action.module.run(action.input).json()
         }
     }
 
