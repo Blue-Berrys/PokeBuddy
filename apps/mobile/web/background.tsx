@@ -8,7 +8,7 @@ const BATTERY = {
   restricted: ["被禁止", "在应用详情的“电池”里，允许后台活动"],
 };
 
-/** The way here, from the settings and the automatic records. */
+/** The way here, from the settings, the schedules and the automatic records. */
 export const BackgroundLink = () => (
   <a className="line" href="#background">
     <Tile name="battery" />
@@ -50,7 +50,7 @@ export function BackgroundPage() {
     <>
       <Header title="后台运行" />
       <main>
-        <p className="lead">手机会为了省电关掉后台的应用，自动记录就会漏。把下面几项都打开。</p>
+        <p className="lead">手机会为了省电关掉后台的应用，自动记录会漏，定时提醒和汇报也可能不准时。把下面几项都打开。</p>
         <div className="group">
           <button type="button" className="line" onClick={() => open("battery")}>
             <Tile name="battery" />

@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { ImageContent } from "@earendil-works/pi-ai";
+import type { ImageContent, UserMessage } from "@earendil-works/pi-ai";
 import type { ChatMessage } from "./store.ts";
 
 /** For one message. Kotlin has the same number. */
@@ -14,8 +14,11 @@ const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const picturesOf = (message: ChatMessage | undefined): string[] =>
   message?.role !== "user" || typeof message.content === "string" ? [] : message.content.flatMap((part) => (part.type === "image" ? [part.data] : []));
 
-/** For a saved message. */
-export const pictureContent = (id: string): ImageContent => ({ type: "image", data: id, mimeType: "image/jpeg" });
+/** The content of a saved message, from the owner's words and the ids of the pictures. */
+export const contentOf = (text: string, pictures: readonly string[]): UserMessage["content"] =>
+  pictures.length === 0
+    ? text
+    : [...pictures.map((id): ImageContent => ({ type: "image", data: id, mimeType: "image/jpeg" })), ...(text === "" ? [] : [{ type: "text" as const, text }])];
 
 /** The owner's pictures, as Kotlin made them: small JPEGs without the place and time a camera adds. */
 export class Pictures {

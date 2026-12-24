@@ -34,4 +34,5 @@ much more than the owner has in mind. Not every model can see.
 - The model service sees the whole picture, also what the owner did not notice in it.
 - Some services ignore pictures without an error (`deepseek-v4-pro` on 2026-12-24), and the app cannot tell. The
   model is told to say so instead of guessing, but nothing makes it.
-- Clearing the conversation deletes its pictures. Those that were never sent go after a day.
+- Clearing the conversation deletes its pictures. Those that were never sent go after a day;
+  those that wait for the end of an answer stay.

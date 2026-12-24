@@ -55,6 +55,7 @@ class MainActivity : BridgeActivity() {
         // The answer arrives before the app is back on screen, and a card may have to follow it.
         if (permissionsAnswered) finishPermissions()
         finishReturn()
+        if (onPermissions == null) Notices.onScreen(this)
     }
 
     override fun onPause() {

@@ -8,6 +8,7 @@ import type {
   PageEvent,
   PictureView,
   Problem,
+  ScheduleView,
   ServiceView,
   SettingsView,
   ToolView,
@@ -74,6 +75,7 @@ export interface State {
   entries?: { trackerId: string; entries: EntryView[]; more: boolean };
   /** Missing until the runtime has sent them. */
   watches?: Omit<Extract<PageEvent, { type: "watches" }>, "type">;
+  schedules: ScheduleView[];
   devices?: DevicesView;
   /** A link to pair that was opened and is not in the field yet. */
   pairLink: string;
@@ -85,7 +87,7 @@ export interface State {
   problem: string;
 }
 
-let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], pairLink: "", pictures: [], sharedText: "", problem: "" };
+let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], schedules: [], pairLink: "", pictures: [], sharedText: "", problem: "" };
 const listeners = new Set<() => void>();
 
 export const getState = (): State => state;
@@ -138,6 +140,8 @@ function receive(event: PageEvent): void {
       return update({ entries: event });
     case "watches":
       return update({ watches: event });
+    case "schedules":
+      return update({ schedules: event.items });
     case "devices":
       return update({ devices: event.devices });
     case "update":

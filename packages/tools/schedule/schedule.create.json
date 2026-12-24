@@ -1,0 +1,44 @@
+{
+  "name": "schedule.create",
+  "version": 1,
+  "title": "定时提醒和汇报",
+  "description": "Remind the owner at a later time, or prepare a report for them then, once or again and again. A reminder shows fixed words. A report runs your task at that time and notifies the owner of the answer. Only when the owner asked for it or agreed to your offer. For waking up, use alarm_set instead.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "kind": {
+        "type": "string",
+        "enum": ["reminder", "report"]
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "description": "What the notification says, in the owner's language"
+      },
+      "task": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000,
+        "description": "Only for a report, and required there: what to find out and tell the owner, complete without this conversation"
+      },
+      "first": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$",
+        "description": "The first time, local, YYYY-MM-DDTHH:mm, in the future"
+      },
+      "repeat": {
+        "type": "string",
+        "enum": ["once", "daily", "weekdays", "weekly", "monthly"],
+        "description": "weekly and monthly keep the day of the first time"
+      }
+    },
+    "required": ["kind", "title", "first", "repeat"],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "ask",
+  "permissions": ["android.permission.POST_NOTIFICATIONS"],
+  "platforms": ["android"],
+  "retry": "never"
+}

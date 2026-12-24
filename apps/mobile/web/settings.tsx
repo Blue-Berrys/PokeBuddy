@@ -64,6 +64,14 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
             <span>记忆</span>
             <Icon name="next" />
           </a>
+          <a className="line" href="#schedules">
+            <Tile name="schedule" />
+            <span>
+              定时
+              <small>到时间提醒你，或查好了告诉你</small>
+            </span>
+            <Icon name="next" />
+          </a>
           <a className="line" href="#watches">
             <Tile name="watch" />
             <span>
