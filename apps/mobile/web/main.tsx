@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { Chat } from "./chat.tsx";
 import "./main.css";
+import { BackgroundPage } from "./background.tsx";
 import { DevicesPage } from "./devices.tsx";
 import { clearProblem, connect, getState, subscribe } from "./runtime.ts";
 import { ServicePage, Services } from "./model.tsx";
@@ -16,7 +17,7 @@ import { WatchesPage } from "./watches.tsx";
 const TRACKER = "#tracker/";
 const SERVICE = "#service/";
 /** Every page but the chat. */
-const PAGES = /^#(settings|model|tools|memories|devices|watches|schedules|trackers|tracker\/.*|service\/.*)$/;
+const PAGES = /^#(settings|model|tools|memories|devices|watches|schedules|background|trackers|tracker\/.*|service\/.*)$/;
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -55,6 +56,8 @@ function App() {
         <WatchesPage view={state.watches} />
       ) : page === "#schedules" ? (
         <SchedulesPage items={state.schedules} />
+      ) : page === "#background" ? (
+        <BackgroundPage />
       ) : page === "#trackers" ? (
         <Trackers items={state.trackers} hasModel={state.settings.model !== ""} />
       ) : page.startsWith(TRACKER) ? (

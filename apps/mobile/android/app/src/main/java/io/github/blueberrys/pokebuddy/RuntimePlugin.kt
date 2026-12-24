@@ -91,6 +91,22 @@ class RuntimePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun background(call: PluginCall) = call.resolve(Background.state(context))
+
+    /** Answers with the new state when the owner is back. */
+    @PluginMethod
+    fun openBackground(call: PluginCall) {
+        val page = call.getString("page") ?: return call.reject("page is missing")
+        activity.runOnUiThread {
+            try {
+                Background.open(activity as MainActivity, page) { background(call) }
+            } catch (error: Exception) {
+                call.reject(error.message ?: error.javaClass.simpleName)
+            }
+        }
+    }
+
+    @PluginMethod
     fun send(call: PluginCall) {
         val command = call.getObject("command") ?: return call.reject("command is missing")
         NodeRuntime.command(command)

@@ -25,6 +25,7 @@
 | E2E-REMIND | A reminder comes while the app is not running; "in 10 minutes" plans it once more | V1 |
 | E2E-REPORT | A report runs while the app is not running; its answer is a notification and in the chat | V1 |
 | E2E-AWAY | The owner leaves during an answer; a notification shows it, and goes away when they are back | V1 |
+| E2E-BACKGROUND | The page shows that the battery is limited; after the owner allows it in the system's question, it shows that too | V1 |
 | E2E-WIDGET | A widget shows the newest entry; the owner records from it while the app is not running; it survives a restart of the phone | V1 |
 | E2E-MEMORY | After some talk, a fact the Herder did not write down is in the memories with the owner's words; the owner takes it back | V1 |
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
@@ -34,7 +35,7 @@
 E2E-CHAT, E2E-ALARM, E2E-DENY and
 E2E-PERMISSION ([plan 003](../../plans/003-the-herder-uses-the-calendar-and-remembers.md)) were run by script on the emulator, and E2E-RESUME for a kill in an
 answer and at the card ([plan 002](../../plans/002-the-owner-chats-and-a-broken-turn-goes-on.md)). `apps/mobile/scripts/e2e.mjs`
-runs sixteen of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
+runs seventeen of the scenarios, also in CI. It deletes the app's data, so use a throwaway emulator.
 
 ## Test levels
 
@@ -59,7 +60,7 @@ publishes nothing. The version is the one in `apps/mobile/package.json`, and the
 
 | Workflow | Runs on | Does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION, -UNDO, -QUEUE, -REMIND, -REPORT, -AWAY, -SHARE and -RESUME |
+| `ci.yml` | Every pull request and `main` | Docs, types and unit tests; a release build with a throwaway key; a debug APK for ARM phones, kept for 7 days; the scenarios of `e2e.mjs` on an x86_64 emulator: E2E-CHAT, -ANTHROPIC, -DENY, -ALARM, -SHOW, -CHANGE, -TEMPLATES, -SMS, -NOTIFICATION, -UNDO, -QUEUE, -REMIND, -REPORT, -AWAY, -SHARE, -BACKGROUND and -RESUME |
 | `release.yml` | A tag `v<version>` on `main` | The same checks, then signed APKs and checksums in a **draft** release |
 
 The maintainer publishes the draft; until then the app does not find it. The other scenarios

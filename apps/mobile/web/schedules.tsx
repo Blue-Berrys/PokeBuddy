@@ -1,5 +1,6 @@
 import type { ScheduleView } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
+import { BackgroundLink } from "./background.tsx";
 import { send } from "./runtime.ts";
 import { DeleteSheet, Header } from "./ui.tsx";
 
@@ -54,7 +55,10 @@ export function SchedulesPage({ items }: { items: ScheduleView[] }) {
           </div>
         )}
         <h2>没有准时收到时</h2>
-        <p className="note">在系统设置里允许 PokeBuddy 发送通知、自启动和后台高耗电，并在最近任务里锁定它。强行停止 App 后，要再打开一次才会恢复。</p>
+        <div className="group">
+          <BackgroundLink />
+        </div>
+        <p className="note">还要在系统设置里允许 PokeBuddy 发送通知。强行停止 App 后，要再打开一次才会恢复。</p>
       </main>
     </>
   );

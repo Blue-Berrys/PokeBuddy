@@ -338,6 +338,18 @@ const SCENARIOS = {
     }, 60);
     shell(`rm /sdcard/Pictures/${name}`);
   },
+  "E2E-BACKGROUND": async () => {
+    // A choice of an earlier run stays, even when the app's data is deleted.
+    shell(`cmd deviceidle whitelist -${APP}`);
+    await tap("设置");
+    await tapRow("后台运行");
+    await see("未允许");
+    await tapRow("电池不受限制");
+    await tapNode("the system's question", (node) => node.includes("android:id/button1"));
+    await see("已允许");
+    await tap("返回");
+    await tap("返回");
+  },
   "E2E-RESUME": async () => {
     launch();
     await say("slow");
