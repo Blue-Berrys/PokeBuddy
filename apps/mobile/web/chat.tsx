@@ -27,7 +27,7 @@ const STATES: Record<string, string> = {
 
 const MARKS: Record<string, IconName> = { done: "check", failed: "cross", refused: "cross", unsure: "help", undone: "cross" };
 
-/** Things the tools of this app can really do. */
+/** Things the tools of this app can really do. The icon is the first part of the name of the tool. */
 const IDEAS: [IconName, string][] = [
   ["web", "今天有什么财经新闻"],
   ["tracker", "帮我做一个记录体重的组件"],
@@ -237,7 +237,7 @@ export function Chat({ settings, conversation, tools, trackers, pictures, shared
               <>
                 <h2>今天要我管点什么？</h2>
                 <div className="ideas">
-                {IDEAS.map(([icon, text]) => (
+                {IDEAS.filter(([icon]) => tools.some(({ name }) => name.startsWith(`${icon}.`))).map(([icon, text]) => (
                   <button
                     key={text}
                     type="button"

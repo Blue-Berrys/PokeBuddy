@@ -4,7 +4,8 @@ Applied ADRs: [0003](../adr/0003-each-device-has-its-own-herder.md),
 [0004](../adr/0004-node-in-the-app-with-capacitor.md),
 [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 [0008](../adr/0008-widgets-draw-from-a-copy.md),
-[0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md).
+[0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md),
+[0020](../adr/0020-ios-runs-node-without-a-jit-installed-by-the-owner.md).
 
 ```
 React UI (Capacitor web view)
@@ -19,6 +20,20 @@ Kotlin
    Safety gate -> capability modules (alarm, calendar, ...)
    Confirmation cards, key vault, foreground service
 ```
+
+## On an iPhone
+
+Swift takes the place of Kotlin, with the same messages to and from Node. Where the spec says Kotlin, Swift has the
+same duty on an iPhone unless a page says otherwise.
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Node | 24.5.0, with JIT | 24.24.0, `--jitless` |
+| Secrets | Encrypted with Android Keystore | Keychain, this device only, readable after the first unlock |
+| The owner's choices | Private preferences | `UserDefaults` of the app |
+| While a turn runs | Foreground service | About half a minute of background time |
+
+The keychain outlives a deleted app, so a first start deletes what is left there.
 
 ## Who does what
 

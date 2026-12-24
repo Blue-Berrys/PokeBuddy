@@ -21,4 +21,4 @@ Android first. Signed APKs on GitHub Releases. No app store.
 
 - The signing key must be kept for good; without it nobody can update.
 - The final `applicationId` is fixed before the first public APK (Q06).
-- iOS comes later through TestFlight or the App Store.
+- iOS came later, without a store: [ADR 0020](0020-ios-runs-node-without-a-jit-installed-by-the-owner.md).

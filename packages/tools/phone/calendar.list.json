@@ -29,7 +29,8 @@
     "android.permission.READ_CALENDAR"
   ],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "safe"
 }

@@ -27,7 +27,8 @@
   "confirm": "allow",
   "permissions": [],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "safe"
 }

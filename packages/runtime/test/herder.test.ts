@@ -347,6 +347,12 @@ test("the prompt describes trackers but holds none of their entries", async (t) 
   assert.doesNotMatch(prompts[0] ?? "", /72\.5/);
 });
 
+test("what a phone has no tool for is not mentioned", async (t) => {
+  const { herder, prompts } = setup(phone(t)(), [say("ok")]);
+  await send(herder, "hi");
+  assert.doesNotMatch(prompts[0] ?? "", /text messages|watch_create|schedule_create/);
+});
+
 test("a tool that is off is not offered and does not run", async (t) => {
   const { herder, prompts, state } = setup(phone(t)(), [callTool(), say("ok")]);
   state.off = "test.write";

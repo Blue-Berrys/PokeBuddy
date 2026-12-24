@@ -6,11 +6,13 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "release": "node scripts/release.mjs",
+    "release:ios": "node scripts/release-ios.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@capacitor/android": "9.2.0",
     "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
     "@pokebuddy/runtime": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",

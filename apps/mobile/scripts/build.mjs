@@ -1,4 +1,4 @@
-// Builds the web page, the Node bundle and the tool list, and copies them into the Android project.
+// Builds the web page, the Node bundle and the tool list, and copies them into the Android and the iOS project.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,6 @@ import { build } from "esbuild";
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const packages = resolve(app, "../../packages");
 const dist = join(app, "dist");
-const assets = join(app, "android/app/src/main/assets");
 
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
@@ -34,7 +33,7 @@ const { version } = JSON.parse(readFileSync(join(app, "package.json"), "utf8"));
 // Tests of the updater point the app to a server on the computer.
 const updateUrl = process.env.POKEBUDDY_UPDATE_URL ?? "https://api.github.com/repos/Blue-Berrys/PokeBuddy/releases/latest";
 
-const runtime = join(assets, "runtime");
+const runtime = join(app, "android/app/src/main/assets/runtime");
 rmSync(runtime, { recursive: true, force: true });
 mkdirSync(runtime, { recursive: true });
 await build({
@@ -53,3 +52,9 @@ const tools = ["phone", "web", "memory", "tracker", "watch", "schedule", "ui"].f
   return readdirSync(folder).map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")));
 });
 writeFileSync(join(runtime, "tools.json"), JSON.stringify(tools));
+
+const ios = join(app, "ios/App");
+rmSync(join(ios, "App/runtime"), { recursive: true, force: true });
+cpSync(runtime, join(ios, "App/runtime"), { recursive: true });
+const [major, minor, patch] = version.split(".").map(Number);
+writeFileSync(join(ios, "Version.xcconfig"), `MARKETING_VERSION = ${version}\nCURRENT_PROJECT_VERSION = ${major * 10_000 + minor * 100 + patch}\n`);

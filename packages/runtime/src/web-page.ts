@@ -5,6 +5,7 @@ import { request as httpsRequest } from "node:https";
 import { BlockList, isIP, type LookupFunction } from "node:net";
 import { pipeline, type Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
+import iconv from "iconv-lite";
 
 const TIMEOUT_MS = 12_000;
 const MAX_BYTES = 2_000_000;
@@ -83,11 +84,8 @@ async function readBody(response: IncomingMessage): Promise<Buffer> {
 function decode(body: Buffer, type: string): string {
   const named = /charset=["']?([\w-]+)/i;
   const charset = (named.exec(type) ?? named.exec(body.toString("latin1", 0, 2_048)))?.[1] ?? "utf-8";
-  try {
-    return new TextDecoder(charset).decode(body);
-  } catch {
-    return body.toString("utf8");
-  }
+  // The Node on an iPhone knows no GBK, so TextDecoder cannot do this.
+  return iconv.decode(body, iconv.encodingExists(charset) ? charset : "utf-8");
 }
 
 /** GET without cookies, only from public hosts, also after a redirect. */

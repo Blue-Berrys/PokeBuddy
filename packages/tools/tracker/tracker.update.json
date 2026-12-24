@@ -113,7 +113,8 @@
   "confirm": "ask",
   "permissions": [],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "never"
 }

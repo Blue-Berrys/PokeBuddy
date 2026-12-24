@@ -4,7 +4,7 @@ import type { PageCommand, ToolView } from "./page.ts";
 import type { WidgetEntry } from "./trackers.ts";
 import type { Message } from "./watches.ts";
 
-/** The C++ binding (apps/mobile/android/app/src/main/cpp/host.cpp). Messages are JSON text. */
+/** The C++ binding (apps/mobile/android/app/src/main/cpp/host.cpp, apps/mobile/ios/App/PokeBuddy/NodeHost.mm). Messages are JSON text. */
 interface Binding {
   send(message: string): void;
   onMessage(listener: (message: string) => void): void;
@@ -22,7 +22,7 @@ export interface ScheduleEvent {
   schedule: string;
 }
 
-/** Node's side of the connection to Kotlin. */
+/** Node's side of the connection to Kotlin, or to Swift on an iPhone. */
 export class Host {
   private readonly binding: Binding;
   private readonly waiting = new Map<string, (reply: Reply) => void>();

@@ -27,7 +27,8 @@
     "android.permission.POST_NOTIFICATIONS"
   ],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "never"
 }

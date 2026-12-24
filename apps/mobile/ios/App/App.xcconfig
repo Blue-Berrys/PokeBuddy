@@ -1,0 +1,7 @@
+APP_BUNDLE_ID = io.github.blueberrys.pokebuddy
+MARKETING_VERSION = 0.0.0
+CURRENT_PROJECT_VERSION = 1
+// Written by scripts/build.mjs from package.json.
+#include? "Version.xcconfig"
+// Yours, not in git: DEVELOPMENT_TEAM, and an APP_BUNDLE_ID of your own. Apple gives each id to one account only.
+#include? "Signing.xcconfig"

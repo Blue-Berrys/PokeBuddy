@@ -27,7 +27,8 @@
     "com.android.alarm.permission.SET_ALARM"
   ],
   "platforms": [
-    "android"
+    "android",
+    "ios"
   ],
   "retry": "never"
 }

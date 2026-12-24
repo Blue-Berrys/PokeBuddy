@@ -47,6 +47,9 @@ interface RuntimePlugin {
   addListener(event: "tracker", listener: (tracker: { id: string }) => void): Promise<PluginListenerHandle>;
 }
 
+/** An iPhone has no widgets of ours, gives no app the messages, and installs no app from a file. */
+export const isIos = Capacitor.getPlatform() === "ios";
+
 const plugin = registerPlugin<RuntimePlugin>("Runtime");
 
 export const send = (command: PageCommand): void => void plugin.send({ command });

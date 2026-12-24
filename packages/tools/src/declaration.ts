@@ -9,7 +9,9 @@ export interface ToolDeclaration {
   input: object;
   effect: "read" | "write";
   confirm: "ask" | "allow" | "always";
+  /** Android's names. On an iPhone the Swift module asks for what it needs. */
   permissions: string[];
+  /** "android" and "ios". */
   platforms: string[];
   retry: "safe" | "never";
 }
