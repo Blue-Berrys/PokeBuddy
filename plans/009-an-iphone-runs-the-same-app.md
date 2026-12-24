@@ -1,7 +1,7 @@
 # Plan 009: An iPhone runs the same app, signed by its owner
 
 - Version: V1 on iOS
-- Design: [ADR 0018](../docs/adr/0018-ios-runs-node-without-a-jit-installed-by-the-owner.md)
+- Design: [ADR 0020](../docs/adr/0020-ios-runs-node-without-a-jit-installed-by-the-owner.md)
 
 ## Outcome
 

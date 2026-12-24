@@ -5,7 +5,7 @@ Applied ADRs: [0003](../adr/0003-each-device-has-its-own-herder.md),
 [0005](../adr/0005-features-are-tools-behind-one-pipeline.md),
 [0008](../adr/0008-widgets-draw-from-a-copy.md),
 [0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md),
-[0018](../adr/0018-ios-runs-node-without-a-jit-installed-by-the-owner.md).
+[0020](../adr/0020-ios-runs-node-without-a-jit-installed-by-the-owner.md).
 
 ```
 React UI (Capacitor web view)
@@ -54,6 +54,7 @@ Dependencies point down. The UI and the Herder never call a capability module di
 | Data | Where |
 | --- | --- |
 | Conversations, memories, trackers, action records | SQLite in the app's private folder |
+| Pictures in the conversation | Small JPEG files in the app's private folder; SQLite holds their ids |
 | Watches; for each message they used, its sender, time and hash | SQLite. The words of messages are not kept |
 | What the widgets show: each tracker with its newest entry | A copy in Kotlin's private preferences |
 | The owner's choice for each tool, and which message sources are on | Kotlin's private preferences, so Node and the page cannot change it alone |

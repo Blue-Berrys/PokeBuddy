@@ -28,4 +28,4 @@ real ARM phone.
   our own.
 - We load it with our own small C++ file instead of the `@capawesome/capacitor-nodejs` plugin: its
   messages go through the web view, and tool calls must reach Kotlin without passing the page.
-- iOS needs Node without a JIT. [ADR 0018](0018-ios-runs-node-without-a-jit-installed-by-the-owner.md) decides it.
+- iOS needs Node without a JIT. [ADR 0020](0020-ios-runs-node-without-a-jit-installed-by-the-owner.md) decides it.

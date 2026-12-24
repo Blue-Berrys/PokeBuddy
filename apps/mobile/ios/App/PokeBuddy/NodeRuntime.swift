@@ -19,11 +19,16 @@ enum NodeRuntime {
     /// Receives what the page may show, on the main thread. Nothing else reaches the web view.
     static var onUiEvent: (([String: Any]) -> Void)?
 
+    /// The private folder that Node gets.
+    static func folder() throws -> URL {
+        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            .appendingPathComponent("runtime", isDirectory: true)
+    }
+
     @MainActor
     static func start() throws {
         let files = FileManager.default
-        var folder = try files.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("runtime", isDirectory: true)
+        var folder = try folder()
         let modelKeys = SealedStore(service: "model-keys")
         if !files.fileExists(atPath: folder.path) {
             // The keychain outlives an app that was deleted. Its keys must not come back.

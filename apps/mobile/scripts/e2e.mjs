@@ -299,6 +299,57 @@ const SCENARIOS = {
     launch();
     await until("no notification", () => !/tag=answer/.test(shell("dumpsys notification --noredact | grep NotificationRecord || true")));
   },
+  "E2E-SHARE": async () => {
+    // A real picture in the gallery: the screen of the phone.
+    const name = `share-${Date.now()}.png`;
+    shell(`screencap -p /sdcard/Pictures/${name}`);
+    shell(`content call --uri content://media --method scan_file --arg /sdcard/Pictures/${name}`);
+    const row = await until("the picture in the gallery", () => /_id=(\d+)/.exec(shell(`content query --uri content://media/external/images/media --projection _id --where "_display_name='${name}'"`)));
+    const share = (extras) => shell(`am start -W -a android.intent.action.SEND ${extras} -n ${APP}/io.github.blueberrys.pokebuddy.MainActivity`);
+    // `am` lends only the picture in the data (-d). When an app shares, Android also lends the one in the extra.
+    const uri = `content://media/external/images/media/${row[1]}`;
+    // The app is not running, so the picture also has to wait for the page.
+    shell(`am force-stop ${APP}`);
+    share(`-d ${uri} -t image/png --grant-read-uri-permission --eu android.intent.extra.STREAM ${uri}`);
+    await see("要发的图片");
+    share("-t text/plain --es android.intent.extra.TEXT shared-words");
+    await see("shared-words");
+    // Nothing goes to the model before the owner sends it.
+    if (screen().some((node) => node.includes("Saw pictures"))) throw new Error("A shared picture was sent by itself");
+    await tap("发送");
+    await see("Saw pictures: 1");
+    await tap("查看图片");
+    await see("你发的图片");
+    shell("input keyevent 4");
+    await sleep(700);
+    shell(`am force-stop ${APP}`);
+    launch();
+    await see("查看图片");
+    // A picture sent during an answer waits for its end.
+    await say("slow");
+    share(`-d ${uri} -t image/png --grant-read-uri-permission --eu android.intent.extra.STREAM ${uri}`);
+    await see("要发的图片");
+    await tap("发送");
+    await see("取消发送");
+    const newest = (nodes) => nodes.findLast((node) => /Saw pictures|(part|piece) \d/.test(node)) ?? "";
+    await until("the answer to the picture", () => {
+      const nodes = screen();
+      return newest(nodes).includes("Saw pictures: 1") && !nodes.some((node) => says(node, "取消发送"));
+    }, 60);
+    shell(`rm /sdcard/Pictures/${name}`);
+  },
+  "E2E-BACKGROUND": async () => {
+    // A choice of an earlier run stays, even when the app's data is deleted.
+    shell(`cmd deviceidle whitelist -${APP}`);
+    await tap("设置");
+    await tapRow("后台运行");
+    await see("未允许");
+    await tapRow("电池不受限制");
+    await tapNode("the system's question", (node) => node.includes("android:id/button1"));
+    await see("已允许");
+    await tap("返回");
+    await tap("返回");
+  },
   "E2E-RESUME": async () => {
     launch();
     await say("slow");

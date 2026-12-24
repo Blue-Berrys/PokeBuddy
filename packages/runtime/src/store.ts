@@ -3,6 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { AssistantMessage, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import type { ActionEnd, ToolCall } from "@pokebuddy/tools";
 import type { EntryValues, EntryView, MemoryKind, MemoryView, MessageSource, ScheduleShape, TrackerShape, TurnState, WatchShape } from "./page.ts";
+import { contentOf, picturesOf } from "./pictures.ts";
 
 /** More would make the page and every turn slow. */
 const MAX_MESSAGES = 500;
@@ -20,6 +21,8 @@ export type ChatMessage = (UserMessage & { report?: string }) | AssistantMessage
 export interface QueuedMessage {
   id: string;
   text: string;
+  /** Their ids. Missing in what an older version saved. */
+  pictures?: string[];
 }
 
 export interface StoredMessage {
@@ -217,7 +220,7 @@ export class Store {
     const messages = this.queued();
     if (messages.length === 0) return false;
     this.transaction(() => {
-      for (const { text } of messages) this.addMessage(conversationId, { role: "user", content: text, timestamp: Date.now() });
+      for (const { text, pictures = [] } of messages) this.addMessage(conversationId, { role: "user", content: contentOf(text, pictures), timestamp: Date.now() });
       this.setQueued([]);
     });
     return true;
@@ -236,6 +239,13 @@ export class Store {
       };
       this.db.prepare("UPDATE messages SET json = ? WHERE id = ?").run(JSON.stringify(undone), id);
     }
+  }
+
+  /** The ids of all pictures in the conversations, and of those that wait to be sent. */
+  pictures(): Set<string> {
+    const rows = this.db.prepare(`SELECT json FROM messages WHERE json LIKE '%"type":"image"%'`).all();
+    const sent = rows.flatMap((row) => picturesOf(JSON.parse(row.json as string) as ChatMessage));
+    return new Set([...sent, ...this.queued().flatMap(({ pictures = [] }) => pictures)]);
   }
 
   addMessage(conversationId: string, message: ChatMessage): void {

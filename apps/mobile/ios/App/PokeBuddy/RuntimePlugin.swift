@@ -1,12 +1,16 @@
 import Capacitor
+import PhotosUI
 import WebKit
 
 /// The page's only way to the runtime: commands in, events out.
 @objc(RuntimePlugin)
-final class RuntimePlugin: CAPPlugin, CAPBridgedPlugin {
+final class RuntimePlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControllerDelegate {
     let identifier = "RuntimePlugin"
     let jsName = "Runtime"
-    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "send", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "pick", returnType: CAPPluginReturnPromise),
+    ]
 
     override func load() {
         NodeRuntime.onUiEvent = { [weak self] event in self?.notifyListeners("event", data: event) }
@@ -20,6 +24,30 @@ final class RuntimePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let command = call.getObject("command") else { return call.reject("command is missing") }
         NodeRuntime.command(command)
         call.resolve()
+    }
+
+    /// Opens the picker of iOS. It runs outside the app, which only gets what the owner chose.
+    @objc func pick(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [self] in
+            var options = PHPickerConfiguration()
+            options.filter = .images
+            options.selectionLimit = Pictures.most
+            let picker = PHPickerViewController(configuration: options)
+            picker.delegate = self
+            bridge?.viewController?.present(picker, animated: true)
+            call.resolve()
+        }
+    }
+
+    /// The page puts them into the message. Only the owner sends it.
+    func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        picker.dismiss(animated: true)
+        if results.isEmpty { return }
+        Task { @MainActor in
+            guard let folder = try? NodeRuntime.folder().appendingPathComponent("pictures", isDirectory: true) else { return }
+            let (saved, unreadable) = await Pictures.save(results.map(\.itemProvider), in: folder)
+            notifyListeners("shared", data: ["text": "", "pictures": saved, "problem": unreadable ? "unreadable" : ""], retainUntilConsumed: true)
+        }
     }
 
     /// The room the system bars take.

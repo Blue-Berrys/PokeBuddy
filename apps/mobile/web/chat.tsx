@@ -1,11 +1,11 @@
-import type { ConversationView, MessageView, ScheduleView, SettingsView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
-import { Fragment, memo, type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import type { ConversationView, MessageView, PictureView, ScheduleView, SettingsView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
+import { Fragment, memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { TrackerCard } from "./cards.tsx";
 import { ModelPicker } from "./model.tsx";
-import { send } from "./runtime.ts";
-import { Figure, Icon, type IconName, Tile, toolIcon } from "./ui.tsx";
+import { clearSharedText, MAX_PICTURES, pickPictures, pictureUrl, send, setPictures } from "./runtime.ts";
+import { Figure, Icon, type IconName, Sheet, Tile, toolIcon } from "./ui.tsx";
 
 // A picture address can carry the owner's words to a stranger, so pictures are not loaded.
 const Answer = memo(({ text }: { text: string }) => (
@@ -37,11 +37,37 @@ const IDEAS: [IconName, string][] = [
   ["map", "导航去虹桥火车站"],
 ];
 
+/** The pictures of a message. A tap shows one large. */
+function Sent({ pictures }: { pictures: PictureView[] }) {
+  const [open, setOpen] = useState<PictureView>();
+  return (
+    <div className="sent">
+      {pictures.map((picture) => (
+        <button key={picture.id} type="button" aria-label="查看图片" onClick={() => setOpen(picture)}>
+          <img src={pictureUrl(picture)} alt="" />
+        </button>
+      ))}
+      {open !== undefined && (
+        <Sheet title="你发的图片" onClose={() => setOpen(undefined)}>
+          {() => <img className="large" src={pictureUrl(open)} alt="" />}
+        </Sheet>
+      )}
+    </div>
+  );
+}
+
+const Owner = ({ text, pictures }: { text: string; pictures: PictureView[] | undefined }) => (
+  <>
+    {pictures !== undefined && <Sent pictures={pictures} />}
+    {text !== "" && <div className="message owner">{text}</div>}
+  </>
+);
+
 function Message({ message, tools }: { message: MessageView; tools: ToolView[] }) {
   if (message.kind !== "tool") {
     if (message.kind === "herder") return <Answer text={message.text} />;
     if (message.report !== undefined) return <p className="asked">定时汇报 · {message.report}</p>;
-    return <div className="message owner">{message.text}</div>;
+    return <Owner text={message.text} pictures={message.pictures} />;
   }
   return (
     <details className={`tool ${message.state}`}>
@@ -133,10 +159,13 @@ interface ChatProps {
   conversation: ConversationView | null;
   tools: ToolView[];
   trackers: TrackerView[];
+  /** In the message field, not sent yet. */
+  pictures: PictureView[];
+  sharedText: string;
   schedules: ScheduleView[];
 }
 
-export function Chat({ settings, conversation, tools, trackers, schedules }: ChatProps) {
+export function Chat({ settings, conversation, tools, trackers, pictures, sharedText, schedules }: ChatProps) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -152,11 +181,19 @@ export function Chat({ settings, conversation, tools, trackers, schedules }: Cha
     if (element !== null && atEnd.current && element.querySelector(".form") === null) element.scrollTop = element.scrollHeight;
   });
 
+  useEffect(() => {
+    if (sharedText === "") return;
+    setDraft((words) => (words.trim() === "" ? sharedText : `${words}\n${sharedText}`));
+    clearSharedText();
+  }, [sharedText]);
+
+  const empty = draft.trim() === "" && pictures.length === 0;
   const submit = () => {
-    if (draft.trim() === "") return;
+    if (empty) return;
     atEnd.current = true;
-    send({ name: "send", text: draft });
+    send({ name: "send", text: draft, pictures: pictures.map(({ id }) => id) });
     setDraft("");
+    setPictures([]);
   };
 
   return (
@@ -233,12 +270,14 @@ export function Chat({ settings, conversation, tools, trackers, schedules }: Cha
         })}
         {conversation !== null && conversation.partial !== "" && <Answer text={conversation.partial} />}
         {conversation !== null && <Status conversation={conversation} />}
-        {conversation?.queued.map(({ id, text }) => (
+        {conversation?.queued.map(({ id, text, pictures }) => (
           <div key={id} className="queued">
             <button type="button" className="round" aria-label="取消发送" onClick={() => send({ name: "unsend", id })}>
               <Icon name="cross" />
             </button>
-            <div className="message owner">{text}</div>
+            <div>
+              <Owner text={text} pictures={pictures} />
+            </div>
           </div>
         ))}
       </main>
@@ -259,6 +298,21 @@ export function Chat({ settings, conversation, tools, trackers, schedules }: Cha
             <Icon name="down" />
           </button>
         )}
+        {pictures.length > 0 && (
+          <div className="waiting">
+            {pictures.map((picture) => (
+              <span key={picture.id}>
+                <img src={pictureUrl(picture)} alt="要发的图片" />
+                <button type="button" aria-label="去掉图片" onClick={() => setPictures(pictures.filter(({ id }) => id !== picture.id))}>
+                  <Icon name="cross" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <button type="button" className="round attach" aria-label="添加图片" disabled={settings.model === "" || pictures.length >= MAX_PICTURES} onClick={pickPictures}>
+          <Icon name="picture" />
+        </button>
         <textarea
           ref={input}
           aria-label="消息"
@@ -268,12 +322,12 @@ export function Chat({ settings, conversation, tools, trackers, schedules }: Cha
           disabled={settings.model === ""}
           onChange={(event) => setDraft(event.target.value)}
         />
-        {running && draft.trim() === "" ? (
+        {running && empty ? (
           <button type="button" className="go" aria-label="停止" onClick={() => send({ name: "stop" })}>
             <i className="square" />
           </button>
         ) : (
-          <button type="submit" className="go" aria-label="发送" disabled={draft.trim() === ""}>
+          <button type="submit" className="go" aria-label="发送" disabled={empty}>
             <Icon name="up" />
           </button>
         )}

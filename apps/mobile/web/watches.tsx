@@ -1,5 +1,6 @@
 import type { MessageSource, SourceState, WatchView } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
+import { BackgroundLink } from "./background.tsx";
 import { type State, send } from "./runtime.ts";
 import { DeleteSheet, Header } from "./ui.tsx";
 
@@ -105,8 +106,11 @@ export function WatchesPage({ view }: { view: State["watches"] }) {
             <WatchList items={view.items} />
           )}
           <h2>收不到时</h2>
+          <div className="group">
+            <BackgroundLink />
+          </div>
           <p className="note">
-            在系统设置里允许 PokeBuddy 自启动和后台高耗电，并在最近任务里锁定它。有的手机会挡住银行短信，请关闭短信应用里的“财务信息保护”或“验证码保护”。漏掉的短信会在下次打开时补上，漏掉的通知补不了。
+            有的手机会挡住银行短信，请关闭短信应用里的“财务信息保护”或“验证码保护”。漏掉的短信会在下次打开时补上，漏掉的通知补不了。
           </p>
         </main>
       )}

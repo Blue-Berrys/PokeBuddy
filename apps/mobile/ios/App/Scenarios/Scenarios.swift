@@ -76,6 +76,20 @@ final class Scenarios: XCTestCase {
             app.launch()
             see("73.5")
         }
+        scenario("E2E-PICTURE") {
+            tap("添加图片")
+            // The picker of iOS, with the pictures every new simulator has.
+            let picture = app.images["PXGGridLayout-Info"].firstMatch
+            XCTAssert(picture.waitForExistence(timeout: 40), "No pictures to pick")
+            Thread.sleep(forTimeInterval: 1.5)
+            picture.tap()
+            let add = app.navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["添加", "Add", "完成", "Done"])).firstMatch
+            XCTAssert(add.waitForExistence(timeout: 10), "The picker has no button to add")
+            add.tap()
+            see("要发的图片")
+            tap("发送")
+            see("Saw pictures: 1")
+        }
         scenario("E2E-RESUME") {
             say("slow")
             see("part 2")

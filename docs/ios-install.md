@@ -49,6 +49,7 @@ Mode and trust are needed here too.
 | --- | --- |
 | Text messages and notifications fill trackers | Not possible: iOS gives them to no app |
 | Reminders and reports at a time | Not built: iOS does not wake an app at an exact time to run a report |
+| Pictures | Picked in the chat. Other apps cannot share to PokeBuddy: that needs an extension we have not built |
 | Trackers on the home screen | Not built |
 | Alarms | PokeBuddy's own, from iOS 26. The Clock app does not list them |
 | A turn while the app is not on screen | About half a minute. Then it waits, and may have to be continued by hand |

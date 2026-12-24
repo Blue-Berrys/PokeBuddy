@@ -73,7 +73,7 @@ test("what is shown is saved with the message, and the model gets only the words
   const call = { type: "toolCall", id: "call", name: "ui_show", arguments: input };
   store.addMessage(conversation, { role: "assistant", content: [call], stopReason: "toolUse", timestamp: 1 } as unknown as ChatMessage);
   store.addMessage(conversation, { role: "toolResult", toolCallId: "call", toolName: "ui_show", content, details, isError: false, timestamp: 2 } as ChatMessage);
-  const [view] = messageViews(store.messages(conversation));
+  const [view] = messageViews(store.messages(conversation), (id) => id);
   assert(view?.kind === "tool");
   assert.deepEqual([view.tool, view.state, view.shows], ["ui.show", "done", { kind: "tracker", id }]);
 });

@@ -6,6 +6,7 @@ import type {
   MemoryView,
   PageCommand,
   PageEvent,
+  PictureView,
   Problem,
   ScheduleView,
   ServiceView,
@@ -15,13 +16,33 @@ import type {
   UpdateView,
 } from "@pokebuddy/runtime/page";
 
+interface Shared {
+  text: string;
+  pictures: PictureView[];
+  problem: "" | "many" | "unreadable";
+}
+
+export interface BackgroundView {
+  /** "restricted" when the owner or the system forbade running in the background. */
+  battery: "free" | "limited" | "restricted";
+  maker: "vivo" | "other";
+}
+export type BackgroundPage = "battery" | "autostart" | "power" | "details";
+
 interface RuntimePlugin {
   send(options: { command: PageCommand }): Promise<void>;
+  /** Opens the system's picker. The pictures come as "shared". */
+  pick(): Promise<void>;
+  background(): Promise<BackgroundView>;
+  /** Opens a page of the system settings, and answers when the owner is back. */
+  openBackground(options: { page: BackgroundPage }): Promise<BackgroundView>;
   addListener(event: "event", listener: (event: PageEvent) => void): Promise<PluginListenerHandle>;
   /** The room the system bars take, in CSS pixels. */
   addListener(event: "insets", listener: (sizes: Record<"top" | "right" | "bottom" | "left", number>) => void): Promise<PluginListenerHandle>;
   /** A link to pair was opened. */
   addListener(event: "pair", listener: (pair: { link: string }) => void): Promise<PluginListenerHandle>;
+  /** The owner picked pictures, or shared something from another app. */
+  addListener(event: "shared", listener: (shared: Shared) => void): Promise<PluginListenerHandle>;
   /** A widget was tapped. */
   addListener(event: "tracker", listener: (tracker: { id: string }) => void): Promise<PluginListenerHandle>;
 }
@@ -32,6 +53,17 @@ export const isIos = Capacitor.getPlatform() === "ios";
 const plugin = registerPlugin<RuntimePlugin>("Runtime");
 
 export const send = (command: PageCommand): void => void plugin.send({ command });
+
+export const pickPictures = (): void => void plugin.pick();
+
+export const loadBackground = (): Promise<BackgroundView> => plugin.background();
+export const openBackground = (page: BackgroundPage): Promise<BackgroundView> => plugin.openBackground({ page });
+
+/** An address the page can load. */
+export const pictureUrl = ({ path }: PictureView): string => Capacitor.convertFileSrc(path);
+
+/** For one message. The runtime has the same number. */
+export const MAX_PICTURES = 4;
 
 export interface State {
   /** Missing until the runtime has answered. */
@@ -50,11 +82,15 @@ export interface State {
   devices?: DevicesView;
   /** A link to pair that was opened and is not in the field yet. */
   pairLink: string;
+  /** Not sent yet. */
+  pictures: PictureView[];
+  /** Shared words that are not in the field yet. */
+  sharedText: string;
   update?: UpdateView;
   problem: string;
 }
 
-let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], schedules: [], pairLink: "", problem: "" };
+let state: State = { conversation: null, tools: [], memories: { items: [], canUndo: false, reviews: true }, trackers: [], schedules: [], pairLink: "", pictures: [], sharedText: "", problem: "" };
 const listeners = new Set<() => void>();
 
 export const getState = (): State => state;
@@ -70,6 +106,8 @@ function update(change: Partial<State>): void {
 }
 
 export const clearProblem = (): void => update({ problem: "" });
+export const setPictures = (pictures: PictureView[]): void => update({ pictures });
+export const clearSharedText = (): void => update({ sharedText: "" });
 export const clearPairLink = (): void => update({ pairLink: "" });
 
 const PROBLEMS: Record<Problem, string> = {
@@ -124,6 +162,14 @@ export async function connect(): Promise<void> {
   await plugin.addListener("pair", ({ link }) => {
     update({ pairLink: link });
     location.hash = "devices";
+  });
+  await plugin.addListener("shared", ({ text, pictures, problem }) => {
+    const all = [...state.pictures, ...pictures];
+    const words = problem === "unreadable" ? "有图片读不出来，没有加进来。" : problem === "many" || all.length > MAX_PICTURES ? `一次最多 ${MAX_PICTURES} 张图片，多的没有加进来。` : "";
+    location.hash = "";
+    update({ pictures: all.slice(0, MAX_PICTURES), sharedText: [state.sharedText, text].filter(Boolean).join("\n") });
+    // Leaving a page clears the problem of that page, so this one comes after it.
+    if (words !== "") setTimeout(() => update({ problem: words }), 100);
   });
   await plugin.addListener("tracker", ({ id }) => {
     location.hash = `tracker/${id}`;

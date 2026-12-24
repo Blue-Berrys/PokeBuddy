@@ -21,5 +21,6 @@ Format and rules: [ADR 0001](0001-record-architecture-decisions.md).
 | [0015](0015-a-tracker-can-change-and-calculate.md) | A tracker can change, and can calculate a field | Proposed |
 | [0016](0016-trackers-are-drawn-from-templates.md) | Trackers are drawn from templates | Proposed |
 | [0017](0017-messages-fill-trackers.md) | Messages fill trackers by rules on the phone | Proposed |
-| [0018](0018-ios-runs-node-without-a-jit-installed-by-the-owner.md) | iOS runs Node without a JIT, and the owner signs the app | Proposed |
+| [0018](0018-pictures-are-files.md) | Pictures are files, and the owner sends what is shared | Proposed |
 | [0019](0019-the-herder-comes-back-at-a-time.md) | Reminders and reports are kept by Node and woken by Android | Proposed |
+| [0020](0020-ios-runs-node-without-a-jit-installed-by-the-owner.md) | iOS runs Node without a JIT, and the owner signs the app | Proposed |

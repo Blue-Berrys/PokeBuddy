@@ -1,4 +1,4 @@
-# ADR 0018: iOS runs Node without a JIT, and the owner signs the app
+# ADR 0020: iOS runs Node without a JIT, and the owner signs the app
 
 - Status: Proposed
 - Date: 2026-12-24

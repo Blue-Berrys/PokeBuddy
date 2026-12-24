@@ -1,5 +1,6 @@
 import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
 import { useState } from "react";
+import { BackgroundLink } from "./background.tsx";
 import { titleOf } from "./model.tsx";
 import { isIos, send } from "./runtime.ts";
 import { DeleteSheet, Header, Icon, Tile } from "./ui.tsx";
@@ -90,6 +91,7 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
                 </span>
                 <Icon name="next" />
               </a>
+              <BackgroundLink />
             </>
           )}
           <button type="button" className="line" disabled={!hasMessages} onClick={() => setClearing(true)}>

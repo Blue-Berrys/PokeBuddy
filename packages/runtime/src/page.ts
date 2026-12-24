@@ -46,9 +46,9 @@ export type PageCommand =
   | ScheduleCommand
   | DeviceCommand
   | { name: "load" }
-  /** While a turn runs, the words wait for its end. */
-  | { name: "send"; text: string }
-  /** Takes back words that still wait. */
+  /** With the ids of pictures that were picked or shared. While a turn runs, it waits for its end. */
+  | { name: "send"; text: string; pictures?: string[] }
+  /** Takes back a message that still waits. */
   | { name: "unsend"; id: string }
   | { name: "stop" }
   /** Shows the calendar event or the clock. */
@@ -85,9 +85,15 @@ export type PageCommand =
 
 export type TurnState = "idle" | "running" | "interrupted" | "failed";
 
+/** A picture of the owner, as a file in the app's private folder. */
+export interface PictureView {
+  id: string;
+  path: string;
+}
+
 export type MessageView =
   /** `report`: the title of the schedule that asked, instead of the owner. */
-  | { id: string; kind: "owner" | "herder"; text: string; report?: string }
+  | { id: string; kind: "owner" | "herder"; text: string; pictures?: PictureView[]; report?: string }
   | { id: string; kind: "tool"; tool: string; state: string; text: string; shows?: Shown };
 
 export interface ConversationView {
@@ -99,7 +105,7 @@ export interface ConversationView {
   retries: number;
   messages: MessageView[];
   /** What the owner wrote during the turn. */
-  queued: { id: string; text: string }[];
+  queued: { id: string; text: string; pictures?: PictureView[] }[];
   /** The answer that is still arriving. */
   partial: string;
 }

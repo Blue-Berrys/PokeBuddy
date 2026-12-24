@@ -12,7 +12,7 @@ const RELEASES = {
     url: "https://github.com/capawesome-team/nodejs-mobile/releases/download/v24.5.0-capawesome.1/nodejs-mobile-v24.5.0-capawesome.1-android.zip",
     sha256: "1aba9dc5f9df5aed0b4fbfdb9b23252b4b5642fbc6df0e53a777669bbb5cc3b5",
   },
-  // Without a JIT there is no WebAssembly, which fetch needs. This build brings a replacement (ADR 0018).
+  // Without a JIT there is no WebAssembly, which fetch needs. This build brings a replacement (ADR 0020).
   ios: {
     folder: "node-24.24.0-0-ios",
     url: "https://github.com/digidem/nodejs-mobile/releases/download/v24.24.0-0/nodejs-mobile-ios-24.24.0-0.zip",

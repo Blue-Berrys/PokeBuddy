@@ -143,8 +143,8 @@ Applied ADR: [0019](../adr/0019-the-herder-comes-back-at-a-time.md).
 
 ## Turns
 
-- Words the owner sends during a turn wait, also over a restart, and start the next turn together. They can be taken
-  back until then. "Stop" goes on with them; after a failure they wait for "continue" or the next message.
+- Words and pictures the owner sends during a turn wait, also over a restart, and start the next turn together. They
+  can be taken back until then. "Stop" goes on with them; after a failure they wait for "continue" or the next message.
 - When a turn ends and the app is not on screen 3 seconds later, a notification shows the answer or the failure. If the
   owner has not allowed notifications, the app asks once, when they are back.
 
