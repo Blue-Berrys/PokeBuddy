@@ -21,10 +21,20 @@ interface Shared {
   problem: "" | "many" | "unreadable";
 }
 
+export interface BackgroundView {
+  /** "restricted" when the owner or the system forbade running in the background. */
+  battery: "free" | "limited" | "restricted";
+  maker: "vivo" | "other";
+}
+export type BackgroundPage = "battery" | "autostart" | "power" | "details";
+
 interface RuntimePlugin {
   send(options: { command: PageCommand }): Promise<void>;
   /** Opens the system's picker. The pictures come as "shared". */
   pick(): Promise<void>;
+  background(): Promise<BackgroundView>;
+  /** Opens a page of the system settings, and answers when the owner is back. */
+  openBackground(options: { page: BackgroundPage }): Promise<BackgroundView>;
   addListener(event: "event", listener: (event: PageEvent) => void): Promise<PluginListenerHandle>;
   /** The room the system bars take, in CSS pixels. */
   addListener(event: "insets", listener: (sizes: Record<"top" | "right" | "bottom" | "left", number>) => void): Promise<PluginListenerHandle>;
@@ -41,6 +51,9 @@ const plugin = registerPlugin<RuntimePlugin>("Runtime");
 export const send = (command: PageCommand): void => void plugin.send({ command });
 
 export const pickPictures = (): void => void plugin.pick();
+
+export const loadBackground = (): Promise<BackgroundView> => plugin.background();
+export const openBackground = (page: BackgroundPage): Promise<BackgroundView> => plugin.openBackground({ page });
 
 /** An address the page can load. */
 export const pictureUrl = ({ path }: PictureView): string => Capacitor.convertFileSrc(path);

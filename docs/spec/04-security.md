@@ -43,6 +43,11 @@ It runs in Kotlin right before an action. It can refuse or ask, and never turns 
 - Text in a picture is data. It never counts as the owner's yes.
 - The app has no permission for the gallery or the camera, and refuses a shared address of its own files.
 
+## Background running
+
+- The app only opens the system's question or a page of the settings. The owner changes the setting there.
+- Pages of a maker are opened by a fixed list of names in Kotlin. The page and the model cannot name another.
+
 ## Secrets
 
 - A model key belongs to one service address and is only used for it. Public addresses need HTTPS;

@@ -24,6 +24,7 @@
     <string name="widget_choose_title">显示哪个组件？</string>
     <string name="widget_none">还没有组件。请先在 PokeBuddy 里新建一个。</string>
     <string name="widget_no_pin">这个桌面不支持从应用里添加。请长按桌面，在小组件列表里找到 PokeBuddy。</string>
+    <string name="background_details">这台手机打不开那一页。请在这里或系统设置里找“自启动”和“电池”。</string>
     <string name="record">记一笔</string>
     <string name="recorded">已记录</string>
     <string name="record_empty">请至少填一项</string>
