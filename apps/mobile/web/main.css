@@ -204,7 +204,8 @@ figcaption { margin-bottom: 12px; font-size: 14px; }
 .results { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .results :is(a, button) { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--surface); color: inherit; font-size: 15px; font-weight: 500; text-decoration: none; }
 .queued { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin: 0 0 14px; }
-.queued .owner { margin: 0; opacity: 0.6; }
+.queued > div { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: 82%; opacity: 0.6; }
+.queued .owner, .queued .sent { max-width: none; margin: 0; }
 .asked { margin: 0 0 14px; font-size: 14px; color: var(--dim); overflow-wrap: anywhere; }
 .spinner { width: 16px; height: 16px; border: 2px solid var(--soft); border-top-color: var(--accent); border-radius: 50%; animation: turn 0.9s linear infinite; }
 .status { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--dim); overflow-wrap: anywhere; }
@@ -220,10 +221,25 @@ figcaption { margin-bottom: 12px; font-size: 14px; }
 .welcome .primary { width: auto; padding: 0 28px; }
 .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; width: 100%; margin-top: 16px; }
 .idea { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px; border-radius: 22px; background: var(--surface); font-size: 15px; line-height: 1.4; text-align: left; }
-.composer { position: relative; display: flex; align-items: flex-end; gap: 4px; margin: 0 12px 10px; padding: 5px; border-radius: 28px; background: var(--surface); box-shadow: 0 0 0 0.5px var(--line); }
-.composer textarea { flex: 1; min-height: 46px; max-height: 150px; padding: 11px 8px 11px 14px; border: 0; background: none; line-height: 24px; }
+.composer { position: relative; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; margin: 0 12px 10px; padding: 5px; border-radius: 28px; background: var(--surface); box-shadow: 0 0 0 0.5px var(--line); }
+.composer textarea { flex: 1; width: 0; min-height: 46px; max-height: 150px; padding: 11px 8px 11px 2px; border: 0; background: none; line-height: 24px; }
 .go { flex: none; display: grid; place-items: center; width: 46px; min-height: 46px; padding: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
 .go:disabled { background: var(--well); color: var(--dim); opacity: 1; }
+.attach { width: 46px; height: 46px; min-height: 46px; color: var(--dim); }
+.waiting { display: flex; gap: 10px; width: 100%; padding: 9px 9px 4px; }
+.waiting span { position: relative; }
+.waiting img { display: block; width: 64px; height: 64px; border-radius: 14px; object-fit: cover; object-position: top; background: var(--well); box-shadow: 0 0 0 1px var(--line); }
+.waiting button { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; background: var(--ink); color: var(--surface); }
+/* 24 to look at, 40 to touch. */
+.waiting button::after { content: ""; position: absolute; inset: -8px; }
+.waiting .icon { width: 12px; height: 12px; stroke-width: 2.6; }
+.sent { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 82%; margin: 0 0 8px auto; }
+.sent > button { min-height: 0; padding: 0; border-radius: 18px; overflow: hidden; }
+/* A long screenshot shows its upper part. */
+.sent > button img { display: block; width: 132px; height: 132px; object-fit: cover; object-position: top; background: var(--well); }
+/* Always as high, or the chat would move away from its end when the picture has loaded. */
+.sent > button:only-of-type img { width: auto; min-width: 90px; max-width: 220px; height: 240px; }
+.large { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto; border-radius: 14px; object-fit: contain; box-shadow: 0 0 0 1px var(--line); }
 .square { width: 14px; height: 14px; border-radius: 3px; background: currentColor; }
 .latest { position: absolute; right: 0; bottom: calc(100% + 10px); background: var(--surface); box-shadow: 0 2px 12px rgb(0 0 0 / 0.14); }
 /* It would lie on the buttons of the form. */

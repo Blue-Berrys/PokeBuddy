@@ -60,7 +60,7 @@ function App() {
       ) : page.startsWith(TRACKER) ? (
         <Tracker key={page} id={page.slice(TRACKER.length)} items={state.trackers} loaded={state.entries} watches={state.watches?.items ?? []} />
       ) : (
-        <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} trackers={state.trackers} schedules={state.schedules} />
+        <Chat settings={state.settings} conversation={state.conversation} tools={state.tools} trackers={state.trackers} pictures={state.pictures} sharedText={state.sharedText} schedules={state.schedules} />
       )}
       </div>
       {state.problem !== "" && (

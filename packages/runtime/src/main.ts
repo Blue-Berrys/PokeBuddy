@@ -11,6 +11,7 @@ import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
 import { MemorySource } from "./memory.ts";
 import type { MessageSource, PageEvent, SourceState } from "./page.ts";
+import { Pictures } from "./pictures.ts";
 import { Schedules } from "./schedules.ts";
 import { Store } from "./store.ts";
 import { Trackers } from "./trackers.ts";
@@ -42,6 +43,8 @@ const [, , folder, cache] = process.argv;
 if (folder === undefined || cache === undefined) throw new Error("The app's folders are missing");
 
 const store = new Store(join(folder, "pokebuddy.db"));
+const pictures = new Pictures(join(folder, "pictures"));
+pictures.tidy(store.pictures());
 const host = new Host(
   (command) => void ready.then(({ herder }) => herder.command(command)),
   async (entry) => (await ready).trackers.record(entry),
@@ -118,6 +121,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
   trackers.changed();
   const herder: Herder = new Herder({
     store,
+    pictures,
     tools: {
       catalog: new ToolCatalog(
         [
