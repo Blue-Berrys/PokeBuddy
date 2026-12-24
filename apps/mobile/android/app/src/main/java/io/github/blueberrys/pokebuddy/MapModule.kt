@@ -12,7 +12,7 @@ class MapModule : CapabilityModule {
 
     override fun question(context: Context, input: JSONObject): String = destination(input)
 
-    override fun run(context: Context, input: JSONObject): String {
+    override fun run(context: Context, input: JSONObject): Done {
         val destination = destination(input)
         // From the background the system would drop the start without an error.
         val activity = checkNotNull(MainActivity.visible) { "The app is not on screen, so the map cannot be opened" }
@@ -21,7 +21,7 @@ class MapModule : CapabilityModule {
         } catch (error: ActivityNotFoundException) {
             throw IllegalStateException("There is no map app on this phone", error)
         }
-        return "The map app was opened with: $destination"
+        return Done("The map app was opened with: $destination")
     }
 
     private fun destination(input: JSONObject): String {

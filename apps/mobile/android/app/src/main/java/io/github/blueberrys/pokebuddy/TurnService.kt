@@ -8,7 +8,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 
@@ -28,6 +30,11 @@ class TurnService : Service() {
         } else {
             startForeground(1, notification)
         }
+        starting = false
+        if (!wanted) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (lock == null) {
             lock = getSystemService(PowerManager::class.java)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "pokebuddy:turn")
@@ -45,17 +52,27 @@ class TurnService : Service() {
     companion object {
         private const val CHANNEL = "turn"
 
+        // Both only on the main thread.
+        private var wanted = false
+        private var starting = false
+
         fun set(context: Context, on: Boolean) {
-            val intent = Intent(context, TurnService::class.java)
-            if (!on) {
-                context.stopService(intent)
-                return
-            }
-            try {
-                context.startForegroundService(intent)
-            } catch (error: IllegalStateException) {
-                // Android allows it only while the app is on screen. The turn runs, but may be cut off.
-                Log.w("PokeBuddy", "No foreground service", error)
+            Handler(Looper.getMainLooper()).post {
+                wanted = on
+                // Android ends the app when a service is stopped before it has started, so onStartCommand looks at `wanted`.
+                if (starting) return@post
+                val intent = Intent(context, TurnService::class.java)
+                if (!on) {
+                    context.stopService(intent)
+                    return@post
+                }
+                try {
+                    context.startForegroundService(intent)
+                    starting = true
+                } catch (error: IllegalStateException) {
+                    // Android allows it only while the app is on screen, or after an exact alarm. The turn runs, but may be cut off.
+                    Log.w("PokeBuddy", "No foreground service", error)
+                }
             }
         }
     }
