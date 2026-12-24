@@ -8,8 +8,10 @@ export const modelName = (tool: string): string => tool.replaceAll(".", "_");
 export function agentTools(
   options: Omit<PipelineOptions, "log">,
   logFor: (toolCallId: string) => ActionLog,
+  readOnly = false,
 ): AgentTool[] {
-  return [...options.catalog.entries().values()].map(({ declaration }) => ({
+  const entries = [...options.catalog.entries().values()].filter(({ declaration }) => !readOnly || declaration.effect === "read");
+  return entries.map(({ declaration }) => ({
     name: modelName(declaration.name),
     label: declaration.name,
     description: declaration.description,

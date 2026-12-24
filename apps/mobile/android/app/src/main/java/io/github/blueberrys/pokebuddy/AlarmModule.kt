@@ -14,7 +14,7 @@ class AlarmModule : CapabilityModule {
         return "%02d:%02d".format(hour, minute) + if (label.isEmpty()) "" else "\n$label"
     }
 
-    override fun run(context: Context, input: JSONObject): String {
+    override fun run(context: Context, input: JSONObject): Done {
         val (hour, minute) = time(input)
         val intent = Intent(AlarmClock.ACTION_SET_ALARM)
             .putExtra(AlarmClock.EXTRA_HOUR, hour)
@@ -23,7 +23,7 @@ class AlarmModule : CapabilityModule {
             .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
-        return "The clock app was asked to set %02d:%02d".format(hour, minute)
+        return Done("The clock app was asked to set %02d:%02d".format(hour, minute), "alarm")
     }
 
     private fun time(input: JSONObject): Pair<Int, Int> {
