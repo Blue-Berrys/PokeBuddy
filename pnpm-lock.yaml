@@ -62,14 +62,14 @@ importers:
   packages/runtime:
     dependencies:
       '@agentherd/devices':
-        specifier: github:zszz3/AgentHerd#dda38c3eb0285671fa36e258fcefc7910f695732&path:/packages/devices
-        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/devices
+        specifier: github:zszz3/AgentHerd#9476766afd74b7058fd0e63d2cef77b30ea112f0&path:/packages/devices
+        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0#path:/packages/devices
       '@agentherd/herder-loop':
         specifier: github:zszz3/AgentHerd#ccab0e6361a7577dad04de7256e35664952531fa&path:/packages/herder-loop
         version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)
       '@agentherd/sync-server':
-        specifier: github:zszz3/AgentHerd#dda38c3eb0285671fa36e258fcefc7910f695732&path:/packages/sync-server
-        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/sync-server
+        specifier: github:zszz3/AgentHerd#9476766afd74b7058fd0e63d2cef77b30ea112f0&path:/packages/sync-server
+        version: https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0#path:/packages/sync-server
       '@earendil-works/pi-ai':
         specifier: 1.5.0
         version: 1.5.0(@aws-sdk/credential-provider-node@3.973.2)(@smithy/signature-v4@5.7.6)(undici@7.30.1)(ws@8.23.4)
@@ -88,16 +88,16 @@ importers:
 
 packages:
 
-  '@agentherd/devices@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/devices':
-    resolution: {gitHosted: true, integrity: sha512-dy9SgdV0Pi3MDsrb92O4SzuUhtPF1afIIDMTuoWteKqZNjzlZfDtS3mGaHlx19qpXXkTvJ3qRqtudm6pBc6rJg==, path: /packages/devices, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732}
+  '@agentherd/devices@https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0#path:/packages/devices':
+    resolution: {gitHosted: true, integrity: sha512-Bo1H4TvvO+Vy4OrAJGXMSd8G73DXr8WutISy6UkrIvGgyhlyBA0tXXNNDoret4OwOosqNvKM+ODA0X73yUn7LQ==, path: /packages/devices, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0}
     version: 0.0.0
 
   '@agentherd/herder-loop@https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa#path:/packages/herder-loop':
     resolution: {gitHosted: true, integrity: sha512-fu27/umzlVnlBhSpB53IQJ0k8Yk0K8/aqSXjO/bvL9s+AiLl002vVeNf9wefNtie3n+tvhLdozEDBlxASfG5RA==, path: /packages/herder-loop, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/ccab0e6361a7577dad04de7256e35664952531fa}
     version: 0.0.0
 
-  '@agentherd/sync-server@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/sync-server':
-    resolution: {gitHosted: true, integrity: sha512-dy9SgdV0Pi3MDsrb92O4SzuUhtPF1afIIDMTuoWteKqZNjzlZfDtS3mGaHlx19qpXXkTvJ3qRqtudm6pBc6rJg==, path: /packages/sync-server, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732}
+  '@agentherd/sync-server@https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0#path:/packages/sync-server':
+    resolution: {gitHosted: true, integrity: sha512-Bo1H4TvvO+Vy4OrAJGXMSd8G73DXr8WutISy6UkrIvGgyhlyBA0tXXNNDoret4OwOosqNvKM+ODA0X73yUn7LQ==, path: /packages/sync-server, tarball: https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0}
     version: 0.0.0
     hasBin: true
 
@@ -1437,7 +1437,7 @@ packages:
 
 snapshots:
 
-  '@agentherd/devices@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/devices':
+  '@agentherd/devices@https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0#path:/packages/devices':
     dependencies:
       undici: 7.30.1
 
@@ -1458,7 +1458,7 @@ snapshots:
       - ws
       - zod
 
-  '@agentherd/sync-server@https://codeload.github.com/zszz3/AgentHerd/tar.gz/dda38c3eb0285671fa36e258fcefc7910f695732#path:/packages/sync-server':
+  '@agentherd/sync-server@https://codeload.github.com/zszz3/AgentHerd/tar.gz/9476766afd74b7058fd0e63d2cef77b30ea112f0#path:/packages/sync-server':
     dependencies:
       ws: 8.22.1
     transitivePeerDependencies:

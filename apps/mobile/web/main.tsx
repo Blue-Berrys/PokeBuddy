@@ -9,6 +9,7 @@ import { ServicePage, Services } from "./model.tsx";
 import { Memories } from "./memories.tsx";
 import { SchedulesPage } from "./schedules.tsx";
 import { Settings } from "./settings.tsx";
+import { TaskPage, TasksPage } from "./tasks.tsx";
 import { Tools } from "./tools.tsx";
 import { Tracker, Trackers } from "./trackers.tsx";
 import { Icon } from "./ui.tsx";
@@ -16,8 +17,9 @@ import { WatchesPage } from "./watches.tsx";
 
 const TRACKER = "#tracker/";
 const SERVICE = "#service/";
+const TASK = "#task/";
 /** Every page but the chat. */
-const PAGES = /^#(settings|model|tools|memories|devices|watches|schedules|background|trackers|tracker\/.*|service\/.*)$/;
+const PAGES = /^#(settings|model|tools|memories|devices|watches|schedules|background|tasks|task\/.*|trackers|tracker\/.*|service\/.*)$/;
 
 /** Pages are hashes, so the phone's back button works. */
 function usePage(): string {
@@ -41,7 +43,7 @@ function App() {
     <>
       <div key={page} className={PAGES.test(page) ? "page" : "home"}>
       {page === "#settings" ? (
-        <Settings settings={state.settings} update={state.update} hasMessages={state.conversation !== null} />
+        <Settings settings={state.settings} update={state.update} hasMessages={state.conversation !== null} tasks={state.tasks} />
       ) : page === "#model" ? (
         <Services settings={state.settings} />
       ) : page.startsWith(SERVICE) ? (
@@ -52,6 +54,10 @@ function App() {
         <Memories {...state.memories} />
       ) : page === "#devices" ? (
         <DevicesPage view={state.devices} opened={state.pairLink} />
+      ) : page === "#tasks" ? (
+        <TasksPage view={state.tasks} />
+      ) : page.startsWith(TASK) ? (
+        <TaskPage key={page} id={page.slice(TASK.length)} view={state.tasks} />
       ) : page === "#watches" ? (
         <WatchesPage view={state.watches} />
       ) : page === "#schedules" ? (

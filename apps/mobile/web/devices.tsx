@@ -101,7 +101,7 @@ function Herd({ view }: { view: DevicesView }) {
       <button type="button" className="quiet danger" onClick={() => setLeaving(true)}>
         退出这组设备
       </button>
-      <p className="note">现在只能看到谁在线，还不能从手机派任务。PokeBuddy 在后台时，手机可能显示为离线。</p>
+      <p className="note">电脑允许后，可以在<a href="#tasks">电脑上的任务</a>里看进度，还不能从手机派任务。PokeBuddy 在后台时，手机可能显示为离线。</p>
       {leaving && (
         <DeleteSheet
           title="退出这组设备？"

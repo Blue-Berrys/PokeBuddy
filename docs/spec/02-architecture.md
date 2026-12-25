@@ -59,6 +59,7 @@ Dependencies point down. The UI and the Herder never call a capability module di
 | What the widgets show: each tracker with its newest entry | A copy in Kotlin's private preferences |
 | The owner's choice for each tool, and which message sources are on | Kotlin's private preferences, so Node and the page cannot change it alone |
 | The paired devices, the sync server's address, messages on their way | SQLite |
+| A copy of the tasks on the owner's computers | SQLite |
 | Model keys, and the keys of this device and the herd | Encrypted with keys from Android Keystore; never in SQLite |
 
 Every conversation, message, action and memory has a globally unique id, a time and the `deviceId`
@@ -68,8 +69,13 @@ made at first start.
 
 The runtime joins the owner's herd with AgentHerd's `packages/devices`. While the app runs it stays
 connected to the sync server and tries again after a break. Nothing keeps it connected in the
-background yet (Q05). So far the devices only tell each other their name, system, version and
-whether they are online.
+background yet (Q05). The devices tell each other their name, system, version, type, what they
+understand, and whether they are online.
+
+A computer sends its tasks only when the owner allowed this phone there. The phone keeps the newest
+state of each task, shows it also while the computer is offline, and cannot change it. It deletes the
+copies when the computer says the switch is off, or when that device is not paired any more. Tasks that
+ended more than 7 days ago are not shown.
 
 ## Interruptions
 

@@ -34,6 +34,8 @@ export type ScheduleCommand =
 /** Handled by PhoneDevices. */
 export type DeviceCommand =
   | { name: "devices" }
+  /** The tasks on the owner's computers. */
+  | { name: "tasks" }
   /** With the link a paired computer made. */
   | { name: "device.join"; link: string }
   /** Ends a pairing, or puts a failed one away. */
@@ -280,6 +282,42 @@ export interface DevicesView {
   };
 }
 
+/** The names are AgentHerd's. */
+export type TaskStage = "queued" | "working" | "needs-owner" | "stuck" | "done" | "failed";
+
+/** Something the computer asks the owner before it goes on. */
+export interface TaskWait {
+  id: string;
+  title: string;
+  text: string;
+  reason?: string;
+  /** When the computer stops waiting, in ms. */
+  until: number;
+}
+
+export interface TaskView {
+  id: string;
+  /** The id of the computer that runs it. */
+  computer: string;
+  title: string;
+  project: string;
+  agent: string;
+  stage: TaskStage;
+  /** The latest one, as Markdown. */
+  report: string;
+  /** Its last change, in ms. */
+  at: number;
+  /** Why it ended, or ""; missing while it is open. */
+  ended?: string;
+  waits: TaskWait[];
+}
+
+export interface TasksView {
+  /** `allowed`: whether the owner lets this phone see the tasks there; null when it has not said. */
+  computers: { id: string; name: string; online: boolean; allowed: boolean | null }[];
+  tasks: TaskView[];
+}
+
 export interface UpdateView {
   /** The version of this app. */
   version: string;
@@ -306,5 +344,6 @@ export type PageEvent =
   | { type: "watches"; sources: Record<MessageSource, SourceState>; items: WatchView[] }
   | { type: "schedules"; items: ScheduleView[] }
   | { type: "devices"; devices: DevicesView }
+  | { type: "tasks"; tasks: TasksView }
   | { type: "update"; update: UpdateView }
   | { type: "problem"; problem: Problem; detail: string };

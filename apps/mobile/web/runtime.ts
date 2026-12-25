@@ -11,6 +11,7 @@ import type {
   ScheduleView,
   ServiceView,
   SettingsView,
+  TasksView,
   ToolView,
   TrackerView,
   UpdateView,
@@ -80,6 +81,8 @@ export interface State {
   watches?: Omit<Extract<PageEvent, { type: "watches" }>, "type">;
   schedules: ScheduleView[];
   devices?: DevicesView;
+  /** Missing until the runtime has sent them. */
+  tasks?: TasksView;
   /** A link to pair that was opened and is not in the field yet. */
   pairLink: string;
   /** Not sent yet. */
@@ -147,6 +150,8 @@ function receive(event: PageEvent): void {
       return update({ schedules: event.items });
     case "devices":
       return update({ devices: event.devices });
+    case "tasks":
+      return update({ tasks: event.tasks });
     case "update":
       return update({ update: event.update });
     case "problem":

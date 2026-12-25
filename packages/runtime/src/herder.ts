@@ -234,6 +234,7 @@ export class Herder {
         this.store.setMeta("memory.review", command.on ? "on" : "off");
         return this.postMemories();
       case "devices":
+      case "tasks":
       case "device.join":
       case "device.cancel":
       case "device.leave":

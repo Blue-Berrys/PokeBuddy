@@ -1,8 +1,9 @@
-import type { SettingsView, UpdateView } from "@pokebuddy/runtime/page";
-import { useState } from "react";
+import type { SettingsView, TasksView, UpdateView } from "@pokebuddy/runtime/page";
+import { useEffect, useState } from "react";
 import { BackgroundLink } from "./background.tsx";
 import { titleOf } from "./model.tsx";
 import { isIos, send } from "./runtime.ts";
+import { waitsForOwner } from "./tasks.tsx";
 import { DeleteSheet, Header, Icon, Tile } from "./ui.tsx";
 
 function About({ update }: { update: UpdateView }) {
@@ -45,8 +46,10 @@ function About({ update }: { update: UpdateView }) {
   );
 }
 
-export function Settings({ settings, update, hasMessages }: { settings: SettingsView; update: UpdateView | undefined; hasMessages: boolean }) {
+export function Settings({ settings, update, hasMessages, tasks }: { settings: SettingsView; update: UpdateView | undefined; hasMessages: boolean; tasks: TasksView | undefined }) {
   const [clearing, setClearing] = useState(false);
+  useEffect(() => send({ name: "tasks" }), []);
+  const waiting = tasks?.tasks.filter(waitsForOwner).length ?? 0;
   return (
     <>
       <Header title="设置" />
@@ -101,6 +104,14 @@ export function Settings({ settings, update, hasMessages }: { settings: Settings
         </div>
         <h2>AgentHerd</h2>
         <div className="group">
+          <a className="line" href="#tasks">
+            <Tile name="task" />
+            <span>
+              电脑上的任务
+              <small>{waiting > 0 ? `${waiting} 个在等你` : "看电脑上的 Agent 做到哪了"}</small>
+            </span>
+            <Icon name="next" />
+          </a>
           <a className="line" href="#devices">
             <Tile name="device" />
             <span>
