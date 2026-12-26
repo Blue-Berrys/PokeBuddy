@@ -1,7 +1,8 @@
 # Working with AgentHerd
 
-- Status: Agreed with AgentHerd's maintainer on 2026-12-23. Pairing is being built
-  ([plan 008](../../plans/008-the-phone-joins-the-owners-devices.md)); the rest is not.
+- Status: Agreed with AgentHerd's maintainer on 2026-12-23. Pairing is built
+  ([plan 008](../../plans/008-the-phone-joins-the-owners-devices.md)). Reading tasks is being built
+  ([plan 010](../../plans/010-the-phone-shows-the-tasks-on-the-computers.md)); the rest is not.
 - Related: ADR [0003](../adr/0003-each-device-has-its-own-herder.md),
   [0012](../adr/0012-commands-go-to-the-home-of-a-task.md),
   [0013](../adr/0013-the-phone-pairs-with-agentherds-own-code.md); AgentHerd's

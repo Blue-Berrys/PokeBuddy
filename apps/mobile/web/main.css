@@ -35,7 +35,7 @@ button:disabled { opacity: 0.4; }
 .tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0.14; }
 .tile .icon { width: 20px; height: 20px; }
 .tile[data-icon="alarm"], .tile[data-icon="schedule"], .tile[data-icon="power"], .tile[data-icon="key"] { --hue: #a8640c; }
-.tile[data-icon="calendar"], .tile[data-icon="start"], .tile[data-icon="web"], .tile[data-icon="model"], .tile[data-icon="device"] { --hue: #2f62b5; }
+.tile[data-icon="calendar"], .tile[data-icon="start"], .tile[data-icon="web"], .tile[data-icon="model"], .tile[data-icon="device"], .tile[data-icon="task"] { --hue: #2f62b5; }
 .tile[data-icon="memory"], .tile[data-icon="lock"], .tile[data-icon="clipboard"] { --hue: #7350ab; }
 .tile[data-icon="map"], .tile[data-icon="battery"], .tile[data-icon="watch"], .tile[data-icon="tracker"] { --hue: #1f7a57; }
 .tile[data-icon="notify"], .tile[data-icon="trash"] { --hue: #b3403f; }
@@ -113,6 +113,15 @@ figcaption { margin-bottom: 12px; font-size: 14px; }
 .plot .goal { stroke: var(--dim); stroke-dasharray: 3 3; }
 .plot text { font-size: 11px; fill: var(--dim); }
 .plot .today { fill: var(--ink); font-weight: 600; }
+
+/* A task on a computer */
+.line .waits { color: var(--accent); }
+.line .bad { color: var(--danger); }
+.ask { padding: 16px; overflow-wrap: anywhere; }
+.ask + .ask { border-top: 1px solid var(--line); }
+.ask p { margin: 4px 0 0; font-size: 14px; color: var(--dim); }
+.ask pre { max-height: 40vh; margin: 10px 0 0; padding: 12px; overflow: auto; border-radius: 12px; background: var(--well); font-size: 13px; white-space: pre-wrap; }
+.group.report { padding: 16px; overflow-wrap: anywhere; }
 
 /* A tracker. The color is for its name and its data only (ADR 0016). */
 [data-color="indigo"] { --hue: #5856d6; }
@@ -274,7 +283,7 @@ figcaption { margin-bottom: 12px; font-size: 14px; }
     --danger: #ff6961;
   }
   .tile[data-icon="alarm"], .tile[data-icon="schedule"], .tile[data-icon="power"], .tile[data-icon="key"] { --hue: #f0bd74; }
-  .tile[data-icon="calendar"], .tile[data-icon="start"], .tile[data-icon="web"], .tile[data-icon="model"], .tile[data-icon="device"] { --hue: #94b9f5; }
+  .tile[data-icon="calendar"], .tile[data-icon="start"], .tile[data-icon="web"], .tile[data-icon="model"], .tile[data-icon="device"], .tile[data-icon="task"] { --hue: #94b9f5; }
   .tile[data-icon="memory"], .tile[data-icon="lock"], .tile[data-icon="clipboard"] { --hue: #c6aef0; }
   .tile[data-icon="map"], .tile[data-icon="battery"], .tile[data-icon="watch"], .tile[data-icon="tracker"] { --hue: #86d3ae; }
   .tile[data-icon="notify"], .tile[data-icon="trash"] { --hue: #f5a29b; }

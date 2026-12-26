@@ -80,6 +80,8 @@ It runs in Kotlin, or in Swift on an iPhone, right before an action. It can refu
 - The keys are in the key vault and are saved before the phone counts as paired. When they cannot be
   read, the page says so, and the owner leaves and joins again.
 - Leaving deletes the keys. A server that says the phone was removed cannot delete them.
+- Tasks from a computer are redacted there and are data to read: the page shows no images from them, and they
+  are not given to the Herder. Leaving deletes them.
 - The page has to pass the link on, so a script in it could see a link that works once, for 10 minutes. It cannot confirm
   on the computer.
 
