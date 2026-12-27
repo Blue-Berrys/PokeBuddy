@@ -3,7 +3,7 @@
 [English](README.md)
 
 [AgentHerd](https://github.com/zszz3/AgentHerd) 的官方手机端：手机上有一个自己的主管，能和你聊天，也能帮你操作手机。
-它可以单独使用；以后可以和电脑上的 AgentHerd 配对，把代码任务派给电脑。
+它可以单独使用；也可以和电脑上的 AgentHerd 配对，把代码任务派给电脑。
 
 **状态：早期开发。聊天已能在模拟器上使用，还没有可安装的发布版。**
 

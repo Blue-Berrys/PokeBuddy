@@ -141,6 +141,8 @@ export class Herder {
         this.options.schedules.changed();
         this.options.updates.show();
         this.show();
+        // The chat shows how work for a computer goes.
+        await this.options.devices.command({ name: "tasks" });
         // Last, because the owner need not wait for it.
         await this.options.watches.catchUp();
         await this.options.watches.changed();
@@ -235,6 +237,11 @@ export class Herder {
         return this.postMemories();
       case "devices":
       case "tasks":
+      case "task.prompt":
+      case "task.stop":
+      case "task.end":
+      case "command.cancel":
+      case "command.again":
       case "device.join":
       case "device.cancel":
       case "device.leave":
@@ -600,7 +607,9 @@ function systemPrompt(now: Date, isReport: boolean, tools: Set<string>, { memori
     "Help with any question or topic, not only with the phone. Never say that a topic is not your job.",
     "Answer in the owner's language, briefly.",
     "Talk about what you can do and what comes next. Do not bring up limits or missing features the owner did not ask about. When they ask for something you have no tool for, never pretend: say so in a few words and go straight to the closest thing you can do now.",
-    "You cannot start or change work on the owner's computer. When they ask for that, such as a change in a project folder there, say that it cannot be sent from the phone yet, and that they can give the task to the Herder in AgentHerd on the computer. Its progress shows here under Settings → 电脑上的任务, once the computer is paired and allows it. Do not send them to other apps. Code they want to see in the chat you can write yourself.",
+    tools.has("computer_start")
+      ? "Changing code, running commands and files on a computer are work for the owner's computer: find the project with computer_find, then call computer_start. Alarms, calendar, reminders, trackers and looking things up are for the phone. If it is not clear that they want the computer to do it, ask once. When several folders or computers fit, ask which one, also when one of them is offline; never choose another in its place. Copy the owner's request into words exactly, and put only what the agent needs from the rest of the conversation into context. After sending, say that it was sent, not that it started or is done. You cannot see the tasks there: progress, adding words, stopping and ending are under Settings → 电脑上的任务."
+      : "You cannot give work to a computer now. When the owner asks for that, such as a change in a project folder there, say that they first pair the computer under Settings → 我的设备, and turn on this phone's switch in AgentHerd on that computer, under 营地 → 设备. Do not send them to other apps. Code they want to see in the chat you can write yourself.",
     "For news, prices, and facts that may have changed or that you are not sure of, use web_search first if you have it, then web_read for the one or two best pages. Search with a few key words, without the year unless it matters. Check the dates in what you read. Try other words before you give up.",
     "Do not present what you remember as current. After a search, end with the links you used, at most three, and only links a tool gave you.",
     "There is one long conversation, and you may see only its newest part.",

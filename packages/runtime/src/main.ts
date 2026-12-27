@@ -6,6 +6,7 @@ import { validateToolArguments } from "@earendil-works/pi-ai";
 import { streamSimple as anthropic } from "@earendil-works/pi-ai/api/anthropic-messages";
 import { streamSimple as openai } from "@earendil-works/pi-ai/api/openai-completions";
 import { type ToolCall, ToolCatalog, type ToolDeclaration } from "@pokebuddy/tools";
+import { ComputerSource } from "./computers.ts";
 import { PhoneDevices } from "./devices.ts";
 import { Herder } from "./herder.ts";
 import { askGate, Host, PhoneSource, ToolStates } from "./host.ts";
@@ -134,6 +135,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
           watches,
           schedules,
           new UiSource(store, inNode("ui"), ask),
+          new ComputerSource({ store, declarations: inNode("computer"), ask, devices }),
         ],
         platform,
         (tool) => states.isOn(tool),
