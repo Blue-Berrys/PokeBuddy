@@ -3,7 +3,7 @@
 [简体中文](README.zh-CN.md)
 
 The official phone app of [AgentHerd](https://github.com/zszz3/AgentHerd): a Herder that lives on your phone,
-answers you and uses the phone for you. It works alone. Later it pairs with AgentHerd on your
+answers you and uses the phone for you. It works alone. It also pairs with AgentHerd on your
 computers and gives them code tasks.
 
 **Status: early development. Chat works on an emulator; there is no release to install yet.**

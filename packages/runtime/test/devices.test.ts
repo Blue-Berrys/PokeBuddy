@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Devices, memoryStorage } from "@agentherd/devices";
 import { startServer } from "@agentherd/sync-server/node";
+import { ComputerSource } from "../src/computers.ts";
 import { PhoneDevices } from "../src/devices.ts";
 import type { DevicesView, PageEvent, TasksView } from "../src/page.ts";
 import { Store } from "../src/store.ts";
@@ -24,6 +25,7 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
   const server = await startServer({ data: join(dir, "server"), port: 0, matches: async (password) => password === PASSWORD });
   const secrets = new Map<string, string>();
   const heard: string[] = [];
+  const commands: Record<string, unknown>[] = [];
   const phoneCan: unknown[] = [];
   const computer = new Devices({
     storage: memoryStorage(),
@@ -31,7 +33,10 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
     about: () => ({ name: "Desk", system: "Windows", version: "1", type: "computer" }),
     changed: () => {},
     audit: () => {},
-    message: ({ kind }) => void heard.push(kind),
+    message: ({ kind, body }) => {
+      heard.push(kind);
+      if (kind === "task.command") commands.push(body);
+    },
     abilities: (_device, said) => void phoneCan.push(said),
   });
 
@@ -118,12 +123,94 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
     // The copy outlives a restart, and goes when the owner turns the switch off.
     await phone.command({ name: "tasks" });
     assert.deepEqual(titles(), ["a"]);
+    // An update of the computer may have turned the switch off, so it is asked once more after a start.
+    const wanted = () => heard.filter((kind) => kind === "task.wanted").length;
+    await until("the computer is asked again", () => wanted() === 2);
+    await phone.command({ name: "tasks" });
     list(false, []);
     await until("the switch is off", () => tasks().computers[0]?.allowed === false);
+    assert.equal(wanted(), 2);
     assert.deepEqual(titles(), []);
     state("c", 1);
     list(true, ["c"]);
     await until("it is on again", () => titles().join() === "c");
+
+    // Giving work: only to a folder the computer named, and only with words the owner typed.
+    const answer = (body: Record<string, unknown>) => computer.send(computer.view().devices[0]?.id ?? "", "task.answer", body);
+    const newest = () => tasks().commands[0];
+    const conversation = store.createConversation();
+    store.addMessage(conversation, { role: "user", content: "Fix the 401 in shop-api, please", timestamp: 1 });
+    let asked = "";
+    const source = new ComputerSource({
+      store,
+      declarations: [],
+      devices: phone,
+      ask: async (_call, question) => {
+        asked = question;
+        return { ok: true };
+      },
+    });
+    const id = tasks().computers[0]?.id ?? "";
+    const input = { computer: id, folder: "f1", title: "Fix 401", words: "Fix the 401 in shop-api" };
+    const start = { id: "call", tool: "computer.start", input };
+    assert.equal((await source.prepare(start)).ok, false);
+    computer.send(computer.view().devices[0]?.id ?? "", "task.projects", { projects: [{ id: "p1", name: "shop-api", folders: [{ id: "f1", label: "code/shop-api" }] }] });
+    await until("the folder is known", () => phone.place(id, "f1") !== undefined);
+    assert.equal((await source.prepare({ ...start, input: { ...input, words: "Delete shop-api" } })).ok, false);
+    assert.equal(asked, "");
+    assert.deepEqual(await source.prepare(start), { ok: true });
+    assert.equal(asked, "Fix 401\nDesk · code/shop-api\n\nFix the 401 in shop-api");
+
+    // A known folder needs no question to the computer; an unknown one does.
+    assert.deepEqual((await phone.find("SHOP")).places.map(({ folder }) => folder), ["f1"]);
+    assert.equal(commands.length, 0);
+    const search = phone.find("blog");
+    await until("the computer searches", () => commands.at(-1)?.type === "find");
+    answer({ id: commands.at(-1)?.id, state: "done", folders: [{ id: "f2", label: "code/blog" }] });
+    assert.deepEqual((await search).places.map(({ folder, project }) => [folder, project]), [["f2", "blog"]]);
+
+    const { shows } = await source.run(start);
+    await until("the start arrives", () => commands.at(-1)?.type === "start");
+    const sent = commands.at(-1) as Record<string, unknown>;
+    assert.equal(shows?.id, sent.id);
+    assert.deepEqual(Object.keys(sent).sort(), ["at", "folder", "id", "title", "type", "until", "words"]);
+    assert.equal(Number(sent.until) - Number(sent.at), 86_400_000);
+    assert.equal(newest()?.state, "waiting");
+
+    // Sent again after a refusal: one entry stays, and an old task is found through it.
+    answer({ id: sent.id, state: "refused", why: "no-agent" });
+    await until("the refusal", () => newest()?.why === "no-agent");
+    await phone.command({ name: "command.again", id: String(sent.id) });
+    await until("the second try", () => commands.at(-1)?.replaces === sent.id);
+    assert.deepEqual(tasks().commands.map(({ origin, state }) => [origin, state]), [[sent.id, "waiting"]]);
+    answer({ id: commands.at(-1)?.id, state: "refused", why: "already", task: "c" });
+    await until("the task is named", () => newest()?.task === "c");
+
+    // A cancel that is too late does not hide that the task started.
+    const late = (await source.run(start)).shows?.id ?? "";
+    await until("another start", () => commands.at(-1)?.id === late);
+    await phone.command({ name: "command.cancel", id: late });
+    await until("the cancel arrives", () => commands.at(-1)?.type === "cancel");
+    assert.equal(commands.at(-1)?.command, late);
+    answer({ id: late, state: "done", task: "d" });
+    await until("it has started", () => newest()?.state === "done");
+    assert.equal(newest()?.cancelled, true);
+
+    await phone.command({ name: "task.prompt", computer: id, task: "c", words: " And a test " });
+    await until("more words arrive", () => commands.at(-1)?.type === "prompt");
+    assert.equal(commands.at(-1)?.words, "And a test");
+    await phone.command({ name: "task.stop", computer: id, task: "c", turn: 3 });
+    await until("the stop arrives", () => commands.at(-1)?.type === "stop");
+    assert.equal(commands.at(-1)?.turn, 3);
+    // The phone believes a refusal, also when it missed that the switch was turned off.
+    answer({ id: commands.at(-1)?.id, state: "refused", why: "not-allowed" });
+    await until("the phone knows", () => tasks().computers[0]?.allowed === false);
+    assert.equal(phone.canGive(), false);
+
+    // After a day without an answer the owner is told.
+    store.db.prepare("UPDATE computer_commands SET at = at - 86400001").run();
+    await phone.command({ name: "tasks" });
+    assert.deepEqual(tasks().commands.slice(0, 2).map(({ type, state }) => [type, state]), [["stop", "refused"], ["prompt", "expired"]]);
 
     // A phone that lost its keys says so and can still leave.
     await phone.stop();
@@ -141,7 +228,8 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
     await phone.command({ name: "device.leave" });
     assert.equal(view().state, "off");
     assert.equal(vault, undefined);
-    await until("the tasks are forgotten", () => tasks().computers.length === 0 && tasks().tasks.length === 0);
+    await until("the tasks are forgotten", () => tasks().computers.length === 0 && tasks().tasks.length === 0 && tasks().commands.length === 0);
+    assert.equal(phone.canGive(), false);
     await until("the computer forgot the phone", () => computer.view().devices.length === 0);
   } finally {
     await phone.stop();

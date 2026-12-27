@@ -1,8 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { type About, Devices, DevicesError } from "@agentherd/devices";
 import { deviceStorage } from "./device-store.ts";
 import type { DeviceCommand, PageEvent, TasksView } from "./page.ts";
 import type { Store } from "./store.ts";
-import { ComputerTasks, TASKS_ABILITY } from "./tasks.ts";
+import { ComputerTasks, type FolderPlace, TASKS_ABILITY, WAIT_MS, type Work } from "./tasks.ts";
+
+/** The computer waits 2 seconds after it connects, and then looks through its folders. */
+const FIND_MS = 20_000;
 
 export interface PhoneDevicesOptions {
   store: Store;
@@ -20,6 +24,10 @@ export class PhoneDevices {
   private readonly devices: Devices;
   private readonly tasks: ComputerTasks;
   private showing = false;
+  /** Searches that wait for a computer. They get the ids of the folders it found. */
+  private readonly finding = new Map<string, (folders: string[]) => void>();
+  /** Computers that were asked for their tasks since the app started. */
+  private readonly asked = new Set<string>();
   private keys: string | undefined;
 
   constructor(options: PhoneDevicesOptions) {
@@ -41,6 +49,11 @@ export class PhoneDevices {
       audit: () => {},
       message: ({ from, kind, body }) => {
         this.tasks.receive(from, kind, body);
+        if (kind === "task.answer" && typeof body.id === "string") {
+          const folders: unknown[] = Array.isArray(body.folders) ? body.folders : [];
+          // Whoever waits goes on after the transaction, because a promise never goes on at once.
+          this.finding.get(body.id)?.(folders.flatMap((folder) => (folder !== null && typeof folder === "object" && "id" in folder && typeof folder.id === "string" ? [folder.id] : [])));
+        }
         this.showTasksSoon();
       },
       abilities: (device, { type }) => {
@@ -69,6 +82,31 @@ export class PhoneDevices {
         return this.show();
       case "tasks":
         return this.askForTasks();
+      case "task.prompt": {
+        const words = command.words.trim();
+        if (words !== "") this.give(command.computer, { type: "prompt", task: command.task, words });
+        return;
+      }
+      case "task.stop":
+      case "task.end":
+        this.give(command.computer, { type: command.name === "task.stop" ? "stop" : "end", task: command.task, turn: command.turn });
+        return;
+      case "command.cancel": {
+        const old = this.tasks.command(command.id);
+        if (old === undefined) return;
+        // The computer answers for the cancelled one too, so this one is not kept.
+        this.send(old.computer, randomUUID(), { type: "cancel", command: old.id });
+        this.tasks.setCancelled(old.id);
+        this.showTasks();
+        return;
+      }
+      case "command.again": {
+        const old = this.tasks.command(command.id);
+        if (old === undefined || (old.work.type !== "start" && old.work.type !== "prompt")) return;
+        // If the old one ran after all, the computer refuses this one and names the task.
+        this.give(old.computer, { ...old.work, replaces: old.id }, old.origin);
+        return;
+      }
       case "device.join":
         try {
           return await this.devices.joinPairing(command.link.trim());
@@ -83,9 +121,82 @@ export class PhoneDevices {
     }
   }
 
-  /** A computer that allows it sends every change by itself. The others are asked whether they do now. */
+  /** Whether a computer takes work from this phone. */
+  canGive(): boolean {
+    return this.computers().some(({ allowed }) => allowed === true);
+  }
+
+  place(computer: string, folder: string): FolderPlace | undefined {
+    return this.tasks.folders(this.computers()).find((place) => place.computer === computer && place.folder === folder);
+  }
+
+  /** Looks in the known folders first, and then asks the computers that are on. `silent`: the names of those that did not answer. */
+  async find(name: string): Promise<{ places: FolderPlace[]; silent: string[] }> {
+    const known = this.tasks.folders(this.computers(), name);
+    if (known.length > 0) return { places: known, silent: [] };
+    const silent: string[] = [];
+    const found = await Promise.all(
+      this.computers()
+        .filter(({ allowed }) => allowed === true)
+        .map(async (computer) => {
+          const folders = computer.online ? await this.ask(computer.id, name) : undefined;
+          if (folders === undefined) silent.push(computer.name);
+          return folders ?? [];
+        }),
+    );
+    const ids = new Set(found.flat());
+    return { places: this.tasks.folders(this.computers()).filter(({ folder }) => ids.has(folder)), silent };
+  }
+
+  /** Undefined when the computer does not answer in time. */
+  private async ask(computer: string, name: string): Promise<string[] | undefined> {
+    const id = randomUUID();
+    const { promise, resolve } = Promise.withResolvers<string[] | undefined>();
+    const timer = setTimeout(resolve, FIND_MS, undefined);
+    this.finding.set(id, resolve);
+    try {
+      this.send(computer, id, { type: "find", name });
+      return await promise;
+    } finally {
+      clearTimeout(timer);
+      this.finding.delete(id);
+    }
+  }
+
+  /** Keeps the work and sends it. Returns the id of the command. Throws when the computer is not paired. `origin`: the first one it is sent again for. */
+  give(computer: string, work: Work, origin?: string): string {
+    const id = randomUUID();
+    const at = Date.now();
+    // Kept first: an answer without its command would be lost.
+    this.tasks.addCommand({ id, computer, work, origin: origin ?? id }, at);
+    try {
+      this.send(computer, id, { ...work, ...(work.type === "start" || work.type === "prompt" ? { until: at + WAIT_MS } : {}) }, at);
+    } catch (error) {
+      this.tasks.dropCommand(id);
+      throw error;
+    }
+    this.showTasks();
+    return id;
+  }
+
+  private send(computer: string, id: string, body: Record<string, unknown>, at = Date.now()): void {
+    if (!this.devices.send(computer, "task.command", { id, at, ...body })) throw new Error("这台电脑已经没有和手机连在一起了");
+  }
+
+  private computers(): TasksView["computers"] {
+    return this.tasks.view(this.devices.view().devices).computers;
+  }
+
+  /**
+   * A computer that allows it sends every change by itself, so it is asked once after a start: an update there can turn
+   * the switch off without a word. The others are asked each time whether they do now.
+   */
   private askForTasks(): void {
-    for (const { id, allowed } of this.showTasks().computers) if (allowed !== true) this.devices.send(id, "task.wanted", {}, () => true);
+    for (const { id, allowed } of this.showTasks().computers) {
+      if (allowed === true && this.asked.has(id)) continue;
+      this.asked.add(id);
+      this.devices.send(id, "task.wanted", {}, () => true);
+    }
   }
 
   /** Messages come in a row and inside a transaction, so the page is told after them. */

@@ -1,0 +1,24 @@
+{
+  "name": "computer.find",
+  "version": 1,
+  "title": "找电脑上的项目",
+  "description": "Find a project folder on the owner's computers by its name. Returns the ids that computer_start needs. A computer that is on also looks for projects it has not worked in yet.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "description": "The name of the project or its folder, as the owner said it. Not a path"
+      }
+    },
+    "required": ["name"],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "confirm": "allow",
+  "permissions": [],
+  "platforms": ["android", "ios"],
+  "retry": "safe"
+}

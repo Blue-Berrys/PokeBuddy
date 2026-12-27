@@ -1,10 +1,11 @@
-import type { ConversationView, MessageView, PictureView, ScheduleView, SettingsView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
+import type { ConversationView, MessageView, PictureView, ScheduleView, SettingsView, TasksView, ToolView, TrackerView } from "@pokebuddy/runtime/page";
 import { Fragment, memo, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { TrackerCard } from "./cards.tsx";
 import { ModelPicker } from "./model.tsx";
 import { clearSharedText, MAX_PICTURES, pickPictures, pictureUrl, send, setPictures } from "./runtime.ts";
+import { CommandCard } from "./tasks.tsx";
 import { Figure, Icon, type IconName, Sheet, Tile, toolIcon } from "./ui.tsx";
 
 // A picture address can carry the owner's words to a stranger, so pictures are not loaded.
@@ -122,9 +123,14 @@ function viewsIn(messages: MessageView[]): Set<string> {
 }
 
 /** The piece of the app that a tool put into the chat. A new kind is one more case here. */
-function viewOf(message: MessageView, trackers: TrackerView[]): ReactNode {
-  if (message.kind !== "tool" || message.state !== "done" || message.shows?.kind !== "tracker") return null;
-  const { id } = message.shows;
+function viewOf(message: MessageView, trackers: TrackerView[], tasks: TasksView | undefined): ReactNode {
+  if (message.kind !== "tool" || message.state !== "done" || message.shows === undefined) return null;
+  const { kind, id } = message.shows;
+  if (kind === "command") {
+    const command = tasks?.commands.find(({ origin }) => origin === id);
+    return tasks === undefined || command === undefined ? null : <CommandCard command={command} view={tasks} />;
+  }
+  if (kind !== "tracker") return null;
   const tracker = trackers.find((candidate) => candidate.id === id);
   // The owner may have deleted it.
   return tracker === undefined ? null : <TrackerCard tracker={tracker} />;
@@ -163,9 +169,10 @@ interface ChatProps {
   pictures: PictureView[];
   sharedText: string;
   schedules: ScheduleView[];
+  tasks: TasksView | undefined;
 }
 
-export function Chat({ settings, conversation, tools, trackers, pictures, sharedText, schedules }: ChatProps) {
+export function Chat({ settings, conversation, tools, trackers, pictures, sharedText, schedules, tasks }: ChatProps) {
   const [draft, setDraft] = useState("");
   const list = useRef<HTMLElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -257,7 +264,7 @@ export function Chat({ settings, conversation, tools, trackers, pictures, shared
           </div>
         )}
         {conversation?.messages.map((message) => {
-          const view = viewOf(message, trackers);
+          const view = viewOf(message, trackers, tasks);
           // The view says more than "done".
           if (view === null)
             return (
