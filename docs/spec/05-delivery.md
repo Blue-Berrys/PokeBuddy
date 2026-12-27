@@ -33,6 +33,7 @@
 | E2E-UPDATE | An older release finds, downloads and installs a newer one; conversations and settings stay | V1 |
 | E2E-PAIR | The owner opens a computer's link on the phone; both show the same digits; after the yes on the computer each shows the other online, also after a restart of the app; then the phone leaves | V2 |
 | E2E-TASKS | The phone says when a computer does not let it see tasks; after the owner allows it, it shows them with report and open approvals, also after a restart and while the computer is offline; the switch off removes them | V2 |
+| E2E-GIVE | The owner asks for a change in a project; after the card the computer starts the task, and the chat shows how it goes; the owner adds words and ends it; with the computer off it waits and can be taken back | V2 |
 | E2E-NEW-TOOL | A test tool is added by a declaration and a module only | V1 |
 
 E2E-CHAT, E2E-ALARM, E2E-DENY and

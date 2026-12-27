@@ -1,0 +1,33 @@
+{
+  "name": "computer.start",
+  "version": 1,
+  "title": "给电脑派任务",
+  "description": "Give a coding task to one of the owner's computers. An agent there does it in the project folder, under the rules of that computer. Call computer_find first for the ids. When several folders or computers fit, ask the owner which one; never pick for them.",
+  "input": {
+    "type": "object",
+    "properties": {
+      "computer": { "type": "string", "minLength": 1, "maxLength": 100, "description": "The id of the computer from computer_find" },
+      "folder": { "type": "string", "minLength": 1, "maxLength": 100, "description": "The id of the folder from computer_find" },
+      "title": { "type": "string", "minLength": 1, "maxLength": 80, "description": "A short name for the task, in the owner's language" },
+      "words": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 8000,
+        "description": "What the owner asked for, copied exactly from one of their messages"
+      },
+      "context": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000,
+        "description": "Only what the agent needs from the rest of the conversation. It is marked as yours, not the owner's"
+      }
+    },
+    "required": ["computer", "folder", "title", "words"],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "confirm": "always",
+  "permissions": [],
+  "platforms": ["android", "ios"],
+  "retry": "never"
+}

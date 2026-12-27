@@ -83,6 +83,10 @@ It runs in Kotlin, or in Swift on an iPhone, right before an action. It can refu
 - Leaving deletes the keys. A server that says the phone was removed cannot delete them.
 - Tasks from a computer are redacted there and are data to read: the page shows no images from them, and they
   are not given to the Herder. Leaving deletes them.
+- Giving a computer work always needs the native card (`confirm: always`), with the owner's exact words on it. A script in
+  the page could add words to a task that exists, or stop or end it. The computer's rules and approvals still hold.
+- A stolen, unlocked phone can have code run on a computer that allows it, until the owner removes the phone or turns
+  its switch off there.
 - The page has to pass the link on, so a script in it could see a link that works once, for 10 minutes. It cannot confirm
   on the computer.
 

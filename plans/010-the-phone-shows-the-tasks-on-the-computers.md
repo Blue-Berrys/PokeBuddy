@@ -15,7 +15,7 @@ what waits for the owner. The phone only reads.
 2. Done: keep the newest state of each task in SQLite. Remove tasks the computer no longer lists, all of them when
    the owner turns the switch off, and those of devices that are not paired any more.
 3. Done: the pages 电脑上的任务 and one task, and the number that waits in Settings.
-4. Open: when AgentHerd's PR 332 is merged, pin a commit on its `main`.
+4. Done: AgentHerd's PR 332 is merged, and the pinned commit is on its `main`.
 
 ## Not in this plan
 

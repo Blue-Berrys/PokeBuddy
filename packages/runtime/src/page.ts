@@ -36,6 +36,14 @@ export type DeviceCommand =
   | { name: "devices" }
   /** The tasks on the owner's computers. */
   | { name: "tasks" }
+  /** More words of the owner for a task. */
+  | { name: "task.prompt"; computer: string; task: string; words: string }
+  /** `turn`: the one the owner saw. The computer refuses when the task went on since. */
+  | { name: "task.stop" | "task.end"; computer: string; task: string; turn: number }
+  /** Takes back work that has not started. */
+  | { name: "command.cancel"; id: string }
+  /** Sends work again that was refused or got no answer. It never runs twice. */
+  | { name: "command.again"; id: string }
   /** With the link a paired computer made. */
   | { name: "device.join"; link: string }
   /** Ends a pairing, or puts a failed one away. */
@@ -305,6 +313,10 @@ export interface TaskView {
   stage: TaskStage;
   /** The latest one, as Markdown. */
   report: string;
+  /** How many prompts it got. */
+  turn: number;
+  /** The owner's words that started it; only for one that came from a phone. */
+  words?: string;
   /** Its last change, in ms. */
   at: number;
   /** Why it ended, or ""; missing while it is open. */
@@ -312,10 +324,36 @@ export interface TaskView {
   waits: TaskWait[];
 }
 
+/** "expired": no answer within 24 hours. The computer starts it no more, but it may have done it before. */
+export type CommandState = "waiting" | "done" | "refused" | "unsure" | "expired";
+
+/** Something the owner asked of a computer. */
+export interface CommandView {
+  id: string;
+  /** The first try. The chat names this one. */
+  origin: string;
+  computer: string;
+  type: "start" | "prompt" | "stop" | "end";
+  /** Only for "start". */
+  title: string;
+  /** Only for "start" and "prompt". */
+  words: string;
+  state: CommandState;
+  /** Why it was refused: a code of AgentHerd, or "". */
+  why: string;
+  /** Missing until a start has one. */
+  task?: string;
+  /** Whether the owner took it back. The computer may have been faster. */
+  cancelled: boolean;
+  at: number;
+}
+
 export interface TasksView {
   /** `allowed`: whether the owner lets this phone see the tasks there; null when it has not said. */
   computers: { id: string; name: string; online: boolean; allowed: boolean | null }[];
   tasks: TaskView[];
+  /** Newest first. */
+  commands: CommandView[];
 }
 
 export interface UpdateView {

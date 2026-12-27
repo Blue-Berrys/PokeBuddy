@@ -43,8 +43,8 @@ A tool that is off is not offered to the model, and the gate refuses it.
 ## Sources
 
 A source lists tools and runs them by name. V1 has seven: phone tools (Kotlin), and the web, memory,
-trackers, watches, schedules and views in the chat (Node).
-Commands to computers (V2) and remote MCP servers (V3) are more sources. A source that is off lists nothing.
+trackers, watches, schedules and views in the chat (Node). V2 adds work for computers (Node).
+Remote MCP servers (V3) are more sources. A source that is off lists nothing.
 A tool from outside has no trusted hints, so it counts as `write` and `ask`.
 
 When the list grows too long for the prompt, the Herder gets search, show and call tools over the
@@ -141,6 +141,24 @@ Applied ADR: [0019](../adr/0019-the-herder-comes-back-at-a-time.md).
 - A report that comes back is skipped when it is more than 3 hours late.
 - A monthly one on the 31st comes on the last day of a shorter month.
 
+## Work for a computer (V2)
+
+Applied ADR: [0012](../adr/0012-commands-go-to-the-home-of-a-task.md).
+
+| Tool | Default |
+| --- | --- |
+| `computer.find` | Runs without asking. Looks in the folders the computers listed; when none fits, asks those that are online, for at most 20 seconds |
+| `computer.start` | Always asks. The card shows the computer, the folder, the owner's words and what the Herder adds |
+
+- Both exist only while a paired computer allows this phone.
+- `words` must be a part of one message the owner typed. Code refuses anything else. `context` reaches the agent marked as not
+  from the owner.
+- The Herder names a folder by an id the computer gave out, never by a path. With several that fit, it asks.
+- The computer picks the agent and the model, and its own rules and approvals hold.
+- The Herder has no tool to stop, end, add words or answer an approval. The owner does the first three on the page of the task.
+- Work waits up to 24 hours for the computer. The owner can take it back until it starts, and send it again when it was
+  refused or got no answer. The computer does not do the same work twice.
+
 ## Turns
 
 - Words and pictures the owner sends during a turn wait, also over a restart, and start the next turn together. They
@@ -160,6 +178,7 @@ A result may carry `shows: { kind, id }`. The chat then draws that piece of the 
 | `event` | `calendar.create` | Open it in the calendar, or undo it. Kotlin removes only events the Herder made, and the Herder learns of it |
 | `alarm` | `alarm.set` | Open the clock |
 | `schedule` | `schedule.create` | Open the schedules, or remove it |
+| `command` | `computer.start` | See how the work goes, open its task, take it back or send it again |
 
 - `ui.show` runs without asking by default. It changes nothing, and refuses an id that does not exist.
 - A view shows the present data, also in older turns. It stays where it was shown; within one turn the same thing
