@@ -34,6 +34,8 @@ interface RuntimePlugin {
   send(options: { command: PageCommand }): Promise<void>;
   /** Opens the system's picker. The pictures come as "shared". */
   pick(): Promise<void>;
+  /** Reads copied pictures, after the owner pasted. They come as "shared". Android only. */
+  paste(): Promise<void>;
   background(): Promise<BackgroundView>;
   /** Opens a page of the system settings, and answers when the owner is back. */
   openBackground(options: { page: BackgroundPage }): Promise<BackgroundView>;
@@ -42,7 +44,7 @@ interface RuntimePlugin {
   addListener(event: "insets", listener: (sizes: Record<"top" | "right" | "bottom" | "left", number>) => void): Promise<PluginListenerHandle>;
   /** A link to pair was opened. */
   addListener(event: "pair", listener: (pair: { link: string }) => void): Promise<PluginListenerHandle>;
-  /** The owner picked pictures, or shared something from another app. */
+  /** The owner picked or pasted pictures, or shared something from another app. */
   addListener(event: "shared", listener: (shared: Shared) => void): Promise<PluginListenerHandle>;
   /** A widget was tapped. */
   addListener(event: "tracker", listener: (tracker: { id: string }) => void): Promise<PluginListenerHandle>;
@@ -56,6 +58,7 @@ const plugin = registerPlugin<RuntimePlugin>("Runtime");
 export const send = (command: PageCommand): void => void plugin.send({ command });
 
 export const pickPictures = (): void => void plugin.pick();
+export const pastePictures = (): void => void plugin.paste();
 
 export const loadBackground = (): Promise<BackgroundView> => plugin.background();
 export const openBackground = (page: BackgroundPage): Promise<BackgroundView> => plugin.openBackground({ page });

@@ -33,7 +33,7 @@ trackers from messages, and reminders and reports, only where the tools for them
 
 | Page | Content |
 | --- | --- |
-| Chat | Messages, tool steps and their results, with a way to open or undo some; up to 4 pictures with a message, picked or shared from another app; what is sent during an answer waits for its end; the model in use, and a sheet to switch to another model of any saved service |
+| Chat | Messages, tool steps and their results, with a way to open or undo some; up to 4 pictures with a message, picked, pasted (Android) or shared from another app; what is sent during an answer waits for its end; the model in use, and a sheet to switch to another model of any saved service |
 | Trackers | Record, chart, correct and delete entries; ask for a new tracker; stop the Herder from reading; put a tracker on the home screen |
 | Tools | Each tool: on or off, system permission, ask me or do it |
 | Model services | Save several: a provider or a custom address with the OpenAI or the Anthropic API, its API key, and the models to choose from in the chat, typed or from the list of the service; switch a custom one to the other API and keep its key and models; remove one with its key |
