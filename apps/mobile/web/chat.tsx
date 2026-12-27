@@ -4,7 +4,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { TrackerCard } from "./cards.tsx";
 import { ModelPicker } from "./model.tsx";
-import { clearSharedText, MAX_PICTURES, pickPictures, pictureUrl, send, setPictures } from "./runtime.ts";
+import { clearSharedText, isIos, MAX_PICTURES, pastePictures, pickPictures, pictureUrl, send, setPictures } from "./runtime.ts";
 import { Figure, Icon, type IconName, Sheet, Tile, toolIcon } from "./ui.tsx";
 
 // A picture address can carry the owner's words to a stranger, so pictures are not loaded.
@@ -321,6 +321,12 @@ export function Chat({ settings, conversation, tools, trackers, pictures, shared
           value={draft}
           disabled={settings.model === ""}
           onChange={(event) => setDraft(event.target.value)}
+          onPaste={(event) => {
+            // The web view of Android reports a copied picture as a paste of no words.
+            if (isIos || event.clipboardData.getData("text/plain") !== "") return;
+            event.preventDefault();
+            pastePictures();
+          }}
         />
         {running && empty ? (
           <button type="button" className="go" aria-label="停止" onClick={() => send({ name: "stop" })}>

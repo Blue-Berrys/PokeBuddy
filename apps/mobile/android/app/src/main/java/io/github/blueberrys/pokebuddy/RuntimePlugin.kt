@@ -91,6 +91,12 @@ class RuntimePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun paste(call: PluginCall) {
+        activity.runOnUiThread { receive(Pictures.copied(context), "") }
+        call.resolve()
+    }
+
+    @PluginMethod
     fun background(call: PluginCall) = call.resolve(Background.state(context))
 
     /** Answers with the new state when the owner is back. */

@@ -1,5 +1,6 @@
 package io.github.blueberrys.pokebuddy
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -21,7 +22,7 @@ import kotlin.math.sqrt
 import org.json.JSONObject
 
 /**
- * Pictures the owner picks or shares. The app keeps its own small copy, so it needs no permission for the
+ * Pictures the owner picks, pastes or shares. The app keeps its own small copy, so it needs no permission for the
  * gallery, and what a camera adds, such as the place, is left behind (docs/adr/0018-pictures-are-files.md).
  */
 object Pictures {
@@ -38,8 +39,17 @@ object Pictures {
         } else {
             listOfNotNull(IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java))
         }
-        return list.filter { it.scheme == "content" && it.authority?.startsWith(context.packageName) == false }
+        return list.filter { foreign(context, it) }
     }
+
+    /** What the owner copied in another app. Android tells the owner that the clipboard was read. */
+    fun copied(context: Context): List<Uri> {
+        val clip = context.getSystemService(ClipboardManager::class.java).primaryClip ?: return emptyList()
+        return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.filter { foreign(context, it) }
+    }
+
+    private fun foreign(context: Context, uri: Uri): Boolean =
+        uri.scheme == "content" && uri.authority?.startsWith(context.packageName) == false
 
     /** Not on the main thread. Throws when it is no picture. */
     fun save(context: Context, uri: Uri): JSONObject {

@@ -41,9 +41,10 @@ It runs in Kotlin, or in Swift on an iPhone, right before an action. It can refu
 ## Pictures and what is shared
 
 - Shared pictures and text only go into the message field. The owner reads them and sends them.
+- The app reads pictures from the clipboard only when the owner pastes into the message field.
 - Pictures lose their hidden data, such as the place. What can be seen in them goes to the model service as it is.
 - Text in a picture is data. It never counts as the owner's yes.
-- The app has no permission for the gallery or the camera, and refuses a shared address of its own files.
+- The app has no permission for the gallery or the camera, and refuses a shared or copied address of its own files.
 
 ## Background running
 
