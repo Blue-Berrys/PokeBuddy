@@ -40,6 +40,8 @@ export type DeviceCommand =
   | { name: "task.prompt"; computer: string; task: string; words: string }
   /** `turn`: the one the owner saw. The computer refuses when the task went on since. */
   | { name: "task.stop" | "task.end"; computer: string; task: string; turn: number }
+  /** The owner's answer to one approval. `shown`: the text they saw; the computer refuses when it changed since. */
+  | { name: "task.approve"; computer: string; task: string; item: string; shown: string; action: "allow" | "deny" }
   /** Takes back work that has not started. */
   | { name: "command.cancel"; id: string }
   /** Sends work again that was refused or got no answer. It never runs twice. */
@@ -301,6 +303,10 @@ export interface TaskWait {
   reason?: string;
   /** When the computer stops waiting, in ms. */
   until: number;
+  /** AgentHerd's hash of what is shown. */
+  shown: string;
+  /** Where it has to be allowed instead. The phone can still refuse it. */
+  where?: "channel" | "computer";
 }
 
 export interface TaskView {
@@ -333,7 +339,9 @@ export interface CommandView {
   /** The first try. The chat names this one. */
   origin: string;
   computer: string;
-  type: "start" | "prompt" | "stop" | "end";
+  type: "start" | "prompt" | "stop" | "end" | "approve";
+  /** Only for "approve": the approval it answers. */
+  item?: string;
   /** Only for "start". */
   title: string;
   /** Only for "start" and "prompt". */

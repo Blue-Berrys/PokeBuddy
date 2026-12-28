@@ -155,7 +155,9 @@ Applied ADR: [0012](../adr/0012-commands-go-to-the-home-of-a-task.md).
   from the owner.
 - The Herder names a folder by an id the computer gave out, never by a path. With several that fit, it asks.
 - The computer picks the agent and the model, and its own rules and approvals hold.
-- The Herder has no tool to stop, end, add words or answer an approval. The owner does the first three on the page of the task.
+- The Herder has no tool to stop, end, add words or answer an approval. The owner does these on the page of the task.
+- An approval is answered one at a time, with the text the owner saw; the computer refuses an answer to another text or to
+  one that is closed. One that must be allowed in the chat or on the computer can only be refused on the phone.
 - Work waits up to 24 hours for the computer. The owner can take it back until it starts, and send it again when it was
   refused or got no answer. The computer does not do the same work twice.
 

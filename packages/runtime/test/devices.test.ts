@@ -93,14 +93,14 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
     assert.deepEqual(tasks().computers.map(({ name, allowed }) => [name, allowed]), [["Desk", null]]);
     await until("the computer is asked", () => heard.includes("task.wanted"));
 
-    const wait = { itemId: "i1", title: "Run", text: "npm publish", until: 5, shown: "x" };
+    const wait = { itemId: "i1", title: "Run", text: "npm publish", until: 5, shown: "x", where: "channel" };
     state("a", 2, { stage: "needs-owner", waits: [wait, { text: "no id" }] });
     state("b", 1);
     state("broken", 1, { stage: "dancing" });
     list(true, ["a", "b"]);
     await until("the tasks are there", () => tasks().computers[0]?.allowed === true);
     assert.deepEqual(titles(), ["a", "b"]);
-    assert.deepEqual(tasks().tasks.find(({ id }) => id === "a")?.waits, [{ id: "i1", title: "Run", text: "npm publish", until: 5 }]);
+    assert.deepEqual(tasks().tasks.find(({ id }) => id === "a")?.waits, [{ id: "i1", title: "Run", text: "npm publish", until: 5, shown: "x", where: "channel" }]);
     // An older state does not replace a newer one, and an old end is not shown.
     state("a", 1, { title: "Old" });
     state("b", 2, { stage: "done", ended: { why: "" }, at: "2020-01-01T00:00:00.000Z" });
@@ -199,6 +199,14 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
     await phone.command({ name: "task.prompt", computer: id, task: "c", words: " And a test " });
     await until("more words arrive", () => commands.at(-1)?.type === "prompt");
     assert.equal(commands.at(-1)?.words, "And a test");
+    // An answer names the text the owner saw, and a refusal says which approval it was for.
+    await phone.command({ name: "task.approve", computer: id, task: "c", item: "i2", shown: "h", action: "deny" });
+    await until("the answer arrives", () => commands.at(-1)?.type === "approve");
+    const { id: approval, at: _at, ...said } = commands.at(-1) ?? {};
+    assert.deepEqual(said, { type: "approve", task: "c", item: "i2", shown: "h", action: "deny" });
+    answer({ id: approval, state: "refused", why: "changed", task: "c" });
+    await until("the text has changed", () => newest()?.why === "changed");
+    assert.equal(newest()?.item, "i2");
     await phone.command({ name: "task.stop", computer: id, task: "c", turn: 3 });
     await until("the stop arrives", () => commands.at(-1)?.type === "stop");
     assert.equal(commands.at(-1)?.turn, 3);
@@ -210,7 +218,7 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
     // After a day without an answer the owner is told.
     store.db.prepare("UPDATE computer_commands SET at = at - 86400001").run();
     await phone.command({ name: "tasks" });
-    assert.deepEqual(tasks().commands.slice(0, 2).map(({ type, state }) => [type, state]), [["stop", "refused"], ["prompt", "expired"]]);
+    assert.deepEqual(tasks().commands.slice(0, 3).map(({ type, state }) => [type, state]), [["stop", "refused"], ["approve", "refused"], ["prompt", "expired"]]);
 
     // A phone that lost its keys says so and can still leave.
     await phone.stop();

@@ -18,5 +18,6 @@ States: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <reason>`, `REJECTED: <reason>`
 | [009](009-an-iphone-runs-the-same-app.md) | An iPhone runs the same app, signed by its owner | V1 | L | 007 | IN PROGRESS (simulator only; real iPhone pending) |
 | [010](010-the-phone-shows-the-tasks-on-the-computers.md) | The phone shows the tasks on the owner's computers | V2 | M | 008 | DONE (emulator only; real phone pending) |
 | [011](011-the-owner-gives-a-computer-work-from-the-phone.md) | The owner gives a computer work from the phone | V2 | L | 010 | DONE (emulator only; real phone pending) |
+| [012](012-the-owner-answers-approvals-on-the-phone.md) | The owner answers a computer's approvals on the phone | V2 | S | 011 | DONE (emulator only; real phone pending) |
 
 Next: the first public release. What it still needs is in [05](../docs/spec/05-delivery.md).
