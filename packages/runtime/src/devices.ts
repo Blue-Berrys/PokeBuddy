@@ -91,6 +91,11 @@ export class PhoneDevices {
       case "task.end":
         this.give(command.computer, { type: command.name === "task.stop" ? "stop" : "end", task: command.task, turn: command.turn });
         return;
+      case "task.approve": {
+        const { computer, task, item, shown, action } = command;
+        this.give(computer, { type: "approve", task, item, shown, action });
+        return;
+      }
       case "command.cancel": {
         const old = this.tasks.command(command.id);
         if (old === undefined) return;

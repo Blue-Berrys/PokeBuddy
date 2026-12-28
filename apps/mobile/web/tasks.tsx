@@ -1,4 +1,4 @@
-import type { CommandView, TaskStage, TasksView, TaskView } from "@pokebuddy/runtime/page";
+import type { CommandView, TaskStage, TasksView, TaskView, TaskWait } from "@pokebuddy/runtime/page";
 import { useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -21,8 +21,8 @@ function Stage({ task }: { task: TaskView }) {
   return <em className={bad ? "bad" : undefined}>{ended !== undefined && stage !== "done" && stage !== "failed" ? "已结束" : STAGES[stage]}</em>;
 }
 
-const DONE: Record<CommandView["type"], string> = { start: "已开始", prompt: "已送到", stop: "已停止", end: "已结束" };
-const NAMES: Record<CommandView["type"], string> = { start: "派任务", prompt: "补充的话", stop: "停止任务", end: "结束任务" };
+const DONE: Record<CommandView["type"], string> = { start: "已开始", prompt: "已送到", stop: "已停止", end: "已结束", approve: "已回答" };
+const NAMES: Record<CommandView["type"], string> = { start: "派任务", prompt: "补充的话", stop: "停止任务", end: "结束任务", approve: "回答审批" };
 
 /** The codes are AgentHerd's (`RefusedWhy`). */
 const REASONS: Record<string, string> = {
@@ -35,6 +35,9 @@ const REASONS: Record<string, string> = {
   "no-task": "这个任务已经不在了。",
   "went-on": "任务又继续了，所以没有停。看一下最新情况再决定。",
   "only-here": "这个 Agent 只能在电脑上使用。",
+  closed: "这件事已经处理过，或者已经超时。",
+  changed: "内容变了，所以没有算数。看一下新的内容再回答。",
+  elsewhere: "这件事不能在手机上允许。",
   failed: "电脑没能做成，原因在那台电脑的记录里。",
 };
 /** A second try can go better, and the computer never does the same work twice. */
@@ -137,6 +140,42 @@ function Work({ task }: { task: TaskView }) {
         />
       )}
     </>
+  );
+}
+
+const ELSEWHERE: Record<NonNullable<TaskWait["where"]>, string> = {
+  channel: "这件事只能在原来的聊天里允许，手机上可以拒绝。",
+  computer: "内容太长，手机上显示不全。要允许请到电脑上，手机上可以拒绝。",
+};
+
+/** One approval. Only a press here answers it: the Herder has no tool for it. */
+function Approval({ task, wait, view }: { task: TaskView; wait: TaskWait; view: TasksView }) {
+  const { computer, id } = task;
+  const { shown, where } = wait;
+  const allowed = view.computers.find((one) => one.id === computer)?.allowed === true;
+  // After a refusal the owner can answer again.
+  const answered = view.commands.some((one) => one.type === "approve" && one.item === wait.id && one.computer === computer && (one.state === "waiting" || one.state === "done"));
+  const answer = (action: "allow" | "deny") => send({ name: "task.approve", computer, task: id, item: wait.id, shown, action });
+  return (
+    <div className="ask">
+      <b>{wait.title}</b>
+      {wait.reason !== undefined && <p>{wait.reason}</p>}
+      {wait.text !== "" && <pre>{wait.text}</pre>}
+      {where !== undefined && <p>{ELSEWHERE[where]}</p>}
+      <p>{time.format(wait.until)} 前没有回答，就当作不同意。</p>
+      {allowed && !answered && (
+        <div className="pair">
+          <button type="button" className="quiet" onClick={() => answer("deny")}>
+            拒绝
+          </button>
+          {where === undefined && (
+            <button type="button" className="primary" onClick={() => answer("allow")}>
+              允许
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -246,15 +285,9 @@ export function TaskPage({ id, view }: { id: string; view: TasksView | undefined
             <h2>等你同意</h2>
             <div className="group">
               {task.waits.map((wait) => (
-                <div key={wait.id} className="ask">
-                  <b>{wait.title}</b>
-                  {wait.reason !== undefined && <p>{wait.reason}</p>}
-                  {wait.text !== "" && <pre>{wait.text}</pre>}
-                  <p>{time.format(wait.until)} 前没有回答，就当作不同意。</p>
-                </div>
+                <Approval key={wait.id} task={task} wait={wait} view={view} />
               ))}
             </div>
-            <p className="note">现在还不能在手机上回答，请到电脑或原来的聊天里处理。</p>
           </>
         )}
         {task.ended !== undefined && task.ended !== "" && (

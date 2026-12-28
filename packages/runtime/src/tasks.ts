@@ -18,7 +18,8 @@ type Body = Record<string, unknown>;
 export type Work =
   | { type: "start"; folder: string; title: string; words: string; context?: string; replaces?: string }
   | { type: "prompt"; task: string; words: string; replaces?: string }
-  | { type: "stop" | "end"; task: string; turn: number };
+  | { type: "stop" | "end"; task: string; turn: number }
+  | { type: "approve"; task: string; item: string; shown: string; action: "allow" | "deny" };
 
 /** A folder on a computer that allows this phone. */
 export interface FolderPlace {
@@ -46,7 +47,18 @@ function waitOf(value: unknown): TaskWait[] {
   const wait = (value ?? {}) as Body;
   if (typeof wait.itemId !== "string" || typeof wait.until !== "number") return [];
   const reason = text(wait.reason);
-  return [{ id: wait.itemId, title: text(wait.title), text: text(wait.text), until: wait.until, ...(reason === "" ? {} : { reason }) }];
+  return [
+    {
+      id: wait.itemId,
+      title: text(wait.title),
+      text: text(wait.text),
+      until: wait.until,
+      shown: text(wait.shown),
+      ...(reason === "" ? {} : { reason }),
+      // A place this version does not know is not the phone either.
+      ...(wait.where === undefined ? {} : { where: wait.where === "channel" ? "channel" : "computer" }),
+    },
+  ];
 }
 
 /** Undefined when it is not a state of a task. */
@@ -152,6 +164,7 @@ export class ComputerTasks {
           origin: row.origin as string,
           computer: row.computer as string,
           type: work.type,
+          ...(work.type === "approve" ? { item: work.item } : {}),
           title: work.type === "start" ? work.title : "",
           words: "words" in work ? work.words : "",
           state: state === "waiting" && expires && Date.now() > at + WAIT_MS ? "expired" : state,
