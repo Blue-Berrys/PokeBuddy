@@ -15,7 +15,8 @@ const isOver = ({ ended, stage }: TaskView): boolean => ended !== undefined || s
 
 function Stage({ task }: { task: TaskView }) {
   if (waitsForOwner(task)) return <em className="waits">等你</em>;
-  const { stage, ended } = task;
+  const { stage, ended, refused } = task;
+  if (stage === "failed" && refused === true) return <em>你拒绝了</em>;
   const bad = stage === "failed" || stage === "stuck";
   // A task that was stopped can end in any stage.
   return <em className={bad ? "bad" : undefined}>{ended !== undefined && stage !== "done" && stage !== "failed" ? "已结束" : STAGES[stage]}</em>;

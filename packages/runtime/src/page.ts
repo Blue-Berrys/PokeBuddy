@@ -317,6 +317,8 @@ export interface TaskView {
   project: string;
   agent: string;
   stage: TaskStage;
+  /** With "failed": the owner refused a step and the agent stopped for it. */
+  refused?: true;
   /** The latest one, as Markdown. */
   report: string;
   /** How many prompts it got. */

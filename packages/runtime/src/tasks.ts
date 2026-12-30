@@ -74,6 +74,7 @@ function taskOf(computer: string, body: Body): TaskView | undefined {
     project: text(body.project),
     agent: text(body.agent),
     stage: stage as TaskStage,
+    ...(body.refused === true ? { refused: true as const } : {}),
     report: text(body.report),
     turn: typeof body.turn === "number" ? body.turn : 0,
     ...(text(body.words) === "" ? {} : { words: text(body.words) }),
