@@ -149,6 +149,23 @@ const ELSEWHERE: Record<NonNullable<TaskWait["where"]>, string> = {
   computer: "内容太长，手机上显示不全。要允许请到电脑上，手机上可以拒绝。",
 };
 
+/** The codes are AgentHerd's (`SignedResult`) and the phone's. */
+const SIGNED: Record<string, string> = {
+  done: "已确认，电脑正在做。",
+  closed: "这件事已经处理过，或者已经超时。",
+  elsewhere: "这件事不能在手机上允许。",
+  late: "超过 5 分钟了，没有执行。请重新核对。",
+  changed: "电脑上的登录账号变了，没有执行。请重新核对。",
+  denied: "电脑上的规则不允许这件事，没有执行。",
+  "bad-signature": "这次确认没有通过核对，没有执行。",
+  off: "电脑没有打开这台手机的“确认敏感操作”，没有执行。",
+  "no-key": "这台手机的确认密钥失效了。请在电脑的“营地 → 设备”里重新打开“确认敏感操作”。",
+  offline: "电脑不在线，没有执行。",
+  silent: "电脑没有回应，没有执行。",
+  unsure: "电脑没有回应，不确定做没做。请到电脑上看一下。",
+};
+const SIGNING = { opening: "正在向电脑要完整内容…", card: "请在弹出的卡片上核对。", checking: "已签名，等电脑核对…" };
+
 /** One approval. Only a press here answers it: the Herder has no tool for it. */
 function Approval({ task, wait, view }: { task: TaskView; wait: TaskWait; view: TasksView }) {
   const { computer, id } = task;
@@ -156,13 +173,19 @@ function Approval({ task, wait, view }: { task: TaskView; wait: TaskWait; view: 
   const allowed = view.computers.find((one) => one.id === computer)?.allowed === true;
   // After a refusal the owner can answer again.
   const answered = view.commands.some((one) => one.type === "approve" && one.item === wait.id && one.computer === computer && (one.state === "waiting" || one.state === "done"));
+  const signs = wait.sign === true && view.computers.find((one) => one.id === computer)?.signs === true;
+  const signing = view.signing?.item === wait.id && view.signing.computer === computer ? view.signing : undefined;
+  const busy = signing !== undefined && signing.state !== "ended";
+  // Closing the card is no answer and needs no words.
+  const told = signing === undefined || signing.why === "not-signed" ? "" : signing.state === "ended" ? (SIGNED[signing.why] ?? "没能签名，没有执行。") : SIGNING[signing.state];
   const answer = (action: "allow" | "deny") => send({ name: "task.approve", computer, task: id, item: wait.id, shown, action });
   return (
     <div className="ask">
       <b>{wait.title}</b>
       {wait.reason !== undefined && <p>{wait.reason}</p>}
       {wait.text !== "" && <pre>{wait.text}</pre>}
-      {where !== undefined && <p>{ELSEWHERE[where]}</p>}
+      {where !== undefined && <p>{signs ? "这是敏感操作，允许前要核对完整内容，再用指纹或锁屏密码确认。" : ELSEWHERE[where]}</p>}
+      {told !== "" && <p role="status">{told}</p>}
       <p>{time.format(wait.until)} 前没有回答，就当作不同意。</p>
       {allowed && !answered && (
         <div className="pair">
@@ -172,6 +195,11 @@ function Approval({ task, wait, view }: { task: TaskView; wait: TaskWait; view: 
           {where === undefined && (
             <button type="button" className="primary" onClick={() => answer("allow")}>
               允许
+            </button>
+          )}
+          {signs && (
+            <button type="button" className="primary" disabled={busy || signing?.why === "done"} onClick={() => send({ name: "approval.open", computer, item: wait.id })}>
+              核对并允许
             </button>
           )}
         </div>

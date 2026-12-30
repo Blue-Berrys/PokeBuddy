@@ -27,6 +27,7 @@ object NodeRuntime {
     private lateinit var context: Context
     private lateinit var gate: SafetyGate
     private lateinit var keys: KeyVault
+    private lateinit var approvals: Approvals
 
     /** The keys that prove to the owner's other devices who this phone is. */
     private lateinit var secrets: SealedStore
@@ -44,6 +45,7 @@ object NodeRuntime {
         val tools = JSONArray(asset("runtime/tools.json").decodeToString())
         gate = SafetyGate(app, tools, MODULES)
         keys = KeyVault(app)
+        approvals = Approvals(app)
         secrets = SealedStore(app, "secrets", "device-keys")
         val script = File(app.filesDir, "main.cjs").apply { writeBytes(asset("runtime/main.cjs")) }
         Os.setenv("HOME", app.filesDir.path, true)
@@ -132,6 +134,24 @@ object NodeRuntime {
                 reply(true, "")
             } catch (error: Exception) {
                 reply(false, error.toString())
+            }
+            "approval.can" -> approvals.can(reply)
+            "approval.key" -> approvals.makeKey(message.getString("computer"), reply)
+            "approval.digits" -> approvals.showDigits(
+                message.getString("herd"), message.getString("computer"), message.getString("phone"),
+                message.getString("name"), message.getString("random"), reply,
+            )
+            "approval.ask" -> approvals.ask(
+                ApprovalRequest(
+                    message.getString("herd"), message.getString("computer"), message.getString("phone"),
+                    message.getString("item"), message.getString("request"), message.getLong("until"),
+                ),
+                message.getString("text"), reply,
+            )
+            "approval.end" -> approvals.end(reply)
+            "approval.keep" -> {
+                val list = message.getJSONArray("computers")
+                approvals.keepOnly((0 until list.length()).map(list::getString).toSet(), reply)
             }
             "device.name" -> reply(true, Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL)
             "update.install" -> onMain(reply) { AppInstaller.install(context) }

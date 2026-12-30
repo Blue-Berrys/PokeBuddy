@@ -56,6 +56,8 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
         pairedAtSave.push(store.meta("herd") !== undefined);
       },
       post: (event) => events.push(event),
+      // As on an iPhone, which cannot sign.
+      native: () => Promise.reject(new Error("This is not possible")),
     });
   const view = () => events.findLast((event) => event.type === "devices")?.devices as DevicesView;
   const tasks = () => events.findLast((event) => event.type === "tasks")?.tasks as TasksView;

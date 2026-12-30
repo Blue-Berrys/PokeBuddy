@@ -107,6 +107,7 @@ async function start(): Promise<{ herder: Herder; trackers: Trackers; watches: W
         post({ type: "problem", problem: "unexpected", detail: error.message }),
       ),
     post,
+    native: request,
   });
   // The chat works without the other devices.
   devices.start().catch((error: Error) => post({ type: "problem", problem: "unexpected", detail: error.message }));

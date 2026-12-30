@@ -19,5 +19,6 @@ States: `TODO`, `IN PROGRESS`, `DONE`, `BLOCKED: <reason>`, `REJECTED: <reason>`
 | [010](010-the-phone-shows-the-tasks-on-the-computers.md) | The phone shows the tasks on the owner's computers | V2 | M | 008 | DONE (emulator only; real phone pending) |
 | [011](011-the-owner-gives-a-computer-work-from-the-phone.md) | The owner gives a computer work from the phone | V2 | L | 010 | DONE (emulator only; real phone pending) |
 | [012](012-the-owner-answers-approvals-on-the-phone.md) | The owner answers a computer's approvals on the phone | V2 | S | 011 | DONE (emulator only; real phone pending) |
+| [013](013-the-owner-signs-sensitive-approvals-on-the-phone.md) | The owner signs a computer's sensitive approvals on the phone | V2 | M | 012 | IN PROGRESS (emulator only; security review and real phone pending) |
 
 Next: the first public release. What it still needs is in [05](../docs/spec/05-delivery.md).
