@@ -95,12 +95,13 @@ test("the phone joins with a link, comes back with its saved keys, and leaves", 
 
     const wait = { itemId: "i1", title: "Run", text: "npm publish", until: 5, shown: "x", where: "channel" };
     state("a", 2, { stage: "needs-owner", waits: [wait, { text: "no id" }] });
-    state("b", 1);
+    state("b", 1, { stage: "failed", refused: true });
     state("broken", 1, { stage: "dancing" });
     list(true, ["a", "b"]);
     await until("the tasks are there", () => tasks().computers[0]?.allowed === true);
     assert.deepEqual(titles(), ["a", "b"]);
     assert.deepEqual(tasks().tasks.find(({ id }) => id === "a")?.waits, [{ id: "i1", title: "Run", text: "npm publish", until: 5, shown: "x", where: "channel" }]);
+    assert.deepEqual(tasks().tasks.map(({ id, refused }) => [id, refused]).sort(), [["a", undefined], ["b", true]]);
     // An older state does not replace a newer one, and an old end is not shown.
     state("a", 1, { title: "Old" });
     state("b", 2, { stage: "done", ended: { why: "" }, at: "2020-01-01T00:00:00.000Z" });
