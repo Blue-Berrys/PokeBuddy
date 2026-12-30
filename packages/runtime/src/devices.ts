@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type About, Devices, DevicesError } from "@agentherd/devices";
+import { APPROVALS_ABILITY, PhoneApprovals } from "./approvals.ts";
 import { deviceStorage } from "./device-store.ts";
 import type { DeviceCommand, PageEvent, TasksView } from "./page.ts";
 import type { Store } from "./store.ts";
@@ -16,6 +17,8 @@ export interface PhoneDevicesOptions {
   /** Saves the keys in the vault before it returns; undefined deletes them. */
   saveKeys(keys: string | undefined): void;
   post(event: PageEvent): void;
+  /** Asks Kotlin. Rejects with its reason. */
+  native(message: { type: string } & Record<string, unknown>): Promise<string>;
 }
 
 /** The owner's other devices. AgentHerd's own code does the work (ADR 0013). */
@@ -23,6 +26,7 @@ export class PhoneDevices {
   private readonly options: PhoneDevicesOptions;
   private readonly devices: Devices;
   private readonly tasks: ComputerTasks;
+  private readonly approvals: PhoneApprovals;
   private showing = false;
   /** Searches that wait for a computer. They get the ids of the folders it found. */
   private readonly finding = new Map<string, (folders: string[]) => void>();
@@ -34,21 +38,36 @@ export class PhoneDevices {
     this.options = options;
     this.keys = options.keys;
     this.tasks = new ComputerTasks(options.store);
+    const storage = deviceStorage(options.store);
+    this.approvals = new PhoneApprovals({
+      store: options.store,
+      native: options.native,
+      self: () => {
+        const herd = storage.link()?.herd;
+        const { id } = this.devices.view().self;
+        return herd === undefined || id === undefined ? undefined : { herd, id };
+      },
+      computer: (id) => this.devices.view().devices.find((device) => device.id === id),
+      send: (to, kind, body) => void this.devices.send(to, kind, body),
+      changed: () => this.showTasksSoon(),
+      abilityChanged: () => this.devices.aboutChanged(),
+    });
     this.devices = new Devices({
-      storage: deviceStorage(options.store),
+      storage,
       secrets: {
         get: () => this.keys,
         set: (_account, keys) => this.keep(keys),
         delete: () => this.keep(undefined),
       },
-      about: () => ({ ...options.about, type: "phone", can: [TASKS_ABILITY] }),
+      about: () => ({ ...options.about, type: "phone", can: [TASKS_ABILITY, ...(this.approvals.can() ? [APPROVALS_ABILITY] : [])] }),
       changed: () => {
         this.show();
         this.showTasksSoon();
       },
       audit: () => {},
-      message: ({ from, kind, body }) => {
+      message: ({ from, kind, at, body }) => {
         this.tasks.receive(from, kind, body);
+        this.approvals.receive(from, kind, at, body);
         if (kind === "task.answer" && typeof body.id === "string") {
           const folders: unknown[] = Array.isArray(body.folders) ? body.folders : [];
           // Whoever waits goes on after the transaction, because a promise never goes on at once.
@@ -68,20 +87,26 @@ export class PhoneDevices {
     this.options.saveKeys(keys);
   }
 
-  start(): Promise<void> {
+  async start(): Promise<void> {
+    await this.approvals.look();
     return this.devices.start();
   }
 
   stop(): Promise<void> {
+    this.approvals.stop();
     return this.devices.stop();
   }
 
   async command(command: DeviceCommand): Promise<void> {
     switch (command.name) {
       case "devices":
-        return this.show();
+        this.show();
+        return this.approvals.look();
       case "tasks":
-        return this.askForTasks();
+        this.askForTasks();
+        return this.approvals.look();
+      case "approval.open":
+        return this.approvals.open(command.computer, command.item);
       case "task.prompt": {
         const words = command.words.trim();
         if (words !== "") this.give(command.computer, { type: "prompt", task: command.task, words });
@@ -216,8 +241,16 @@ export class PhoneDevices {
 
   private showTasks(): TasksView {
     const { devices } = this.devices.view();
-    this.tasks.keepOnly(devices.map(({ id }) => id));
-    const tasks = this.tasks.view(devices);
+    const ids = devices.map(({ id }) => id);
+    this.tasks.keepOnly(ids);
+    this.approvals.keepOnly(ids);
+    const view = this.tasks.view(devices);
+    const signing = this.approvals.view();
+    const tasks: TasksView = {
+      ...view,
+      computers: view.computers.map((computer) => ({ ...computer, signs: this.approvals.signs(computer.id) })),
+      ...(signing === undefined ? {} : { signing }),
+    };
     this.options.post({ type: "tasks", tasks });
     return tasks;
   }

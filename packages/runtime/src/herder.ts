@@ -241,6 +241,7 @@ export class Herder {
       case "task.stop":
       case "task.end":
       case "task.approve":
+      case "approval.open":
       case "command.cancel":
       case "command.again":
       case "device.join":

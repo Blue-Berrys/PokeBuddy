@@ -35,6 +35,7 @@
 | E2E-TASKS | The phone says when a computer does not let it see tasks; after the owner allows it, it shows them with report and open approvals, also after a restart and while the computer is offline; the switch off removes them | V2 |
 | E2E-GIVE | The owner asks for a change in a project; after the card the computer starts the task, and the chat shows how it goes; the owner adds words and ends it; with the computer off it waits and can be taken back | V2 |
 | E2E-APPROVE | A task on the computer asks; the owner refuses on the phone and the command does not run; a task that stopped for it says 你拒绝了, not 失败; the next one is allowed on the phone and runs; the card closes on both sides; one that belongs in the chat can only be refused | V2 |
+| E2E-SIGN | The owner turns the switch on at the computer and both sides show the same digits; a task wants to send a message in 企业微信; closing the card sends nothing; after the screen lock it is sent once, with what the card showed | V2 |
 | E2E-NEW-TOOL | A test tool is added by a declaration and a module only | V1 |
 
 E2E-CHAT, E2E-ALARM, E2E-DENY and

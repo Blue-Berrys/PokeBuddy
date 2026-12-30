@@ -57,6 +57,7 @@ function waitOf(value: unknown): TaskWait[] {
       ...(reason === "" ? {} : { reason }),
       // A place this version does not know is not the phone either.
       ...(wait.where === undefined ? {} : { where: wait.where === "channel" ? "channel" : "computer" }),
+      ...(wait.sign === true ? { sign: true as const } : {}),
     },
   ];
 }

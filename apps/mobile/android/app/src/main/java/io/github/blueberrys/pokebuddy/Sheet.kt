@@ -29,6 +29,7 @@ class Sheet(activity: Activity, title: String, caption: String = "", face: Boole
     private val density = activity.resources.displayMetrics.density
     private val content = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
     private val buttons = LinearLayout(activity)
+    private val scroll = ScrollView(activity).apply { addView(content) }
     private var shownAt = 0L
 
     init {
@@ -45,7 +46,7 @@ class Sheet(activity: Activity, title: String, caption: String = "", face: Boole
             },
         )
         // A long text scrolls, and the buttons stay on the screen.
-        box.addView(ScrollView(activity).apply { addView(content) }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f).apply { topMargin = dp(10) })
+        box.addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, 1f).apply { topMargin = dp(10) })
         box.addView(buttons, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(22) })
         setContentView(box)
         window?.run {
@@ -82,6 +83,26 @@ class Sheet(activity: Activity, title: String, caption: String = "", face: Boole
         setLineSpacing(0f, 1.2f)
         gravity = Gravity.CENTER
     }.also(content::addView)
+
+    /** A text exactly as it is, from its first letter to its last. */
+    fun plain(words: String): TextView = label(words, 15f, R.color.ink).apply {
+        setLineSpacing(0f, 1.2f)
+        background = shape(R.color.inset, 18)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+    }.also(content::addView)
+
+    /** Runs once the end of the content was on the screen. */
+    fun whenRead(done: () -> Unit) {
+        var read = false
+        val look = {
+            if (!read && scroll.height > 0 && !scroll.canScrollVertically(1)) {
+                read = true
+                done()
+            }
+        }
+        scroll.setOnScrollChangeListener { _, _, _, _, _ -> look() }
+        scroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scroll.post(look) }
+    }
 
     /**
      * What a tool wants to do. The first line is what matters most; the paragraphs after it stand in a box.

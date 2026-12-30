@@ -86,6 +86,12 @@ It runs in Kotlin, or in Swift on an iPhone, right before an action. It can refu
 - Giving a computer work always needs the native card (`confirm: always`), with the owner's exact words on it. A script in
   the page could add words to a task that exists, stop or end it, or answer an ordinary approval of the computer. What only
   the chat or the computer may allow stays there, and the computer's rules still hold.
+- A sensitive approval (a write to 企业微信 or 钉钉) needs the owner's signature
+  ([AgentHerd's ADR 0138](https://github.com/zszz3/AgentHerd/blob/main/docs/adr/0138-sensitive-approvals-are-signed-on-the-phones-screen.md)).
+  Kotlin shows the whole text and signs the text that is on the screen. The key is in Android Keystore, one for each
+  computer, and needs a fingerprint or the screen lock for each signature; before Android 11 only a fingerprint works.
+  The computer saves the key after the owner compared six digits on a native card. Node and the page only carry the
+  messages: they can open the card, but not press it or change what is signed. A signature is sent at once or dropped.
 - A stolen, unlocked phone can have code run on a computer that allows it, until the owner removes the phone or turns
   its switch off there.
 - The page has to pass the link on, so a script in it could see a link that works once, for 10 minutes. It cannot confirm

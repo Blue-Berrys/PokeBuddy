@@ -42,6 +42,8 @@ export type DeviceCommand =
   | { name: "task.stop" | "task.end"; computer: string; task: string; turn: number }
   /** The owner's answer to one approval. `shown`: the text they saw; the computer refuses when it changed since. */
   | { name: "task.approve"; computer: string; task: string; item: string; shown: string; action: "allow" | "deny" }
+  /** Opens the native card for one the owner has to sign. */
+  | { name: "approval.open"; computer: string; item: string }
   /** Takes back work that has not started. */
   | { name: "command.cancel"; id: string }
   /** Sends work again that was refused or got no answer. It never runs twice. */
@@ -307,6 +309,17 @@ export interface TaskWait {
   shown: string;
   /** Where it has to be allowed instead. The phone can still refuse it. */
   where?: "channel" | "computer";
+  /** The phone can allow it with a signature, once the computer has its key. */
+  sign?: true;
+}
+
+/** The approval the owner signs now, or the last one. */
+export interface SigningView {
+  computer: string;
+  item: string;
+  state: "opening" | "card" | "checking" | "ended";
+  /** Only with "ended": a code of AgentHerd or of the phone. */
+  why: string;
 }
 
 export interface TaskView {
@@ -360,8 +373,9 @@ export interface CommandView {
 
 export interface TasksView {
   /** `allowed`: whether the owner lets this phone see the tasks there; null when it has not said. */
-  computers: { id: string; name: string; online: boolean; allowed: boolean | null }[];
+  computers: { id: string; name: string; online: boolean; allowed: boolean | null; signs?: boolean }[];
   tasks: TaskView[];
+  signing?: SigningView;
   /** Newest first. */
   commands: CommandView[];
 }
